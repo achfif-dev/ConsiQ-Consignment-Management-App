@@ -1,0 +1,21 @@
+{
+  "appId": "com.consiq.app",
+  "appName": "ConsiQ",
+  "webDir": "dist",
+  "bundledWebRuntime": false,
+  "server": {
+    "androidScheme": "https"
+  },
+  "android": {
+    "allowMixedContent": false
+  },
+  "plugins": {
+    "FirebaseAuthentication": {
+      "skipNativeAuth": false,
+      "providers": ["google.com"]
+    },
+    "CapacitorHttp": {
+      "enabled": false
+    }
+  }
+}

@@ -1,0 +1,29 @@
+# Rahasia / konfigurasi lokal — JANGAN pernah di-commit
+.env
+.env.local
+.env.*.local
+
+# Dependencies
+node_modules/
+
+# Build output
+dist/
+android/app/build/
+android/build/
+android/.gradle/
+android/local.properties
+
+# Keystore (kalau pernah diunduh manual & disimpan lokal)
+*.keystore
+*.jks
+
+# Editor / OS
+.DS_Store
+
+# google-services.json — diisi lewat Secret GOOGLE_SERVICES_JSON_BASE64 saat build
+android/app/google-services.json
+
+# Dibuat otomatis oleh "npm run setup" (berisi email Super Admin Anda)
+firebase-rules/database.rules.json
+.firebaserc
+.env.bak
