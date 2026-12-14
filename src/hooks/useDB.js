@@ -264,7 +264,7 @@ export function useDB(user) {
           setSyncing(false);
           setCloudLoaded(true);
         }
-      });
+      }, () => { loadedSet.add("deletedUsers"); }); // Sales/Viewer memang tidak boleh membacanya
       unsubs.push(() => off(deletedRef));
 
       const markLoadedAndFlush = (key) => {

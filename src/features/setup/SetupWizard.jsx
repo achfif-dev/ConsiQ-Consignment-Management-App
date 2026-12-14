@@ -5,6 +5,8 @@ import { pushRemoteBranding } from "../../lib/remoteConfig";
 import { T } from "../../theme/tokens";
 import { Icon } from "../../theme/icons.jsx";
 import { FONT_OPTIONS, ensureFontLoaded } from "../../theme/fonts";
+import { RulesHelper } from "../../components/RulesHelper";
+import { emailValid } from "../../lib/rulesBuilder";
 
 // Regex sederhana untuk mengambil field dari kode konfigurasi Firebase yang
 // ditempel apa adanya dari Firebase Console (Project Settings → SDK setup
@@ -62,7 +64,7 @@ export function SetupWizard({ onDone, onCancel, isSuperAdmin }) {
     const next = saveAppConfig({
       brand,
       firebase,
-      superAdminEmail: superAdminEmail.trim(),
+      superAdminEmail: superAdminEmail.trim().toLowerCase(),
       setupCompleted: true,
     });
     // ✅ SENTRALISASI: kalau yang isi wizard ini sudah login DAN memang
@@ -256,10 +258,9 @@ export function SetupWizard({ onDone, onCancel, isSuperAdmin }) {
             <div>
               <div style={{ fontSize:15, fontWeight:700, color:T.gray800, marginBottom:6, display:"flex", alignItems:"center", gap:6 }}><Icon.crown size={16} strokeWidth={2} /> Akun Super Admin</div>
               <div style={{ fontSize:12, color:T.gray500, marginBottom:14, lineHeight:1.6 }}>
-                Akun Google dengan email ini akan SELALU mendapat akses Admin penuh setiap kali
-                login — apa pun yang tercatat di tabel Pengguna. Cocok sebagai "kunci cadangan"
-                pemilik aplikasi. Bisa dikosongkan (akun Google pertama yang login otomatis
-                menjadi Admin selama tabel Pengguna masih kosong).
+                <b>Wajib diisi.</b> Akun Google dengan email ini selalu menjadi Admin penuh.
+                Email yang sama harus tertanam di Firebase Rules (bisa disalin di langkah
+                berikutnya); tanpa itu server menolak semua perubahan.
               </div>
               <Input label="Email Google Super Admin" value={superAdminEmail} onChange={setSuperAdminEmail}
                 placeholder="cth: pemilik@perusahaananda.com" />
@@ -278,6 +279,9 @@ export function SetupWizard({ onDone, onCancel, isSuperAdmin }) {
                 <div><b>Firebase Project:</b> {firebase.projectId || "—"}</div>
                 <div><b>Super Admin:</b> {superAdminEmail || "(tidak diisi)"}</div>
               </div>
+              <div style={{ marginTop:14 }}>
+                <RulesHelper email={superAdminEmail} firebase={firebase} brand={brand} tampilkanEnv />
+              </div>
               <div style={{ background:T.orangeLt, borderRadius:8, padding:"10px 12px", fontSize:11, color:T.orange, marginTop:14, display:"flex", alignItems:"center", gap:6 }}>
                 <Icon.warning size={14} strokeWidth={2} style={{flexShrink:0}} /> Setelah disimpan, aplikasi akan dimuat ulang otomatis untuk menerapkan
                 perubahan.
@@ -292,7 +296,10 @@ export function SetupWizard({ onDone, onCancel, isSuperAdmin }) {
             </div>
             <div>
               {step < 4
-                ? <Btn icon={Icon.arrowRight} style={{flexDirection:"row-reverse"}} onClick={()=>setStep(s=>s+1)}>Lanjut</Btn>
+                ? <Btn icon={Icon.arrowRight} style={{flexDirection:"row-reverse"}} onClick={()=>{
+                    if (step === 3 && !emailValid(superAdminEmail)) { alert("Isi email Google Super Admin yang valid dulu."); return; }
+                    setStep(s=>s+1);
+                  }}>Lanjut</Btn>
                 : <Btn icon={Icon.save} onClick={finish}>Simpan & Muat Ulang</Btn>}
             </div>
           </div>

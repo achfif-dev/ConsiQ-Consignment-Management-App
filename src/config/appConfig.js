@@ -98,13 +98,25 @@ function deepMerge(base, override) {
   return out;
 }
 
+// Nilai dari environment (Vercel/Netlify) SELALU menang atas cache localStorage.
+// Tanpa ini, perangkat yang pernah menyimpan konfigurasi akan terus memakai
+// email Super Admin / project Firebase lama walau environment sudah diperbaiki.
+const bersih = (v) => String(v || "").trim().replace(/^["']|["']$/g, "").trim();
+function normalkan(cfg) {
+  return {
+    ...cfg,
+    firebase: _envFirebase.apiKey ? _envFirebase : cfg.firebase,
+    superAdminEmail: bersih(import.meta.env.VITE_SUPER_ADMIN_EMAIL || cfg.superAdminEmail).toLowerCase(),
+  };
+}
+
 export function loadAppConfig() {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
-    if (!raw) return DEFAULT_CONFIG;
-    return deepMerge(DEFAULT_CONFIG, JSON.parse(raw));
+    if (!raw) return normalkan(DEFAULT_CONFIG);
+    return normalkan(deepMerge(DEFAULT_CONFIG, JSON.parse(raw)));
   } catch {
-    return DEFAULT_CONFIG;
+    return normalkan(DEFAULT_CONFIG);
   }
 }
 

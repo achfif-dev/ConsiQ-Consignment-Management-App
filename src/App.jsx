@@ -27,6 +27,8 @@ import { gdriveUploadJSON, gdriveDownloadJSON, gdriveDeleteFile } from "./lib/go
 import { exportExcel, autoColumns } from "./lib/exportUtils";
 import { fmt, fmtRp, genUniqueId } from "./lib/format";
 import { LoginPage } from "./components/LoginPage";
+import { useAksesServer } from "./hooks/useAksesServer";
+import { BannerAkses } from "./components/BannerAkses";
 import { HeaderMenu, useClampedMenuPosition } from "./components/ui/Menus";
 import { Btn, Card, Modal, Badge, Input, SearchableSelect, ConfirmDelete } from "./components/ui/Primitives";
 import { Dashboard } from "./features/dashboard/Dashboard";
@@ -677,8 +679,13 @@ export default function ConsiqApp() {
     }
   }, [user, db]);
 
+  // Tanya server apa yang benar-benar boleh diakses akun ini (lihat useAksesServer).
+  const akses = useAksesServer(user, fbReady);
+
   // Cari role user yang login berdasarkan email di tabel pengguna
-  const currentUserRecord = user ? db.pengguna.find(p => p.email?.toLowerCase() === user.email?.toLowerCase()) : null;
+  const currentUserRecord = user
+    ? (akses.status === "terbatas" ? akses.barisSendiri : db.pengguna.find(p => p.email?.toLowerCase() === user.email?.toLowerCase()))
+    : null;
 
   // ✅ SELF-HEAL SUPER ADMIN: sebelumnya, UI (variabel userRole di bawah)
   // SELALU menganggap email Super Admin sebagai "Admin", TANPA PERNAH
@@ -753,6 +760,24 @@ export default function ConsiqApp() {
     // sebagai Admin baru → muncul 2 baris Admin di satu perangkat dan baris
     // yang berbeda di perangkat lain, padahal harusnya satu data yang sama.
     if (currentUserRecord) return; // sudah terdaftar, tidak perlu apa-apa
+    if (akses.status === "cek") return; // tunggu jawaban server dulu
+
+    // Akun yang tidak boleh membaca daftar pengguna TIDAK bisa tahu apakah
+    // tabelnya kosong. Dulu ini dikira "kosong" → mencoba membuat Admin →
+    // ditolak → anggota baru tidak pernah muncul di tab Pengguna.
+    if (akses.status === "terbatas" && !isSuperAdminEmail(user.email)) {
+      const key = user.email?.toLowerCase();
+      if (!key || autoDaftarSet.current.has(key)) return;
+      autoDaftarSet.current.add(key);
+      rawAddRecord("pengguna", {
+        id: "U_" + encodeEmailKey(key),
+        nama: user.displayName || user.email,
+        email: user.email,
+        role: "Viewer",
+        wilayahId: "",
+      });
+      return;
+    }
 
     const tabelMasihKosong = (db.pengguna||[]).length === 0;
     const emailKey = user.email?.toLowerCase();
@@ -805,7 +830,7 @@ export default function ConsiqApp() {
         wilayahId: "",
       });
     }
-  }, [user, db.pengguna, currentUserRecord, rawAddRecord, cloudLoaded]);
+  }, [user, db.pengguna, currentUserRecord, rawAddRecord, cloudLoaded, akses.status]);
 
   // Selama proses penyimpanan baris Admin pertama di atas belum selesai (delay
   // sinkron Firebase/localStorage), tetap anggap pengguna ini Admin agar tidak
@@ -831,7 +856,7 @@ export default function ConsiqApp() {
   // Sales, sehingga currentUserRecord?.role akan selalu "Sales" dan tidak pernah
   // memberi kesempatan perbaikan). Role Admin/Manajer yang SUDAH tercatat tetap
   // dihormati dan tidak pernah diturunkan oleh logika ini.
-  const daruratAktif = isBootstrapAdmin || isEmergencyAdmin;
+  const daruratAktif = akses.status !== "terbatas" && (isBootstrapAdmin || isEmergencyAdmin);
   const userRole = isSuperAdminEmail(user?.email)
     ? "Admin" // SUPER ADMIN: selalu Admin, tidak peduli apa yang tercatat di tabel
     : (daruratAktif && currentUserRecord?.role !== "Admin" && currentUserRecord?.role !== "Manajer")
@@ -1224,6 +1249,12 @@ export default function ConsiqApp() {
             </div>
           </div>
         )}
+        <BannerAkses
+          akses={akses}
+          userEmail={user?.email}
+          superAdminEmail={SUPER_ADMIN_EMAIL}
+          isSuperAdmin={isUserSuperAdmin}
+        />
         {writeDenied && writeDenied.length > 0 && (
           <div id="gw-banner-ditolak" style={{ background:"#FEF2F2", border:"2px solid #DC2626", borderRadius:12,
             padding:"14px 18px", marginBottom:16, display:"flex", alignItems:"flex-start", gap:12,

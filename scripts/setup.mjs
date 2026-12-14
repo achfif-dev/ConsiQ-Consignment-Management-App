@@ -8,6 +8,7 @@
 import fs from "node:fs";
 import readline from "node:readline/promises";
 import { stdin as input, stdout as output } from "node:process";
+import { buildRules, emailValid } from "../src/lib/rulesBuilder.js";
 
 const rl = readline.createInterface({ input, output, terminal: false });
 // Antrean baris: aman untuk tempel (paste) banyak baris sekaligus.
@@ -42,7 +43,7 @@ const accent = await ask("Warna aksen (hex)", "#1ED2E6");
 
 say("\n2) SUPER ADMIN");
 say("Email akun Google pemilik. Akun ini otomatis jadi Admin saat login pertama.");
-const admin = (await askRequired("Email Super Admin", (v) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v), "Format email tidak valid.")).toLowerCase();
+const admin = (await askRequired("Email Super Admin", emailValid, "Format email tidak valid.")).toLowerCase();
 
 say("\n3) FIREBASE");
 say("Tempel isi firebaseConfig (boleh seluruh blok { ... }), lalu ketik END di baris baru:");
@@ -94,8 +95,7 @@ if (fs.existsSync(".env")) { fs.copyFileSync(".env", ".env.bak"); say("\n(.env l
 fs.writeFileSync(".env", env);
 
 const tpl = fs.readFileSync("firebase-rules/database.rules.template.json", "utf8");
-const rules = tpl.split("__SUPER_ADMIN_EMAIL__").join(admin);
-JSON.parse(rules); // pastikan masih JSON valid
+const rules = buildRules(tpl, admin);
 fs.writeFileSync("firebase-rules/database.rules.json", rules);
 fs.writeFileSync(".firebaserc", JSON.stringify({ projects: { default: fb.projectId } }, null, 2) + "\n");
 
@@ -106,5 +106,5 @@ say("     • Lewat Console: Realtime Database → Rules → hapus isinya → te
 say("       firebase-rules/database.rules.json → Publish.");
 say("     • Lewat terminal: npx firebase-tools login  lalu  npm run rules");
 say("  B. Uji lokal: npm install  lalu  npm run dev");
-say("  C. Untuk Netlify, masukkan isi .env ke Site settings → Environment variables");
+say("  C. Untuk Vercel/Netlify, impor isi .env ke Environment Variables, lalu deploy ulang");
 say("     (lihat PANDUAN-SETUP.md, Langkah 5). Jangan lupa Authorized domains (Langkah 6).\n");

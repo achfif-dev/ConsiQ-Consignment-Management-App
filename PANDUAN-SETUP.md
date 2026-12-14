@@ -76,7 +76,16 @@ npm run rules
 
 Jangan memakai `database.rules.template.json` langsung. Berkas itu masih berisi tanda `__SUPER_ADMIN_EMAIL__` dan login pertama akan gagal.
 
-## Langkah 5. Deploy ke Netlify
+## Langkah 5 (Vercel). Deploy ke Vercel
+
+1. Di vercel.com pilih **Add New → Project**, impor repo ini (preset **Vite**).
+2. **Settings → Environment Variables → Import .env**, tempel isi `.env` hasil Langkah 3.
+3. **Deploy**. Setiap kali variabel diubah, lakukan **Redeploy**.
+4. Daftarkan domain `nama-proyek.vercel.app` di Langkah 6.
+
+**Tanpa terminal:** deploy dulu, buka situsnya, isi Setup Wizard. Di langkah terakhir salin **variabel environment** (untuk Vercel) dan **Rules** (untuk Firebase), lalu redeploy.
+
+## Langkah 5 (alternatif). Deploy ke Netlify
 
 1. Di [netlify.com](https://app.netlify.com), pilih **Add new site → Import an existing project → GitHub**, lalu pilih repo Anda.
 2. Pengaturan build sudah terbaca dari `netlify.toml`: perintah `npm run build`, folder `dist`.
@@ -152,7 +161,7 @@ Detail lengkap ada di `SETUP-CAPACITOR.md`.
 | --- | --- |
 | Login Google gagal, "unauthorized domain" | Alamat situs belum ada di Authorized domains (Langkah 6). |
 | Layar Setup Wizard muncul padahal sudah setup | Environment variables belum terbaca. Periksa Netlify, lalu deploy ulang. |
-| Login berhasil tetapi bukan Admin, atau "GAGAL disimpan, tidak ada izin" | Rules belum dipasang, atau email Super Admin di Rules berbeda dengan email login. Jalankan ulang `npm run setup` dan pasang Rules lagi. |
+| Login berhasil tetapi bukan Admin, atau "GAGAL disimpan, tidak ada izin" | Rules belum dipasang / masih versi lama / email berbeda. Klik **Salin Rules** pada peringatan merah di aplikasi, tempel di Firebase → Rules → Publish, lalu muat ulang. |
 | Sales tidak melihat data apa pun | Wilayah Tugas belum diisi di tab Pengguna. |
 | Nama atau logo lama masih tampil | Muat ulang paksa. Untuk ikon aplikasi di HP, hapus lalu pasang ulang. |
 | Perubahan `.env` tidak berpengaruh di Netlify | Ubah variabel di Netlify, lalu **Trigger deploy**. Variabel hanya dibaca saat build. |
