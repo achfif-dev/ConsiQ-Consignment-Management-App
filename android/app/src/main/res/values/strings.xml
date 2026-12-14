@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">ConsiQ</string>
+    <string name="title_activity_main">ConsiQ</string>
+    <string name="package_name">com.consiq.app</string>
+    <string name="custom_url_scheme">com.consiq.app</string>
+</resources>
