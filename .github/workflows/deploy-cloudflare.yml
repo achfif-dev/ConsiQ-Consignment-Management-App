@@ -1,7 +1,8 @@
-name: Deploy ke Cloudflare Pages
+name: Deploy ConsiQ ke Cloudflare Pages (multi-klien)
 
-# Otomatis build + deploy setiap push ke main (seperti Vercel).
-# Commit yang HANYA mengubah dokumentasi (.md), docs/ atau android/ dilewati.
+# Satu repo -> satu project Cloudflare Pages per klien.
+# Push ke main = semua klien di daftar CLIENTS ikut ter-update.
+# Manual: Actions -> Run workflow -> isi "client" untuk deploy satu klien saja.
 on:
   push:
     branches: [main]
@@ -10,18 +11,48 @@ on:
       - 'docs/**'
       - 'android/**'
   workflow_dispatch:
+    inputs:
+      client:
+        description: 'ID klien (mis. klien_a) atau "all"'
+        default: 'all'
+        required: true
 
 concurrency:
-  group: deploy-cloudflare
+  group: deploy-cloudflare-${{ github.ref }}
   cancel-in-progress: true
 
 permissions:
   contents: read
 
 jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    outputs:
+      clients: ${{ steps.set.outputs.clients }}
+    steps:
+      - id: set
+        env:
+          # ====== DAFTAR KLIEN: edit di sini ======
+          # Hanya huruf kecil, angka, underscore. Contoh: ["staging","klien_a","klien_b"]
+          ALL: '["staging"]'
+          PICK: ${{ inputs.client }}
+        run: |
+          if [ -n "$PICK" ] && [ "$PICK" != "all" ]; then
+            echo "$PICK" | grep -Eq '^[a-z0-9_]+$' || { echo "::error::ID klien tidak valid"; exit 1; }
+            echo "clients=[\"$PICK\"]" >> "$GITHUB_OUTPUT"
+          else
+            echo "clients=$ALL" >> "$GITHUB_OUTPUT"
+          fi
+
   deploy:
+    needs: prepare
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    strategy:
+      fail-fast: false      # satu klien gagal, klien lain tetap jalan
+      max-parallel: 2
+      matrix:
+        client: ${{ fromJson(needs.prepare.outputs.clients) }}
     steps:
       - uses: actions/checkout@v4
 
@@ -33,45 +64,40 @@ jobs:
       - name: Install dependensi
         run: npm ci
 
+      # Isi seluruh file .env klien disimpan sebagai SATU secret bernama
+      # ENV_<id klien>, mis. ENV_klien_a. Isinya baris VITE_* seperti .env biasa.
+      - name: Tulis .env.production untuk klien ini
+        env:
+          CLIENT_ENV: ${{ secrets[format('ENV_{0}', matrix.client)] }}
+        run: |
+          if [ -z "$CLIENT_ENV" ]; then
+            echo "::error::Secret ENV_${{ matrix.client }} belum dibuat atau kosong"; exit 1
+          fi
+          printf '%s\n' "$CLIENT_ENV" > .env.production
+          for k in VITE_FIREBASE_API_KEY VITE_FIREBASE_DATABASE_URL VITE_FIREBASE_PROJECT_ID VITE_SUPER_ADMIN_EMAIL; do
+            grep -Eq "^${k}=.+" .env.production || { echo "::error::$k kosong di ENV_${{ matrix.client }}"; exit 1; }
+          done
+
       - name: Build
         run: npm run build
-        env:
-          VITE_APP_TITLE: ${{ secrets.VITE_APP_TITLE }}
-          VITE_APP_SHORT_NAME: ${{ secrets.VITE_APP_SHORT_NAME }}
-          VITE_APP_DESCRIPTION: ${{ secrets.VITE_APP_DESCRIPTION }}
-          VITE_APP_ID: ${{ secrets.VITE_APP_ID }}
-          VITE_APP_COMPANY_NAME: ${{ secrets.VITE_APP_COMPANY_NAME }}
-          VITE_APP_TAGLINE: ${{ secrets.VITE_APP_TAGLINE }}
-          VITE_APP_FOOTER: ${{ secrets.VITE_APP_FOOTER }}
-          VITE_APP_PRIMARY_COLOR: ${{ secrets.VITE_APP_PRIMARY_COLOR }}
-          VITE_APP_ACCENT_COLOR: ${{ secrets.VITE_APP_ACCENT_COLOR }}
-          VITE_THEME_COLOR: ${{ secrets.VITE_THEME_COLOR }}
-          VITE_FIREBASE_API_KEY: ${{ secrets.VITE_FIREBASE_API_KEY }}
-          VITE_FIREBASE_AUTH_DOMAIN: ${{ secrets.VITE_FIREBASE_AUTH_DOMAIN }}
-          VITE_FIREBASE_DATABASE_URL: ${{ secrets.VITE_FIREBASE_DATABASE_URL }}
-          VITE_FIREBASE_PROJECT_ID: ${{ secrets.VITE_FIREBASE_PROJECT_ID }}
-          VITE_FIREBASE_STORAGE_BUCKET: ${{ secrets.VITE_FIREBASE_STORAGE_BUCKET }}
-          VITE_FIREBASE_MESSAGING_SENDER_ID: ${{ secrets.VITE_FIREBASE_MESSAGING_SENDER_ID }}
-          VITE_FIREBASE_APP_ID: ${{ secrets.VITE_FIREBASE_APP_ID }}
-          VITE_SUPER_ADMIN_EMAIL: ${{ secrets.VITE_SUPER_ADMIN_EMAIL }}
-          VITE_CLOUDINARY_CLOUD_NAME: ${{ secrets.VITE_CLOUDINARY_CLOUD_NAME }}
-          VITE_CLOUDINARY_FOLDER: ${{ secrets.VITE_CLOUDINARY_FOLDER }}
-          VITE_CLOUDINARY_UPLOAD_PRESET: ${{ secrets.VITE_CLOUDINARY_UPLOAD_PRESET }}
-          VITE_FOTO_WAJIB_KAMERA: ${{ secrets.VITE_FOTO_WAJIB_KAMERA }}
 
-      # Membuat project Pages kalau belum ada. Kalau sudah ada, langkah ini
-      # gagal dan memang diabaikan (continue-on-error).
+      - name: Tentukan nama project Pages
+        id: proj
+        run: |
+          NAME="consiq-$(echo '${{ matrix.client }}' | tr '_' '-')"
+          echo "name=$NAME" >> "$GITHUB_OUTPUT"
+
       - name: Buat project Pages (pertama kali saja)
         uses: cloudflare/wrangler-action@v3
         continue-on-error: true
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          command: pages project create ${{ secrets.CLOUDFLARE_PROJECT_NAME }} --production-branch=main
+          command: pages project create ${{ steps.proj.outputs.name }} --production-branch=main
 
-      - name: Deploy ke Cloudflare Pages
+      - name: Deploy
         uses: cloudflare/wrangler-action@v3
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          command: pages deploy dist --project-name=${{ secrets.CLOUDFLARE_PROJECT_NAME }} --branch=main
+          command: pages deploy dist --project-name=${{ steps.proj.outputs.name }} --branch=main
