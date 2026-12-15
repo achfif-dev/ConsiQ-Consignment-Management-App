@@ -33,8 +33,8 @@ jobs:
       - id: set
         env:
           # ====== DAFTAR KLIEN: edit di sini ======
-          # Hanya huruf kecil, angka, underscore. Contoh: ["staging","klien_a","klien_b"]
-          ALL: '["staging"]'
+          # Hanya huruf kecil, angka, underscore. Contoh: ["ihya","klien_b"]
+          ALL: '["ihya"]'
           PICK: ${{ inputs.client }}
         run: |
           if [ -n "$PICK" ] && [ "$PICK" != "all" ]; then
@@ -74,6 +74,9 @@ jobs:
             echo "::error::Secret ENV_${{ matrix.client }} belum dibuat atau kosong"; exit 1
           fi
           printf '%s\n' "$CLIENT_ENV" > .env.production
+          if grep -q '=ISI_' .env.production; then
+            echo "::error::ENV_${{ matrix.client }} masih berisi placeholder ISI_... — ganti dulu"; exit 1
+          fi
           for k in VITE_FIREBASE_API_KEY VITE_FIREBASE_DATABASE_URL VITE_FIREBASE_PROJECT_ID VITE_SUPER_ADMIN_EMAIL; do
             grep -Eq "^${k}=.+" .env.production || { echo "::error::$k kosong di ENV_${{ matrix.client }}"; exit 1; }
           done
