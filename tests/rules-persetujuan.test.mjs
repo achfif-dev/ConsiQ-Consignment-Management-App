@@ -3,8 +3,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import { muatRules } from "./helpers/muat-rules.mjs";
 
-const rules = JSON.parse(readFileSync(new URL("../firebase-rules/database_rules_v14_kontrol_hapus_sales.json", import.meta.url), "utf8"));
+const rules = muatRules("database_rules_v14_kontrol_hapus_sales.json");
 const node = rules.rules.gwg_data.shared.kontrol["$tahun"]["$id"];
 // Pengganti method string khas Firebase Rules untuk evaluasi lokal.
 String.prototype.matches = function (r) { return r.test(String(this)); };

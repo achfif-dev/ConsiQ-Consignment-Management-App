@@ -28,3 +28,9 @@ Dibangun dengan React, Vite, Firebase Realtime Database, dan Capacitor (Android)
 | `npm run dev` | Menjalankan lokal |
 | `npm run build` | Build produksi |
 | `npm test` | Menjalankan tes otomatis |
+
+## Deploy ke Cloudflare (Workers Builds)
+
+- Build command: `npm run build` · Deploy command: `npx wrangler deploy`
+- Konfigurasi ada di `wrangler.jsonc` (nama Worker harus sama dengan di dashboard, aset = `dist/`, mode SPA). Tanpa file ini wrangler mencoba auto-konfigurasi dan gagal di Vite 5.
+- Isi variabel `VITE_*` (lihat `.env.example`) di **Settings → Variables and Secrets → Build** pada dashboard Cloudflare. Tanpa `VITE_FIREBASE_*` aplikasi menampilkan Setup Wizard.

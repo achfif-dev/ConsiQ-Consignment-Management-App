@@ -2,11 +2,11 @@
 // Jalankan: node --import ./tests/register.mjs --test tests/rules-multi-wilayah-sales.test.mjs
 import test from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { muatRules } from "./helpers/muat-rules.mjs";
 import { fieldWilayah, wilayahPengguna } from "../src/lib/wilayahAkses.js";
 import { hitungPeringatanToko } from "../src/lib/analitikToko.js";
 
-const rules = JSON.parse(readFileSync(new URL("../firebase-rules/database_rules_v24_multi_wilayah_sales.json", import.meta.url), "utf8"));
+const rules = muatRules("database_rules_v24_multi_wilayah_sales.json");
 const sh = rules.rules.gwg_data.shared;
 String.prototype.matches = function (r) { return r.test(String(this)); };
 String.prototype.beginsWith = function (s) { return String(this).startsWith(s); };

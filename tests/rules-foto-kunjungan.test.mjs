@@ -2,9 +2,9 @@
 // Jalankan: node --import ./tests/register.mjs --test tests/rules-foto-kunjungan.test.mjs
 import test from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { muatRules } from "./helpers/muat-rules.mjs";
 
-const rules = JSON.parse(readFileSync(new URL("../firebase-rules/database_rules_v19_foto_kunjungan.json", import.meta.url), "utf8"));
+const rules = muatRules("database_rules_v19_foto_kunjungan.json");
 const node = rules.rules.gwg_data.shared.kontrol["$tahun"]["$id"];
 String.prototype.matches = function (r) { return r.test(String(this)); };
 String.prototype.beginsWith = function (s) { return String(this).startsWith(s); };

@@ -7,6 +7,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
+import { templateRulesTeks } from "./helpers/muat-rules.mjs";
 
 const DIR = new URL("../firebase-rules/", import.meta.url);
 const BOLEH = new Set([
@@ -28,9 +29,13 @@ const bersih = (e) => e.replace(/'(?:\\.|[^'\\])*'/g, "''").replace(/matches\(\/
 // Hanya versi TERBARU (yang akan dipublikasikan). File lama (mis. v11) sengaja diabaikan.
 const versi = (n) => Number(n.match(/_v(\d+)/)[1]);
 const semua = readdirSync(DIR).filter((n) => /^database_rules_v\d+.*\.json$/.test(n)).sort((a, b) => versi(a) - versi(b));
-for (const f of semua.slice(-1)) {
+// Bila tidak ada file snapshot bernomor (repo hanya menyimpan template), uji template terbaru.
+const sasaran = semua.length
+  ? semua.slice(-1).map((f) => [f, () => JSON.parse(readFileSync(new URL(f, DIR), "utf8"))])
+  : [["database.rules.template.json", () => JSON.parse(templateRulesTeks())]];
+for (const [f, muat] of sasaran) {
   test(`${f}: hanya memakai method/properti yang didukung Realtime Database`, () => {
-    const rules = JSON.parse(readFileSync(new URL(f, DIR), "utf8"));
+    const rules = muat();
     const salah = new Set();
     for (const [path, expr] of semuaExpr(rules)) {
       const e = bersih(expr);

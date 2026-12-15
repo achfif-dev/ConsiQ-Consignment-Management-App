@@ -3,9 +3,9 @@
 // Jalankan: node --import ./tests/register.mjs --test tests/rules-nama-toko-sales.test.mjs
 import test from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { muatRules } from "./helpers/muat-rules.mjs";
 
-const rules = JSON.parse(readFileSync(new URL("../firebase-rules/database_rules_v21_nama_toko_sales.json", import.meta.url), "utf8"));
+const rules = muatRules("database_rules_v21_nama_toko_sales.json");
 const sh = rules.rules.gwg_data.shared;
 String.prototype.matches = function (r) { return r.test(String(this)); };
 String.prototype.beginsWith = function (s) { return String(this).startsWith(s); };

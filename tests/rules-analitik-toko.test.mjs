@@ -2,10 +2,10 @@
 // tulis hanya Admin/Manajer, nilai dibatasi) dan menjaga keselarasan dengan BATAS di klien.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { muatRules } from "./helpers/muat-rules.mjs";
 import { BATAS, KUNCI_CONFIG } from "../src/lib/analitikToko.js";
 
-const rules = JSON.parse(readFileSync(new URL("../firebase-rules/database_rules_v18_analitik_toko.json", import.meta.url), "utf8"));
+const rules = muatRules("database_rules_v18_analitik_toko.json");
 const node = rules.rules.gwg_data._config.analitikToko;
 const encodeEmailKey = (e) => e.toLowerCase().replace(/\./g, "_dot_").replace(/@/g, "_at_").replace(/[#$\[\]/]/g, "_");
 
