@@ -1,0 +1,77 @@
+name: Deploy ke Cloudflare Pages
+
+# Otomatis build + deploy setiap push ke main (seperti Vercel).
+# Commit yang HANYA mengubah dokumentasi (.md), docs/ atau android/ dilewati.
+on:
+  push:
+    branches: [main]
+    paths-ignore:
+      - '**.md'
+      - 'docs/**'
+      - 'android/**'
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-cloudflare
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: Install dependensi
+        run: npm ci
+
+      - name: Build
+        run: npm run build
+        env:
+          VITE_APP_TITLE: ${{ secrets.VITE_APP_TITLE }}
+          VITE_APP_SHORT_NAME: ${{ secrets.VITE_APP_SHORT_NAME }}
+          VITE_APP_DESCRIPTION: ${{ secrets.VITE_APP_DESCRIPTION }}
+          VITE_APP_ID: ${{ secrets.VITE_APP_ID }}
+          VITE_APP_COMPANY_NAME: ${{ secrets.VITE_APP_COMPANY_NAME }}
+          VITE_APP_TAGLINE: ${{ secrets.VITE_APP_TAGLINE }}
+          VITE_APP_FOOTER: ${{ secrets.VITE_APP_FOOTER }}
+          VITE_APP_PRIMARY_COLOR: ${{ secrets.VITE_APP_PRIMARY_COLOR }}
+          VITE_APP_ACCENT_COLOR: ${{ secrets.VITE_APP_ACCENT_COLOR }}
+          VITE_THEME_COLOR: ${{ secrets.VITE_THEME_COLOR }}
+          VITE_FIREBASE_API_KEY: ${{ secrets.VITE_FIREBASE_API_KEY }}
+          VITE_FIREBASE_AUTH_DOMAIN: ${{ secrets.VITE_FIREBASE_AUTH_DOMAIN }}
+          VITE_FIREBASE_DATABASE_URL: ${{ secrets.VITE_FIREBASE_DATABASE_URL }}
+          VITE_FIREBASE_PROJECT_ID: ${{ secrets.VITE_FIREBASE_PROJECT_ID }}
+          VITE_FIREBASE_STORAGE_BUCKET: ${{ secrets.VITE_FIREBASE_STORAGE_BUCKET }}
+          VITE_FIREBASE_MESSAGING_SENDER_ID: ${{ secrets.VITE_FIREBASE_MESSAGING_SENDER_ID }}
+          VITE_FIREBASE_APP_ID: ${{ secrets.VITE_FIREBASE_APP_ID }}
+          VITE_SUPER_ADMIN_EMAIL: ${{ secrets.VITE_SUPER_ADMIN_EMAIL }}
+          VITE_CLOUDINARY_CLOUD_NAME: ${{ secrets.VITE_CLOUDINARY_CLOUD_NAME }}
+          VITE_CLOUDINARY_FOLDER: ${{ secrets.VITE_CLOUDINARY_FOLDER }}
+          VITE_CLOUDINARY_UPLOAD_PRESET: ${{ secrets.VITE_CLOUDINARY_UPLOAD_PRESET }}
+          VITE_FOTO_WAJIB_KAMERA: ${{ secrets.VITE_FOTO_WAJIB_KAMERA }}
+
+      # Membuat project Pages kalau belum ada. Kalau sudah ada, langkah ini
+      # gagal dan memang diabaikan (continue-on-error).
+      - name: Buat project Pages (pertama kali saja)
+        uses: cloudflare/wrangler-action@v3
+        continue-on-error: true
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          command: pages project create ${{ secrets.CLOUDFLARE_PROJECT_NAME }} --production-branch=main
+
+      - name: Deploy ke Cloudflare Pages
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          command: pages deploy dist --project-name=${{ secrets.CLOUDFLARE_PROJECT_NAME }} --branch=main
