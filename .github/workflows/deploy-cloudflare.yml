@@ -61,7 +61,7 @@ jobs:
 
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 22
           cache: npm
 
       - name: Install dependensi
@@ -98,4 +98,6 @@ jobs:
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          # Wajib: bawaan action = wrangler 3.90 yang tidak mengenal "assets" tanpa "main"
+          wranglerVersion: '4.173.1'
           command: deploy --name ${{ steps.proj.outputs.name }}
