@@ -1,6 +1,9 @@
-name: Deploy ConsiQ ke Cloudflare Pages (multi-klien)
+name: Deploy ConsiQ ke Cloudflare Workers (multi-klien)
 
-# Satu repo -> satu project Cloudflare Pages per klien.
+# Satu repo -> satu Worker Cloudflare per klien (consiq-<id klien>).
+# PENTING: build harus lewat workflow ini (membawa secret ENV_<klien>). Matikan
+# "Builds" bawaan Cloudflare (Worker -> Settings -> Builds -> Disconnect), karena
+# build itu TIDAK punya variabel VITE_* sehingga aplikasi minta setup di tiap device.
 # Push ke main = semua klien di daftar CLIENTS ikut ter-update.
 # Manual: Actions -> Run workflow -> isi "client" untuk deploy satu klien saja.
 on:
@@ -84,23 +87,15 @@ jobs:
       - name: Build
         run: npm run build
 
-      - name: Tentukan nama project Pages
+      - name: Tentukan nama Worker
         id: proj
         run: |
           NAME="consiq-$(echo '${{ matrix.client }}' | tr '_' '-')"
           echo "name=$NAME" >> "$GITHUB_OUTPUT"
 
-      - name: Buat project Pages (pertama kali saja)
-        uses: cloudflare/wrangler-action@v3
-        continue-on-error: true
-        with:
-          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          command: pages project create ${{ steps.proj.outputs.name }} --production-branch=main
-
-      - name: Deploy
+      - name: Deploy ke Cloudflare Workers
         uses: cloudflare/wrangler-action@v3
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          command: pages deploy dist --project-name=${{ steps.proj.outputs.name }} --branch=main
+          command: deploy --name ${{ steps.proj.outputs.name }}
