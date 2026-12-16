@@ -1,0 +1,369 @@
+name: Build APK multi-klien (debug / release)
+
+# Satu repo -> APK banyak klien. Dijalankan manual: Actions -> pilih workflow ini
+# -> Run workflow -> isi "client" (ID klien) dan jenis build.
+#
+# Tiap klien = satu GitHub Environment (Settings -> Environments) bernama SAMA
+# dengan ID klien, mis. "ihya". Secret di Environment itu:
+#   ENV_FILE                     isi .env klien (template: .env.example)
+#   GOOGLE_SERVICES_JSON_BASE64  google-services.json app Android klien, di-base64
+#   RELEASE_KEYSTORE_BASE64      \
+#   RELEASE_KEYSTORE_PASSWORD     |  dibuat otomatis oleh workflow
+#   RELEASE_KEY_ALIAS             |  "Buat keystore klien"
+#   RELEASE_KEY_PASSWORD         /
+# (4 secret keystore hanya wajib untuk jenis release / keduanya.)
+#
+# Workflow ini TIDAK meng-commit apa pun ke repo: penggantian package/nama app
+# hanya berlaku di runner, jadi klien satu tidak mengotori build klien lain.
+on:
+  workflow_dispatch:
+    inputs:
+      client:
+        description: 'ID klien = nama GitHub Environment (mis. ihya)'
+        required: true
+        type: string
+      jenis:
+        description: 'Jenis build'
+        required: true
+        type: choice
+        default: release
+        options: [debug, release, keduanya]
+      aab:
+        description: 'Release: buat juga AAB untuk Play Console'
+        required: false
+        type: boolean
+        default: false
+      versionName:
+        description: 'Nomor versi yang tampil (mis. 1.1.0). Kosong = bawaan build.gradle'
+        required: false
+        type: string
+        default: ''
+      uji_emulator:
+        description: 'Debug: jalankan di emulator dan ambil log (lebih lama)'
+        required: false
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-${{ inputs.client }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: APK ${{ inputs.client }} (${{ inputs.jenis }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    environment: ${{ inputs.client }}
+    env:
+      CLIENT: ${{ inputs.client }}
+      JENIS: ${{ inputs.jenis }}
+      BUAT_AAB: ${{ inputs.aab }}
+      VERSION_NAME: ${{ inputs.versionName }}
+    steps:
+      - name: Validasi input
+        run: |
+          if ! [[ "$CLIENT" =~ ^[a-z0-9_]+$ ]]; then
+            echo "❌ ID klien hanya boleh huruf kecil, angka, dan _ (mis. ihya)."
+            exit 1
+          fi
+          if [ -n "$VERSION_NAME" ] && ! [[ "$VERSION_NAME" =~ ^[0-9A-Za-z._-]+$ ]]; then
+            echo "❌ versionName hanya boleh huruf, angka, titik, _ dan -."
+            exit 1
+          fi
+
+      - name: Cek secret di Environment
+        env:
+          ENV_FILE: ${{ secrets.ENV_FILE }}
+          GSJ: ${{ secrets.GOOGLE_SERVICES_JSON_BASE64 }}
+          KS: ${{ secrets.RELEASE_KEYSTORE_BASE64 }}
+          KS_PASS: ${{ secrets.RELEASE_KEYSTORE_PASSWORD }}
+          KS_ALIAS: ${{ secrets.RELEASE_KEY_ALIAS }}
+          KEY_PASS: ${{ secrets.RELEASE_KEY_PASSWORD }}
+        run: |
+          missing=0
+          need() { if [ -z "$2" ]; then echo "❌ Secret $1 belum ada di Environment '$CLIENT'"; missing=1; fi; }
+          need ENV_FILE "$ENV_FILE"
+          need GOOGLE_SERVICES_JSON_BASE64 "$GSJ"
+          if [ "$JENIS" != "debug" ]; then
+            need RELEASE_KEYSTORE_BASE64 "$KS"
+            need RELEASE_KEYSTORE_PASSWORD "$KS_PASS"
+            need RELEASE_KEY_ALIAS "$KS_ALIAS"
+            need RELEASE_KEY_PASSWORD "$KEY_PASS"
+          fi
+          if [ "$missing" = "1" ]; then
+            echo
+            echo "Pastikan Environment bernama persis '$CLIENT' sudah dibuat dan secret-nya terisi."
+            echo "Keystore dibuat lewat workflow 'Buat keystore klien'."
+            exit 1
+          fi
+
+      - name: Checkout kode
+        uses: actions/checkout@v4
+
+      - name: Tulis .env dari secret ENV_FILE dan validasi
+        env:
+          ENV_FILE: ${{ secrets.ENV_FILE }}
+        run: |
+          set -e
+          printf '%s\n' "$ENV_FILE" | tr -d '\r' > .env
+
+          if grep -q '=ISI_' .env; then
+            echo "❌ ENV_FILE masih berisi nilai placeholder ISI_ pada variabel:"
+            grep '=ISI_' .env | cut -d= -f1
+            exit 1
+          fi
+          for k in VITE_APP_ID VITE_FIREBASE_API_KEY VITE_FIREBASE_DATABASE_URL VITE_FIREBASE_PROJECT_ID VITE_SUPER_ADMIN_EMAIL; do
+            if ! grep -qE "^$k=.+" .env; then
+              echo "❌ $k kosong/tidak ada di ENV_FILE"
+              exit 1
+            fi
+          done
+
+          APP_ID=$(grep -m1 '^VITE_APP_ID=' .env | cut -d= -f2- | xargs)
+          SHORT_NAME=$(grep -m1 '^VITE_APP_SHORT_NAME=' .env | cut -d= -f2- | xargs || true)
+          SHORT_NAME=${SHORT_NAME:-ConsiQ}
+
+          if ! [[ "$APP_ID" =~ ^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)+$ ]]; then
+            echo "❌ VITE_APP_ID '$APP_ID' bukan package name Android yang valid (contoh: com.namaklien.consiq)."
+            exit 1
+          fi
+          if [ "$APP_ID" = "com.consiq.app" ]; then
+            echo "::warning::VITE_APP_ID masih com.consiq.app (bawaan). Tiap klien sebaiknya punya package unik."
+          fi
+          case "$SHORT_NAME" in
+            *\"*|*\\*) echo "❌ VITE_APP_SHORT_NAME tidak boleh memuat tanda \" atau \\"; exit 1;;
+          esac
+
+          echo "APP_ID=$APP_ID" >> "$GITHUB_ENV"
+          echo "SHORT_NAME=$SHORT_NAME" >> "$GITHUB_ENV"
+          echo "Klien: $CLIENT | package: $APP_ID | nama app: $SHORT_NAME"
+
+      - name: Tulis google-services.json dan cocokkan package name
+        env:
+          GSJ: ${{ secrets.GOOGLE_SERVICES_JSON_BASE64 }}
+        run: |
+          set -e
+          printf '%s' "$GSJ" | base64 -d > android/app/google-services.json
+          if ! jq -e --arg id "$APP_ID" 'any(.client[]?; .client_info.android_client_info.package_name == $id)' android/app/google-services.json > /dev/null 2>&1; then
+            echo "❌ google-services.json tidak berisi app Android dengan package '$APP_ID'."
+            echo "Package yang ada di file itu:"
+            jq -r '.client[]?.client_info.android_client_info.package_name' android/app/google-services.json 2>/dev/null || echo "(file tidak bisa dibaca - cek base64-nya)"
+            exit 1
+          fi
+          echo "✅ google-services.json cocok dengan $APP_ID"
+
+      - name: Terapkan branding white-label ke project Android
+        run: |
+          set -e
+          OLD_ID="com.consiq.app"
+          XML_NAME=$(printf '%s' "$SHORT_NAME" | sed -e 's/&/\&amp;/g' -e 's/</\&lt;/g' -e 's/>/\&gt;/g')
+          SED_XML=$(printf '%s' "$XML_NAME" | sed -e 's/[\\/&#]/\\&/g')
+          SED_JSON=$(printf '%s' "$SHORT_NAME" | sed -e 's/[\\/&#]/\\&/g')
+
+          # 1) capacitor.config.json
+          sed -i "s/\"appId\": \"$OLD_ID\"/\"appId\": \"$APP_ID\"/" capacitor.config.json
+          sed -i "s/\"appName\": \".*\"/\"appName\": \"$SED_JSON\"/" capacitor.config.json
+
+          # 2) android/app/build.gradle
+          sed -i "s/namespace \"$OLD_ID\"/namespace \"$APP_ID\"/" android/app/build.gradle
+          sed -i "s/applicationId \"$OLD_ID\"/applicationId \"$APP_ID\"/" android/app/build.gradle
+
+          # 3) strings.xml
+          STRINGS=android/app/src/main/res/values/strings.xml
+          sed -i "s#<string name=\"app_name\">.*</string>#<string name=\"app_name\">$SED_XML</string>#" "$STRINGS"
+          sed -i "s#<string name=\"title_activity_main\">.*</string>#<string name=\"title_activity_main\">$SED_XML</string>#" "$STRINGS"
+          sed -i "s#<string name=\"package_name\">$OLD_ID</string>#<string name=\"package_name\">$APP_ID</string>#" "$STRINGS"
+          sed -i "s#<string name=\"custom_url_scheme\">$OLD_ID</string>#<string name=\"custom_url_scheme\">$APP_ID</string>#" "$STRINGS"
+
+          # 4) Pindahkan MainActivity.java ke folder paket baru
+          if [ "$APP_ID" != "$OLD_ID" ]; then
+            OLD_PATH="android/app/src/main/java/$(echo "$OLD_ID" | tr '.' '/')"
+            NEW_PATH="android/app/src/main/java/$(echo "$APP_ID" | tr '.' '/')"
+            mkdir -p "$NEW_PATH"
+            mv "$OLD_PATH/MainActivity.java" "$NEW_PATH/MainActivity.java"
+            sed -i "s/package $OLD_ID;/package $APP_ID;/" "$NEW_PATH/MainActivity.java"
+            find android/app/src/main/java -type d -empty -delete
+          fi
+
+          grep -n "applicationId\|namespace" android/app/build.gradle | head -3
+          grep -n "app_name\|package_name" android/app/src/main/res/values/strings.xml
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+          cache: gradle
+          cache-dependency-path: |
+            android/**/*.gradle*
+            android/gradle/wrapper/gradle-wrapper.properties
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          packages: platform-tools
+
+      - name: Install dependensi npm
+        run: |
+          if [ -f package-lock.json ]; then npm ci; else npm install; fi
+
+      - name: Build web (Vite)
+        run: npm run build
+
+      - name: Sinkronkan ke Android (Capacitor)
+        run: |
+          if [ ! -d android ]; then npx cap add android; fi
+          npx cap sync android
+
+      - name: Generate ikon dan splash dari resources/
+        run: npx @capacitor/assets generate --android
+
+      # ───────────────────────── DEBUG ─────────────────────────
+      - name: Build APK debug
+        if: ${{ inputs.jenis != 'release' }}
+        working-directory: android
+        run: |
+          chmod +x gradlew
+          for i in 1 2 3 4; do
+            if ./gradlew assembleDebug --no-daemon --stacktrace; then exit 0; fi
+            echo "::warning::Gradle gagal (percobaan $i/4), tunggu lalu coba lagi..."
+            sleep $((i * 45))
+          done
+          exit 1
+
+      - name: Upload APK debug
+        if: ${{ inputs.jenis != 'release' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: consiq-${{ inputs.client }}-debug-apk
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+          retention-days: 14
+
+      # ───────────────────────── RELEASE ─────────────────────────
+      - name: Decode dan verifikasi keystore klien
+        if: ${{ inputs.jenis != 'debug' }}
+        working-directory: android/app
+        env:
+          KS: ${{ secrets.RELEASE_KEYSTORE_BASE64 }}
+          KS_PASS: ${{ secrets.RELEASE_KEYSTORE_PASSWORD }}
+          KS_ALIAS: ${{ secrets.RELEASE_KEY_ALIAS }}
+          KEY_PASS: ${{ secrets.RELEASE_KEY_PASSWORD }}
+        run: |
+          set -e
+          printf '%s' "$KS" | base64 -d > release.keystore
+          if [ "$KS_PASS" != "$KEY_PASS" ]; then
+            echo "❌ RELEASE_KEYSTORE_PASSWORD dan RELEASE_KEY_PASSWORD harus SAMA persis (keystore PKCS12)."
+            exit 1
+          fi
+          OUT=$(keytool -list -v -keystore release.keystore -alias "$KS_ALIAS" -storepass "$KS_PASS" 2>&1) || {
+            echo "❌ keytool gagal membaca keystore (password/alias tidak cocok dengan keystore):"
+            echo "$OUT" | sed "s/$KS_PASS/***/g"
+            exit 1
+          }
+          {
+            echo "### Sidik jari keystore klien \`$CLIENT\`"
+            echo "Daftarkan SHA-1 dan SHA-256 ini di Firebase Console -> app Android klien."
+            echo '```'
+            echo "$OUT" | grep -E "SHA1:|SHA256:|Valid from"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          echo "✅ Keystore valid."
+
+      - name: Build APK release (signed)
+        if: ${{ inputs.jenis != 'debug' }}
+        working-directory: android
+        env:
+          RELEASE_KEYSTORE_PATH: release.keystore
+          RELEASE_KEYSTORE_PASSWORD: ${{ secrets.RELEASE_KEYSTORE_PASSWORD }}
+          RELEASE_KEY_ALIAS: ${{ secrets.RELEASE_KEY_ALIAS }}
+          RELEASE_KEY_PASSWORD: ${{ secrets.RELEASE_KEY_PASSWORD }}
+        run: |
+          chmod +x gradlew
+          EXTRA=("-PversionCode=${{ github.run_number }}")
+          if [ -n "$VERSION_NAME" ]; then EXTRA+=("-PversionName=$VERSION_NAME"); fi
+          for i in 1 2 3 4; do
+            if ./gradlew assembleRelease --no-daemon --stacktrace "${EXTRA[@]}"; then exit 0; fi
+            echo "::warning::Gradle gagal (percobaan $i/4), tunggu lalu coba lagi..."
+            sleep $((i * 45))
+          done
+          exit 1
+
+      - name: Build AAB release (signed)
+        if: ${{ inputs.jenis != 'debug' && inputs.aab }}
+        working-directory: android
+        env:
+          RELEASE_KEYSTORE_PATH: release.keystore
+          RELEASE_KEYSTORE_PASSWORD: ${{ secrets.RELEASE_KEYSTORE_PASSWORD }}
+          RELEASE_KEY_ALIAS: ${{ secrets.RELEASE_KEY_ALIAS }}
+          RELEASE_KEY_PASSWORD: ${{ secrets.RELEASE_KEY_PASSWORD }}
+        run: |
+          EXTRA=("-PversionCode=${{ github.run_number }}")
+          if [ -n "$VERSION_NAME" ]; then EXTRA+=("-PversionName=$VERSION_NAME"); fi
+          for i in 1 2 3 4; do
+            if ./gradlew bundleRelease --no-daemon --stacktrace "${EXTRA[@]}"; then exit 0; fi
+            echo "::warning::Gradle gagal (percobaan $i/4), tunggu lalu coba lagi..."
+            sleep $((i * 45))
+          done
+          exit 1
+
+      - name: Hapus keystore dari workspace
+        if: ${{ always() && inputs.jenis != 'debug' }}
+        run: rm -f android/app/release.keystore
+
+      - name: Upload APK release
+        if: ${{ inputs.jenis != 'debug' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: consiq-${{ inputs.client }}-release-apk
+          path: android/app/build/outputs/apk/release/app-release.apk
+          retention-days: 14
+
+      - name: Upload AAB release
+        if: ${{ inputs.jenis != 'debug' && inputs.aab }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: consiq-${{ inputs.client }}-release-aab
+          path: android/app/build/outputs/bundle/release/app-release.aab
+          retention-days: 14
+
+      # ───────────────────────── EMULATOR (opsional) ─────────────────────────
+      - name: Aktifkan KVM
+        if: ${{ inputs.uji_emulator && inputs.jenis != 'release' }}
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Jalankan APK debug di emulator dan tangkap log
+        if: ${{ inputs.uji_emulator && inputs.jenis != 'release' }}
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 33
+          arch: x86_64
+          profile: pixel_6
+          script: |
+            adb install -r android/app/build/outputs/apk/debug/app-debug.apk
+            adb logcat -c
+            adb shell am start -n $APP_ID/.MainActivity
+            sleep 60
+            adb logcat -d > full-log.txt
+            grep -i -A 30 "FATAL EXCEPTION\|AndroidRuntime" full-log.txt > crash-log.txt || echo "Tidak ada crash terdeteksi" > crash-log.txt
+
+      - name: Upload log emulator
+        if: ${{ always() && inputs.uji_emulator && inputs.jenis != 'release' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: consiq-${{ inputs.client }}-emulator-log
+          path: |
+            crash-log.txt
+            full-log.txt
+          if-no-files-found: ignore
+          retention-days: 7
