@@ -34,12 +34,12 @@ export function aktifkanLogSDK(firebaseDB) {
 // ── Mode diagnosa awal (sementara, selama mencari penyebab macet) ──────────
 // SDK_DEFAULT_AKTIF = true → log SDK menyala sejak aplikasi dibuka, supaya
 // momen macet terekam. CATATAN: ini menambah beban CPU; ubah ke false setelah
-// penyebab ketemu. Bisa dimatikan per-perangkat: localStorage gwg_diag_sdk = "0".
+// penyebab ketemu. Bisa dimatikan per-perangkat: localStorage consiq_diag_sdk = "0".
 const SDK_DEFAULT_AKTIF = true;
 let pemantauBeku = null;
 export function mulaiDiagAwal(firebaseDB) {
   let aktif = SDK_DEFAULT_AKTIF;
-  try { const v = localStorage.getItem("gwg_diag_sdk"); if (v === "0") aktif = false; else if (v === "1") aktif = true; } catch { /* abaikan */ }
+  try { const v = localStorage.getItem("consiq_diag_sdk"); if (v === "0") aktif = false; else if (v === "1") aktif = true; } catch { /* abaikan */ }
   if (aktif) aktifkanLogSDK(firebaseDB);
   // Pemantau "main thread beku": bila timer 1 dtk terlambat > 1,5 dtk, catat.
   // Menguji dugaan aplikasi membeku ±3 dtk saat sambung ulang (hash cache Firebase).

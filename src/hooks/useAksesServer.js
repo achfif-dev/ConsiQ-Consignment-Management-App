@@ -18,12 +18,12 @@ export function useAksesServer(user, fbReady) {
     const selesai = (status, barisSendiri = null) => { if (!batal) setHasil({ status, barisSendiri, uid: user.uid }); };
     (async () => {
       try {
-        await get(ref(db, "gwg_data/shared/pengguna"));
+        await get(ref(db, "consiq_data/shared/pengguna"));
         selesai("penuh");
       } catch (e) {
         if (!ditolak(e)) return selesai("tidak-tahu");
         try {
-          const snap = await get(ref(db, `gwg_data/shared/pengguna/U_${encodeEmailKey(user.email)}`));
+          const snap = await get(ref(db, `consiq_data/shared/pengguna/U_${encodeEmailKey(user.email)}`));
           selesai("terbatas", snap.val());
         } catch {
           selesai("terbatas");

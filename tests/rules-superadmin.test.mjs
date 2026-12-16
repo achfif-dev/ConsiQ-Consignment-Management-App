@@ -9,7 +9,7 @@ String.prototype.beginsWith = function (s) { return String(this).startsWith(s); 
 const realReplace = String.prototype.replace;
 
 const tpl = readFileSync(new URL("../firebase-rules/database.rules.template.json", import.meta.url), "utf8");
-const rules = JSON.parse(buildRules(tpl, "Bos@Contoh.com")).rules.gwg_data;
+const rules = JSON.parse(buildRules(tpl, "Bos@Contoh.com")).rules.consiq_data;
 
 function snap(tree, path = []) {
   const get = () => path.reduce((n, k) => (n == null ? undefined : n[k]), tree);
@@ -32,15 +32,15 @@ function run(expr, email, tree, extra = {}) {
 const ID = "U_bos_at_contoh_dot_com";
 const keadaan = {
   "database kosong": {},
-  "baris sendiri Viewer": { gwg_data: { shared: { pengguna: { [ID]: { role: "Viewer" } } } } },
-  "orang lain sudah daftar": { gwg_data: { shared: { pengguna: { U_x: { role: "Viewer" } } } } },
+  "baris sendiri Viewer": { consiq_data: { shared: { pengguna: { [ID]: { role: "Viewer" } } } } },
+  "orang lain sudah daftar": { consiq_data: { shared: { pengguna: { U_x: { role: "Viewer" } } } } },
 };
 for (const [nama, tree] of Object.entries(keadaan)) {
   test(`Super Admin tetap bisa baca & tulis: ${nama}`, () => {
     for (const t of ["pengguna", "wilayah", "rute", "toko", "produk"]) assert.equal(run(rules.shared[t][".read"], "bos@contoh.com", tree), true, t);
     for (const t of ["wilayah", "rute", "toko", "produk"]) assert.equal(run(rules.shared[t][".write"], "bos@contoh.com", tree), true, t);
     assert.equal(run(rules.shared.pengguna.$penggunaId[".write"], "bos@contoh.com", tree, {
-      $penggunaId: ID, data: snap(tree, ["gwg_data", "shared", "pengguna", ID]), newData: snap({ role: "Admin", email: "bos@contoh.com" }),
+      $penggunaId: ID, data: snap(tree, ["consiq_data", "shared", "pengguna", ID]), newData: snap({ role: "Admin", email: "bos@contoh.com" }),
     }), true);
   });
   test(`Orang lain tetap ditolak: ${nama}`, () => {

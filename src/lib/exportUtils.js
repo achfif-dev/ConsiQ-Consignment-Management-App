@@ -255,13 +255,13 @@ export async function exportWhatsApp(data, columns, title, onBanyakBagian) {
 export const WA_UKURAN_PILIHAN = [3800, 8000, 16000, 30000];
 export function getWaUkuran() {
   try {
-    const n = Number(localStorage.getItem("gwg_wa_ukuran"));
+    const n = Number(localStorage.getItem("consiq_wa_ukuran"));
     if (n >= 2000 && n <= 60000) return Math.round(n);
   } catch { /* storage tidak tersedia → pakai bawaan */ }
   return 3800;
 }
 export function setWaUkuran(n) {
-  try { localStorage.setItem("gwg_wa_ukuran", String(n)); } catch { /* abaikan */ }
+  try { localStorage.setItem("consiq_wa_ukuran", String(n)); } catch { /* abaikan */ }
 }
 
 // Export Excel (XLSX) menggunakan SheetJS

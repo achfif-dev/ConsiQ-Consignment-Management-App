@@ -6,7 +6,7 @@ import assert from "node:assert/strict";
 import { muatRules } from "./helpers/muat-rules.mjs";
 
 const rules = muatRules("database_rules_v20_foto_toko_master.json");
-const sh = rules.rules.gwg_data.shared;
+const sh = rules.rules.consiq_data.shared;
 String.prototype.matches = function (r) { return r.test(String(this)); };
 String.prototype.beginsWith = function (s) { return String(this).startsWith(s); };
 
@@ -27,7 +27,7 @@ function snap(tree, path = []) {
 const run = (expr, vars) => { const n = Object.keys(vars); return new Function(...n, `return (${expr});`)(...n.map((k) => vars[k])); };
 
 const SALES = "sales.a@x.com", ADMIN = "admin@x.com";
-const tree = (izin, tokoExtra = {}) => ({ gwg_data: { shared: {
+const tree = (izin, tokoExtra = {}) => ({ consiq_data: { shared: {
   pengguna: {
     ["U_" + enc(SALES)]: { role: "Sales", wilayahId: "W1", email: SALES, ...(izin === undefined ? {} : { bolehFotoToko: izin }) },
     ["U_" + enc(ADMIN)]: { role: "Admin", email: ADMIN },
@@ -39,9 +39,9 @@ const authDari = (email) => ({ token: { email, email_verified: true } });
 const nodeToko = sh.toko["$tokoId"]["$field"];
 const tulisToko = (email, izin, field, nilai) => {
   const before = tree(izin), after = tree(izin, { [field]: nilai });
-  return run(nodeToko[".write"], { auth: authDari(email), root: snap(before), data: snap(before, ["gwg_data","shared","toko","T1",field]), newData: snap(after, ["gwg_data","shared","toko","T1",field]), $tokoId: "T1", $field: field, now: 1 });
+  return run(nodeToko[".write"], { auth: authDari(email), root: snap(before), data: snap(before, ["consiq_data","shared","toko","T1",field]), newData: snap(after, ["consiq_data","shared","toko","T1",field]), $tokoId: "T1", $field: field, now: 1 });
 };
-const validToko = (nilai) => { const t = tree(true, { fotoToko: nilai }); return run(nodeToko[".validate"], { auth: authDari(SALES), root: snap(t), data: snap(tree(true), ["gwg_data","shared","toko","T1","fotoToko"]), newData: snap(t, ["gwg_data","shared","toko","T1","fotoToko"]), $tokoId: "T1", $field: "fotoToko" }); };
+const validToko = (nilai) => { const t = tree(true, { fotoToko: nilai }); return run(nodeToko[".validate"], { auth: authDari(SALES), root: snap(t), data: snap(tree(true), ["consiq_data","shared","toko","T1","fotoToko"]), newData: snap(t, ["consiq_data","shared","toko","T1","fotoToko"]), $tokoId: "T1", $field: "fotoToko" }); };
 
 test("Sales dengan izin boleh menulis fotoToko", () => assert.equal(tulisToko(SALES, true, "fotoToko", "k3f9a1"), true));
 test("Sales TANPA izin (false / belum ada) ditolak", () => {
@@ -61,7 +61,7 @@ test("fotoToko hanya menerima token pendek", () => {
 });
 
 const nodeFlag = sh.pengguna["$penggunaId"]["bolehFotoToko"];
-const validFlag = (email, nilai) => { const t = tree(nilai); return run(nodeFlag[".validate"], { auth: authDari(email), root: snap(t), newData: snap(t, ["gwg_data","shared","pengguna","U_" + enc(SALES),"bolehFotoToko"]) }); };
+const validFlag = (email, nilai) => { const t = tree(nilai); return run(nodeFlag[".validate"], { auth: authDari(email), root: snap(t), newData: snap(t, ["consiq_data","shared","pengguna","U_" + enc(SALES),"bolehFotoToko"]) }); };
 test("Hanya Admin yang bisa menyetel bolehFotoToko = true", () => {
   assert.equal(validFlag(ADMIN, true), true);
   assert.equal(validFlag(SALES, true), false);

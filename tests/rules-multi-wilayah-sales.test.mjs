@@ -7,7 +7,7 @@ import { fieldWilayah, wilayahPengguna } from "../src/lib/wilayahAkses.js";
 import { hitungPeringatanToko } from "../src/lib/analitikToko.js";
 
 const rules = muatRules("database_rules_v24_multi_wilayah_sales.json");
-const sh = rules.rules.gwg_data.shared;
+const sh = rules.rules.consiq_data.shared;
 String.prototype.matches = function (r) { return r.test(String(this)); };
 String.prototype.beginsWith = function (s) { return String(this).startsWith(s); };
 
@@ -29,7 +29,7 @@ const run = (expr, vars) => { const n = Object.keys(vars); return new Function(.
 
 const SALES = "sales.a@x.com", ADMIN = "admin@x.com";
 const authDari = (email) => ({ token: { email, email_verified: true } });
-const dasar = () => ({ gwg_data: { shared: {
+const dasar = () => ({ consiq_data: { shared: {
   pengguna: {
     ["U_" + enc(SALES)]: { role: "Sales", email: SALES, bolehTambahToko: true, bolehPindahRuteToko: true, ...fieldWilayah(["W1", "W2"]) },
     ["U_" + enc(ADMIN)]: { role: "Admin", email: ADMIN },
@@ -37,22 +37,22 @@ const dasar = () => ({ gwg_data: { shared: {
   rute: { R1: { wilayahId: "W1" }, R2: { wilayahId: "W2" }, R3: { wilayahId: "W3" } },
   toko: { T1: { ruteId: "R1" }, T2: { ruteId: "R2" }, T3: { ruteId: "R3" } },
 } } });
-const P = ["gwg_data", "shared"];
+const P = ["consiq_data", "shared"];
 
 const tambahToko = (ruteId) => {
   const before = dasar(), after = dasar();
-  after.gwg_data.shared.toko.BARU = { nama: "Baru", ruteId, status: "Aktif", dibuatOleh: SALES };
+  after.consiq_data.shared.toko.BARU = { nama: "Baru", ruteId, status: "Aktif", dibuatOleh: SALES };
   return run(sh.toko["$tokoId"][".write"], { auth: authDari(SALES), root: snap(before), data: snap(before, [...P, "toko", "BARU"]), newData: snap(after, [...P, "toko", "BARU"]), $tokoId: "BARU", now: 1 });
 };
 const ubahToko = (tokoId, field, nilai) => {
   const before = dasar(), after = dasar();
-  after.gwg_data.shared.toko[tokoId][field] = nilai;
+  after.consiq_data.shared.toko[tokoId][field] = nilai;
   const path = [...P, "toko", tokoId, field];
   return run(sh.toko["$tokoId"]["$field"][".write"], { auth: authDari(SALES), root: snap(before), data: snap(before, path), newData: snap(after, path), $tokoId: tokoId, $field: field, now: 1 });
 };
 const luarRute = (wilayahId) => {
   const before = dasar(), after = dasar();
-  after.gwg_data.shared.penjualanLuar = { L1: { wilayahId } };
+  after.consiq_data.shared.penjualanLuar = { L1: { wilayahId } };
   const path = [...P, "penjualanLuar", "L1"];
   return run(sh.penjualanLuar["$id"][".write"], { auth: authDari(SALES), root: snap(before), data: snap(before, path), newData: snap(after, path), $id: "L1", now: 1 });
 };
@@ -87,7 +87,7 @@ test("wilayahPengguna: data lama, data baru, dan kosong", () => {
   assert.equal(fieldWilayah(["W1"]).wilayahIds, null);
 });
 test("Perlu Perhatian: wilayahIds membatasi, [] tidak menampilkan apa pun", () => {
-  const d = dasar().gwg_data.shared;
+  const d = dasar().consiq_data.shared;
   const toko = Object.entries(d.toko).map(([id, t]) => ({ id, status: "Aktif", ...t }));
   const rute = Object.entries(d.rute).map(([id, r]) => ({ id, ...r }));
   const hitung = (wilayahIds) => hitungPeringatanToko({ toko, rute, kontrol: [], produk: [], hariIni: "2026-12-13", wilayahIds }).tanpaRiwayat;

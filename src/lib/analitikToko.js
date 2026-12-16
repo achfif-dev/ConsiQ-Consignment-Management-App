@@ -176,7 +176,7 @@ export function hitungPeringatanToko({ toko, kontrol, rute, produk, hariIni, wil
 // ─────────────────────────────────────────────
 //  KONFIGURASI (ambang yang bisa diubah Admin/Manajer)
 // ─────────────────────────────────────────────
-// Disimpan di Firebase: gwg_data/_config/analitikToko (lihat analitikConfig.js).
+// Disimpan di Firebase: consiq_data/_config/analitikToko (lihat analitikConfig.js).
 // BATAS dipakai oleh form, validasi, DAN Firebase Rules v18 (nilai di sana harus sama;
 // ada tes yang menjaga keselarasannya).
 export const BATAS = {

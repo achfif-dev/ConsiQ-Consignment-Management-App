@@ -7,7 +7,7 @@ import assert from "node:assert/strict";
 import { muatRules } from "./helpers/muat-rules.mjs";
 
 const rules = muatRules("database_rules_v23_tambah_toko_sales.json");
-const sh = rules.rules.gwg_data.shared;
+const sh = rules.rules.consiq_data.shared;
 String.prototype.matches = function (r) { return r.test(String(this)); };
 String.prototype.beginsWith = function (s) { return String(this).startsWith(s); };
 
@@ -39,9 +39,9 @@ const dasar = (izin) => ({
   rute: { R1: { wilayahId: "W1" }, R2: { wilayahId: "W2" }, R3: { wilayahId: "W1" } },
   toko: { TLAMA: { nama: "Toko Lama", ruteId: "R1", status: "Aktif", dibuatOleh: SALES } },
 });
-const wrap = (shared) => ({ gwg_data: { shared } });
+const wrap = (shared) => ({ consiq_data: { shared } });
 const nodeBaru = (o = {}) => ({ id: "TBARU", nama: "Toko Baru", ruteId: "R1", status: "Aktif", kode: "GW-RTE-001", dibuatOleh: SALES, ...o });
-const PATH = (id) => ["gwg_data", "shared", "toko", id];
+const PATH = (id) => ["consiq_data", "shared", "toko", id];
 
 // Tulis toko/{id} sebagai node utuh. `id` default TBARU (belum ada); pakai TLAMA untuk uji timpa.
 function buat(email, izin, node = nodeBaru(), id = "TBARU") {
@@ -124,7 +124,7 @@ test("Admin tetap boleh menulis toko (aturan level toko tidak berubah)", () => {
 
 // Flag: hanya Admin yang bisa menyetel true
 const nodeFlag = sh.pengguna["$penggunaId"]["bolehTambahToko"];
-const validFlag = (email, nilai) => { const t = wrap(dasar(nilai)); return run(nodeFlag[".validate"], { auth: authDari(email), root: snap(t), newData: snap(t, ["gwg_data", "shared", "pengguna", "U_" + enc(SALES), "bolehTambahToko"]) }); };
+const validFlag = (email, nilai) => { const t = wrap(dasar(nilai)); return run(nodeFlag[".validate"], { auth: authDari(email), root: snap(t), newData: snap(t, ["consiq_data", "shared", "pengguna", "U_" + enc(SALES), "bolehTambahToko"]) }); };
 test("Hanya Admin yang bisa menyetel bolehTambahToko = true", () => {
   assert.equal(validFlag(ADMIN, true), true);
   assert.equal(validFlag(SALES, true), false);

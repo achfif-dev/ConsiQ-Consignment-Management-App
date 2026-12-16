@@ -22,7 +22,7 @@ Aplikasi ini **white label** — instance bawaan sudah dikonfigurasi untuk **Gen
 3. [Cara Kerja & Alur Data](#3-cara-kerja--alur-data)
 4. [Login & Peran Pengguna (Role)](#4-login--peran-pengguna-role)
 5. [Setup Awal Aplikasi](#5-setup-awal-aplikasi)
-   - [5.A Untuk Instance GWG yang Sudah Berjalan](#5a-untuk-instance-gwg-yang-sudah-berjalan)
+   - [5.A Untuk Instance GWG yang Sudah Berjalan](#5a-untuk-instance-consiq-yang-sudah-berjalan)
    - [5.B Untuk Perusahaan Lain: Setup White Label (Tanpa Edit Kode)](#5b-untuk-perusahaan-lain-setup-white-label-tanpa-edit-kode)
 6. [Panduan Tiap Menu (Tab)](#6-panduan-tiap-menu-tab)
 7. [Import & Ekspor Data](#7-import--ekspor-data)
@@ -214,7 +214,7 @@ Ringkasan kondisi bisnis secara real-time:
 - Bisa diekspor sebagai ringkasan 3 kolom (Kategori/Metrik/Nilai).
 - Untuk user **Sales** dengan wilayah tugas, Dashboard otomatis hanya menampilkan data wilayah tersebut (ditandai badge 🔒).
 
-**Kartu "Perlu Perhatian"** (di bawah kartu statistik): daftar **perkiraan stok habis** per toko/produk dan **toko terlambat dikontrol** (>35 hari). Ini perkiraan dari penjualan antar-kunjungan yang termuat, bukan kepastian; produk dengan data kurang dari 14 hari tidak ditandai. Sales hanya melihat wilayahnya. Admin/Manajer bisa mengubah ambangnya lewat ikon ⚙ di kartu (berlaku untuk semua pengguna; disimpan di `gwg_data/_config/analitikToko`, **butuh Firebase Rules v18**). Aturan lengkap & batasannya: `CHANGES-peringatan-perhatian-toko.md`.
+**Kartu "Perlu Perhatian"** (di bawah kartu statistik): daftar **perkiraan stok habis** per toko/produk dan **toko terlambat dikontrol** (>35 hari). Ini perkiraan dari penjualan antar-kunjungan yang termuat, bukan kepastian; produk dengan data kurang dari 14 hari tidak ditandai. Sales hanya melihat wilayahnya. Admin/Manajer bisa mengubah ambangnya lewat ikon ⚙ di kartu (berlaku untuk semua pengguna; disimpan di `consiq_data/_config/analitikToko`, **butuh Firebase Rules v18**). Aturan lengkap & batasannya: `CHANGES-peringatan-perhatian-toko.md`.
 
 ### 6.2 Master Wilayah
 - Menyimpan daftar wilayah operasional (contoh: Bangkalan Utara, Bangkalan Selatan, Sampang, dst).
@@ -474,7 +474,7 @@ Data yang diarsipkan **tidak pernah hilang** — hanya dipindah tempat penyimpan
 ### Langkah-langkah
 ```bash
 # 1. Clone atau download repo ini, lalu masuk ke foldernya
-cd Proyek-gwg-main
+cd Proyek-consiq-main
 
 # 2. Salin template .env (file .env asli TIDAK di-commit ke repo — lihat §18)
 cp .env.example .env
@@ -558,14 +558,14 @@ Project ini sudah dikonfigurasi dengan **Capacitor** + 3 workflow GitHub Actions
 **B.1 — Build APK debug** (`android-build.yml`, untuk instalasi manual/internal testing)
 1. **Push ke branch `main`** (atau buka tab **Actions** → pilih workflow **"Build Android APK"** → **Run workflow** untuk memicu manual).
 2. Workflow otomatis: generate `.env` dari Secrets → terapkan branding (Package ID & nama) ke project Android → build web app → sync platform Android → **build APK debug** → jalankan sekali di emulator untuk cek ada crash atau tidak.
-3. Setelah selesai (beberapa menit), buka run tersebut, scroll ke **Artifacts**, unduh **`gwg-superapp-debug-apk`** — file `.apk` siap diinstall langsung di HP Android (aktifkan dulu "Install dari sumber tidak dikenal" di pengaturan HP).
+3. Setelah selesai (beberapa menit), buka run tersebut, scroll ke **Artifacts**, unduh **`consiq-superapp-debug-apk`** — file `.apk` siap diinstall langsung di HP Android (aktifkan dulu "Install dari sumber tidak dikenal" di pengaturan HP).
 4. Artifact **`crash-log`**, **`network-log`**, dan **`full-log`** juga ikut diunggah — berguna untuk debug kalau APK-nya nge-hang/crash saat pertama dibuka.
 
 **B.2 — Build APK/AAB release, sudah ditandatangani** (untuk rilis sungguhan / upload ke Play Store)
 1. **Sekali saja** — buat dulu secret `SECRETS_WRITE_TOKEN` (fine-grained PAT dengan izin **Secrets: read/write** pada repo ini), lalu jalankan workflow **"Generate Release Keystore"** (tab Actions → Run workflow). Sejak audit keamanan 28 Sep 2026, workflow **tidak lagi mencetak password ke ringkasan atau mengunggah keystore sebagai artifact** (repo publik); kuncinya langsung disimpan sebagai 4 Secrets: `RELEASE_KEYSTORE_BASE64`, `RELEASE_KEYSTORE_PASSWORD`, `RELEASE_KEY_ALIAS`, `RELEASE_KEY_PASSWORD`. Workflow menolak menimpa keystore yang sudah ada. **Cadangkan keystore & password di tempat aman sendiri** — setelah tersimpan sebagai Secret, nilainya tidak bisa dibaca kembali dari GitHub. **Jangan jalankan ulang** kalau sudah pernah rilis ke pengguna — keystore baru = HP lama tidak bisa update, harus uninstall dulu.
 2. Setelah 4 Secrets itu tersimpan, jalankan workflow **"Build Signed Release APK/AAB"** (`release-build.yml`) lewat tab Actions → Run workflow (bisa isi `versionName` opsional, mis. `1.1.0`).
 3. Workflow otomatis cek kelengkapan 4 Secret keystore → generate `.env` dari Secrets → terapkan branding → build web → decode keystore → verifikasi password/alias cocok → **build APK + AAB signed**.
-4. Unduh dari **Artifacts**: `gwg-superapp-release-apk` (siap install manual) dan `gwg-superapp-release-aab` (format yang diwajibkan Play Console untuk submit ke Play Store).
+4. Unduh dari **Artifacts**: `consiq-superapp-release-apk` (siap install manual) dan `consiq-superapp-release-aab` (format yang diwajibkan Play Console untuk submit ke Play Store).
 
 > 💡 Ingin Package ID/nama APK yang berbeda dari `com.consiq.app`? Isi Secrets `VITE_APP_ID` dan `VITE_APP_SHORT_NAME` — lihat [§5.B](#5b-untuk-perusahaan-lain-setup-white-label-tanpa-edit-kode) langkah 5.
 >
@@ -576,7 +576,7 @@ Project ini sudah dikonfigurasi dengan **Capacitor** + 3 workflow GitHub Actions
 ## 16. Struktur Proyek
 
 ```
-Proyek-gwg-main/
+Proyek-consiq-main/
 ├── index.html                     # Entry point HTML (judul/theme-color dari .env saat build)
 ├── .env.example                    # Template 13 variabel yang dikenali (nilai asli TIDAK di-commit, lihat §18)
 ├── .gitignore                      # Mengecualikan .env, node_modules, build output, keystore dari git

@@ -61,7 +61,7 @@ export async function gdriveUploadJSON(filename, obj, description) {
   const accessToken = await getGDriveAccessToken();
   const content = JSON.stringify(obj, null, 2);
   const metadata = { name: filename, mimeType: "application/json", description };
-  const boundary = "gwg_boundary_xyz";
+  const boundary = "consiq_boundary_xyz";
   const delimiter = `\r\n--${boundary}\r\n`;
   const closeDelimiter = `\r\n--${boundary}--`;
   // String biasa (bukan Blob) — CapacitorHttp (native networking di APK,
@@ -118,7 +118,7 @@ export async function getGoogleAccessToken() {
 export async function driveUploadJSON(accessToken, filename, obj, description) {
   const content = JSON.stringify(obj, null, 2);
   const metadata = { name: filename, mimeType: "application/json", description };
-  const boundary = "gwg_boundary_xyz";
+  const boundary = "consiq_boundary_xyz";
   const delimiter = `\r\n--${boundary}\r\n`;
   const closeDelimiter = `\r\n--${boundary}--`;
   const multipartBody =

@@ -27,12 +27,12 @@ export function useDB(user) {
       // Key baru (skema pasca-optimisasi): hanya tabel kecil, selalu ada &
       // selalu ringan. Tabel besar (toko/kontrol) menyusul lewat idbGet di
       // bawah begitu IndexedDB siap (biasanya dalam hitungan puluhan ms).
-      const savedSmall = localStorage.getItem("gwg_db_v2_small");
+      const savedSmall = localStorage.getItem("consiq_db_v2_small");
       if (savedSmall) return { ...DB_EMPTY, ...JSON.parse(savedSmall) };
       // Fallback sekali pakai: user lama yang belum pernah tersimpan lewat
       // skema baru (key lama masih menyimpan seluruh db, termasuk tabel
       // besar, dari sebelum patch ini).
-      const savedOld = localStorage.getItem("gwg_db_v2");
+      const savedOld = localStorage.getItem("consiq_db_v2");
       return savedOld ? JSON.parse(savedOld) : DB_EMPTY;
     } catch { return DB_EMPTY; }
   });
@@ -44,7 +44,7 @@ export function useDB(user) {
   // ulang dalam kondisi tanpa internet sama sekali.
   useEffect(() => {
     let cancelled = false;
-    idbGet("gwg_db_v2").then((saved) => {
+    idbGet("consiq_db_v2").then((saved) => {
       if (!cancelled && saved) setDB(saved);
     });
     return () => { cancelled = true; };
@@ -155,12 +155,12 @@ export function useDB(user) {
   // adanya), supaya saat menulis cukup hitung diff terhadap snapshot ini —
   // tidak perlu menulis ulang tabel yang tidak berubah.
   const remoteRef = useRef({}); // { wilayah: {...}, rute: {...}, ... , stokAwal: {...}, bagiHasilConfig: {...} }
-  const basePathRef = useRef(null); // ref ke `gwg_data/shared`
+  const basePathRef = useRef(null); // ref ke `consiq_data/shared`
   const deletedUsersRef = useRef({}); // { "email_encoded": true } — email yang sengaja dihapus admin
 
   // ─── PARTISI TAHUNAN UNTUK "kontrol" ───────────────────────────────────
-  // Struktur di Firebase: gwg_data/shared/kontrol/{tahun}/{recordId}
-  // (bukan lagi gwg_data/shared/kontrol/{recordId} langsung). Tujuannya
+  // Struktur di Firebase: consiq_data/shared/kontrol/{tahun}/{recordId}
+  // (bukan lagi consiq_data/shared/kontrol/{recordId} langsung). Tujuannya
   // supaya klien tidak perlu men-download SELURUH riwayat penjualan
   // bertahun-tahun setiap kali aplikasi dibuka — cukup tahun berjalan +
   // tahun lalu yang otomatis dimuat; tahun-tahun lebih lama dimuat manual
@@ -200,26 +200,26 @@ export function useDB(user) {
     // yang hanya mengirim record yang benar-benar berubah — struktur data
     // di Firebase TETAP SAMA PERSIS, jadi tidak perlu migrasi apa pun.
     const LARGE_TABLES = new Set(["toko"]); // "kontrol" ditangani terpisah (partisi tahun) di bawah
-    basePathRef.current = ref(rtdb, `gwg_data/shared`);
+    basePathRef.current = ref(rtdb, `consiq_data/shared`);
 
     const paths = [...LIST_TABLES, "stokAwal", "bagiHasilConfig", "daftarAkun", "saldoAkunBulanan"];
     const loadedSet = new Set(); // path mana yang sudah memberi snapshot pertama
     setSyncing(true);
 
     // MIGRASI SATU KALI: jika project ini masih memakai struktur LAMA (satu
-    // blob besar tersimpan persis di root "gwg_data/shared", lengkap dengan
+    // blob besar tersimpan persis di root "consiq_data/shared", lengkap dengan
     // field seperti wilayah/rute/toko sebagai ARRAY langsung di root), maka
     // tulis ulang sebagai path-path terpisah sebelum listener di bawah mulai
     // membaca. Supaya tidak men-download seluruh root setiap kali ada yang
     // login (mahal untuk database besar), kita cek dulu lewat path KECIL
-    // `gwg_data/shared/_migratedV3` — hanya jika flag ini BELUM ada, baru kita
+    // `consiq_data/shared/_migratedV3` — hanya jika flag ini BELUM ada, baru kita
     // baca root sekali untuk migrasi, lalu set flag supaya login-login
     // berikutnya melewati langkah ini sepenuhnya.
     async function migrateIfNeeded() {
       try {
-        const flagSnap = await get(ref(rtdb, `gwg_data/shared/_migratedV3`));
+        const flagSnap = await get(ref(rtdb, `consiq_data/shared/_migratedV3`));
         if (flagSnap.val() === true) return; // sudah pernah dimigrasi, skip
-        const rootSnap = await get(ref(rtdb, `gwg_data/shared`));
+        const rootSnap = await get(ref(rtdb, `consiq_data/shared`));
         const rootVal = rootSnap.val();
         const isOldShape = rootVal && LIST_TABLES.some(key => Array.isArray(rootVal[key]));
         if (isOldShape) {
@@ -239,11 +239,11 @@ export function useDB(user) {
           if (rootVal.bagiHasilConfig !== undefined) writes.bagiHasilConfig = rootVal.bagiHasilConfig ?? null;
           if (Object.keys(writes).length > 0) {
             await Promise.all(Object.entries(writes).map(([key, val]) =>
-              set(ref(rtdb, `gwg_data/shared/${key}`), val)
+              set(ref(rtdb, `consiq_data/shared/${key}`), val)
             ));
           }
         }
-        await set(ref(rtdb, `gwg_data/shared/_migratedV3`), true); // tandai selesai, walau tidak ada yang dimigrasi
+        await set(ref(rtdb, `consiq_data/shared/_migratedV3`), true); // tandai selesai, walau tidak ada yang dimigrasi
       } catch (e) {
         console.warn("Migrasi struktur lama gagal (akan tetap lanjut baca per-path):", e);
       }
@@ -257,7 +257,7 @@ export function useDB(user) {
       // cloudLoaded tidak di-set true sebelum blacklist ini selesai diterima
       // dari Firebase — mencegah race condition di mana auto-register jalan
       // saat deletedUsersRef masih kosong meski pengguna sudah ada di blacklist.
-      const deletedRef = ref(rtdb, `gwg_data/shared/deletedUsers`);
+      const deletedRef = ref(rtdb, `consiq_data/shared/deletedUsers`);
       const unsubDeleted = onValue(deletedRef, snap => {
         deletedUsersRef.current = snap.val() || {};
         loadedSet.add("deletedUsers");
@@ -305,10 +305,10 @@ export function useDB(user) {
       } catch { /* tanpa pemantau → perilaku lama */ }
 
       paths.forEach(key => {
-        const r = ref(rtdb, `gwg_data/shared/${key}`);
+        const r = ref(rtdb, `consiq_data/shared/${key}`);
 
         if (key === "kontrol") {
-          // ── "kontrol" dipartisi per-tahun: gwg_data/shared/kontrol/{tahun}/{id} ──
+          // ── "kontrol" dipartisi per-tahun: consiq_data/shared/kontrol/{tahun}/{id} ──
           // Kita hanya live-sync tahun berjalan + KONTROL_LIVE_YEARS-1 tahun
           // sebelumnya secara otomatis. Tahun-tahun lebih lama BELUM dimuat
           // sampai admin memanggil loadKontrolYear(tahun) secara eksplisit
@@ -331,7 +331,7 @@ export function useDB(user) {
 
           const attachYearListener = (year, { countTowardBoot } = {}) => {
             if (kontrolYearUnsubsRef.current[year]) return; // sudah aktif
-            const yr = ref(rtdb, `gwg_data/shared/kontrol/${year}`);
+            const yr = ref(rtdb, `consiq_data/shared/kontrol/${year}`);
             kontrolByYearRef.current[year] = kontrolByYearRef.current[year] || {};
             let settleTimer = null, postSettleTimer = null, cekUlang = null, firstBatchDone = false;
             const cobaTerima = () => {
@@ -387,7 +387,7 @@ export function useDB(user) {
           // Index ringan berisi daftar SEMUA tahun yang punya data (tanpa
           // perlu download isi datanya) — dipakai untuk menampilkan pilihan
           // "muat data tahun lama" di UI tanpa biaya bandwidth besar.
-          const idxRef = ref(rtdb, `gwg_data/shared/kontrolYearsIndex`);
+          const idxRef = ref(rtdb, `consiq_data/shared/kontrolYearsIndex`);
           const unsubIdx = onValue(idxRef, snap => {
             const val = snap.val() || {};
             kontrolYearsKnownRef.current = new Set(Object.keys(val));
@@ -420,7 +420,7 @@ export function useDB(user) {
             });
           };
           liveYears.forEach(year => {
-            const yr = ref(rtdb, `gwg_data/shared/jurnalUmum/${year}`);
+            const yr = ref(rtdb, `consiq_data/shared/jurnalUmum/${year}`);
             const unsub = onValue(yr, snap => {
               jurnalByYearRef.current[year] = snap.val() || {};
               recomputeJurnalArr();
@@ -566,7 +566,7 @@ export function useDB(user) {
     year = String(year);
     if (kontrolYearUnsubsRef.current[year]) return; // sudah dimuat
     const { db: rtdb, ref, onChildAdded, onChildChanged, onChildRemoved, off } = firebaseDB;
-    const yr = ref(rtdb, `gwg_data/shared/kontrol/${year}`);
+    const yr = ref(rtdb, `consiq_data/shared/kontrol/${year}`);
     kontrolByYearRef.current[year] = kontrolByYearRef.current[year] || {};
     let settleTimer = null, postSettleTimer = null, firstBatchDone = false;
     const recompute = () => {
@@ -634,7 +634,7 @@ export function useDB(user) {
     if (!user || !firebaseDB) return { ok: false, message: "Tidak ada koneksi cloud." };
     const { db: rtdb, ref, get, set } = firebaseDB;
     try {
-      const rootSnap = await get(ref(rtdb, `gwg_data/shared/kontrol`));
+      const rootSnap = await get(ref(rtdb, `consiq_data/shared/kontrol`));
       const rootVal = rootSnap.val() || {};
       // Pisahkan: key yang berbentuk TAHUN (4 digit, sudah dipartisi) vs
       // key yang berbentuk ID record lama (flat, masih perlu dimigrasi).
@@ -650,14 +650,14 @@ export function useDB(user) {
       // Tahap 1: tulis ke struktur baru (MERGE per tahun, tidak menimpa
       // tahun yang mungkin sudah sebagian terisi dari migrasi sebelumnya).
       for (const [year, recs] of Object.entries(byYear)) {
-        const existingSnap = await get(ref(rtdb, `gwg_data/shared/kontrol/${year}`));
+        const existingSnap = await get(ref(rtdb, `consiq_data/shared/kontrol/${year}`));
         const merged = { ...(existingSnap.val() || {}), ...recs };
-        await set(ref(rtdb, `gwg_data/shared/kontrol/${year}`), merged);
-        await set(ref(rtdb, `gwg_data/shared/kontrolYearsIndex/${year}`), true);
+        await set(ref(rtdb, `consiq_data/shared/kontrol/${year}`), merged);
+        await set(ref(rtdb, `consiq_data/shared/kontrolYearsIndex/${year}`), true);
       }
       // Tahap 2: verifikasi tulisan berhasil sebelum menghapus data lama.
       for (const [year, recs] of Object.entries(byYear)) {
-        const checkSnap = await get(ref(rtdb, `gwg_data/shared/kontrol/${year}`));
+        const checkSnap = await get(ref(rtdb, `consiq_data/shared/kontrol/${year}`));
         const checkVal = checkSnap.val() || {};
         const missing = Object.keys(recs).filter(id => !checkVal[id]);
         if (missing.length > 0) {
@@ -666,7 +666,7 @@ export function useDB(user) {
       }
       // Tahap 3: baru sekarang hapus entri lama dari root flat, satu per satu.
       for (const [id] of oldFlatEntries) {
-        await set(ref(rtdb, `gwg_data/shared/kontrol/${id}`), null);
+        await set(ref(rtdb, `consiq_data/shared/kontrol/${id}`), null);
       }
       return { ok: true, message: `Migrasi selesai: ${oldFlatEntries.length} record dipindahkan ke ${Object.keys(byYear).length} tahun (${Object.keys(byYear).sort().join(", ")}).` };
     } catch (e) {
@@ -777,7 +777,7 @@ export function useDB(user) {
       // diperbarui, baru dianggap benar-benar ditolak.
       let tokenSudahDiperbarui = false;
       const kirim = async (path, value) => {
-        const target = ref(rtdb, `gwg_data/shared/${path}`);
+        const target = ref(rtdb, `consiq_data/shared/${path}`);
         try {
           if (path.startsWith("tutupBuku")) TB("kirim ->", path, value === null ? "NULL(HAPUS)" : "ADA");
           await set(target, value);
@@ -934,7 +934,7 @@ export function useDB(user) {
         const { db: rtdb, ref, set } = firebaseDB;
         entries.forEach(([path, value], i) => {
           if (tersimpan[i]) return;
-          set(ref(rtdb, `gwg_data/shared/${path}`), value).catch(e => {
+          set(ref(rtdb, `consiq_data/shared/${path}`), value).catch(e => {
             if (isPermissionDenied(e)) setWriteDenied(prev => [...prev, { path, message: e?.message || "Permission denied", at: Date.now() }]);
             else console.warn("Kirim langsung gagal (IndexedDB tidak tersedia):", path, e);
           });
@@ -1218,15 +1218,15 @@ export function useDB(user) {
           // Tulis langsung ke path khusus di luar shared (bukan lewat pushUpdates)
           if (firebaseDB && basePathRef.current) {
             const { db: rtdb, ref: fbRef, set } = firebaseDB;
-            set(fbRef(rtdb, `gwg_data/shared/deletedUsers/${emailKey}`), true).catch(console.warn);
+            set(fbRef(rtdb, `consiq_data/shared/deletedUsers/${emailKey}`), true).catch(console.warn);
             // Update ref lokal segera agar cek langsung efektif
             deletedUsersRef.current = { ...deletedUsersRef.current, [emailKey]: true };
           }
           // Simpan juga di localStorage sebagai fallback offline
           try {
-            const localDeleted = JSON.parse(localStorage.getItem("gwg_deletedUsers") || "{}");
+            const localDeleted = JSON.parse(localStorage.getItem("consiq_deletedUsers") || "{}");
             localDeleted[emailKey] = true;
-            localStorage.setItem("gwg_deletedUsers", JSON.stringify(localDeleted));
+            localStorage.setItem("consiq_deletedUsers", JSON.stringify(localDeleted));
           } catch {}
         }
       }
@@ -1251,9 +1251,9 @@ export function useDB(user) {
     }
     const { db: rtdb, ref, set } = firebaseDB;
     try {
-      await set(ref(rtdb, `gwg_data/shared/pengguna/${barisBaru.id}`), barisBaru);
+      await set(ref(rtdb, `consiq_data/shared/pengguna/${barisBaru.id}`), barisBaru);
       if (idLama && idLama !== barisBaru.id) {
-        await set(ref(rtdb, `gwg_data/shared/pengguna/${idLama}`), null);
+        await set(ref(rtdb, `consiq_data/shared/pengguna/${idLama}`), null);
       }
       return { ok: true };
     } catch (e) {
@@ -1360,7 +1360,7 @@ export function useDB(user) {
     // Mode lokal / belum login: salinan lokal dari state, seperti sebelumnya.
     const { jurnalUmum: _jurnalUmum, ...dbRingkas } = dbToBackup || {};
     const snapshot = { ts: nowIso, reason, data: sertakanJurnal ? (dbToBackup || {}) : dbRingkas, jurnalUmumDikecualikan: !sertakanJurnal };
-    try { localStorage.setItem(`gwg_backup_${key}`, JSON.stringify(snapshot)); } catch (e) { console.warn("Backup lokal gagal (kuota?):", e?.name || e); }
+    try { localStorage.setItem(`consiq_backup_${key}`, JSON.stringify(snapshot)); } catch (e) { console.warn("Backup lokal gagal (kuota?):", e?.name || e); }
     return {
       snapshot, cloudOk: false,
       cloudError: !user ? "Belum login — backup cloud butuh akun Google aktif." : "Firebase belum aktif (aplikasi berjalan di Mode Lokal).",
@@ -1399,7 +1399,7 @@ export function useDB(user) {
   useEffect(() => {
     if (!user || !firebaseDB || !bolehBackupCloud) { setHppSiap(false); return undefined; }
     const { db: rtdb, ref, onValue, off } = firebaseDB;
-    const r = ref(rtdb, "gwg_data/shared/produkHpp");
+    const r = ref(rtdb, "consiq_data/shared/produkHpp");
     onValue(r, snap => {
       const val = snap.val() || {};
       setDB(prev => { const next = { ...prev, produkHpp: val }; saveLocalDB(next); return next; });
@@ -1422,12 +1422,12 @@ export function useDB(user) {
   }, [hppSiap, cloudLoaded, db.produk, db.produkHpp, pushUpdates]);
   useEffect(() => {
     if (!cloudLoaded || !bolehBackupCloud || autoBackupBerjalanRef.current) return;
-    // Matikan darurat: localStorage "gwg.autoBackup" = "0".
-    try { if (localStorage.getItem("gwg.autoBackup") === "0") return; } catch { return; }
+    // Matikan darurat: localStorage "consiq.autoBackup" = "0".
+    try { if (localStorage.getItem("consiq.autoBackup") === "0") return; } catch { return; }
     let today;
     try {
       today = tglLokal();
-      if (localStorage.getItem("gwg_last_autobackup") === today) return;
+      if (localStorage.getItem("consiq_last_autobackup") === today) return;
     } catch { return; }
     // Backup baru berjalan setelah aplikasi tenang: tunggu 60 dtk, layar terlihat,
     // dan antrean kirim kosong (maks 5 percobaan). Backup dipotong-potong
@@ -1442,7 +1442,7 @@ export function useDB(user) {
           if (typeof document !== "undefined" && document.visibilityState !== "visible") continue;
           if ((await queueCount()) > 0) continue;
           const r = await backupNow(null, { reason: "auto-harian" });
-          if (r?.cloudOk) { try { localStorage.setItem("gwg_last_autobackup", today); } catch {} }
+          if (r?.cloudOk) { try { localStorage.setItem("consiq_last_autobackup", today); } catch {} }
           return;
         }
       } finally { if (!batal) autoBackupBerjalanRef.current = false; }
@@ -1600,7 +1600,7 @@ export function useDB(user) {
     if (!firebaseDB) return;
     try {
       const { db: rtdb, ref, get } = firebaseDB;
-      const snap = await get(ref(rtdb, `gwg_data/shared/kontrolArchiveIndex`));
+      const snap = await get(ref(rtdb, `consiq_data/shared/kontrolArchiveIndex`));
       const all = snap.val() || {};
       archiveIndexRef.current = all;
       setArchivedKontrolYears(Object.keys(all).sort());
@@ -1632,7 +1632,7 @@ export function useDB(user) {
     if (!firebaseDB) return;
     try {
       const { db: rtdb, ref, get } = firebaseDB;
-      const snap = await get(ref(rtdb, `gwg_data/shared/jurnalArchiveIndex`));
+      const snap = await get(ref(rtdb, `consiq_data/shared/jurnalArchiveIndex`));
       setArchivedJurnalYears(Object.keys(snap.val() || {}).sort());
     } catch (e) { console.warn("Gagal memuat daftar arsip jurnal:", e); }
   }, []);
@@ -1660,7 +1660,7 @@ export function useDB(user) {
     const { db: rtdb, ref, get, set } = firebaseDB;
     let pointOfNoReturn = false;
     try {
-      const snap = await get(ref(rtdb, `gwg_data/shared/jurnalUmum/${year}`));
+      const snap = await get(ref(rtdb, `consiq_data/shared/jurnalUmum/${year}`));
       const yearData = snap.val();
       if (!yearData || Object.keys(yearData).length === 0) {
         return { ok: false, message: `Tidak ada data jurnal tahun ${year} untuk diarsipkan.` };
@@ -1672,7 +1672,7 @@ export function useDB(user) {
 
       const archivedAt = new Date().toISOString();
       const fileData = await gdriveUploadJSON(
-        `gwg_arsip_jurnal_${year}.json`,
+        `consiq_arsip_jurnal_${year}.json`,
         { year, archivedAt, recordCount, data: yearData },
         `${loadAppConfig().brand.appName || "App"} - Arsip Jurnal Umum (Akuntansi) tahun ${year}`
       );
@@ -1680,17 +1680,17 @@ export function useDB(user) {
         return { ok: false, message: "Upload arsip jurnal tampak gagal (tidak dapat file ID) — data ASLI di database tidak diubah, aman untuk dicoba lagi." };
       }
 
-      await set(ref(rtdb, `gwg_data/shared/jurnalUmum/${year}`), null);
+      await set(ref(rtdb, `consiq_data/shared/jurnalUmum/${year}`), null);
       pointOfNoReturn = true;
 
       const cleanupWarnings = [];
       try {
-        await set(ref(rtdb, `gwg_data/shared/jurnalYearsIndex/${year}`), null);
+        await set(ref(rtdb, `consiq_data/shared/jurnalYearsIndex/${year}`), null);
       } catch (e) {
         cleanupWarnings.push(`index tahun (jurnalYearsIndex) gagal dibersihkan: ${e.message}`);
       }
       try {
-        await set(ref(rtdb, `gwg_data/shared/jurnalArchiveIndex/${year}`), {
+        await set(ref(rtdb, `consiq_data/shared/jurnalArchiveIndex/${year}`), {
           fileId: fileData.id,
           driveLink: fileData.webViewLink || `https://drive.google.com/file/d/${fileData.id}/view`,
           archivedAt, recordCount, semuaBulanTertutup,
@@ -1731,7 +1731,7 @@ export function useDB(user) {
       // 1) Ambil seluruh data tahun ini langsung dari RTDB (bukan dari
       //    state lokal, supaya akurat walau tahun ini belum/sudah pernah
       //    dimuat manual di perangkat ini).
-      const snap = await get(ref(rtdb, `gwg_data/shared/kontrol/${year}`));
+      const snap = await get(ref(rtdb, `consiq_data/shared/kontrol/${year}`));
       const yearData = snap.val();
       if (!yearData || Object.keys(yearData).length === 0) {
         return { ok: false, message: `Tidak ada data kontrol tahun ${year} untuk diarsipkan.` };
@@ -1752,7 +1752,7 @@ export function useDB(user) {
       //    berhenti di sini lewat catch di bawah — RTDB tidak disentuh.
       const archivedAt = new Date().toISOString();
       const fileData = await gdriveUploadJSON(
-        `gwg_arsip_kontrol_${year}.json`,
+        `consiq_arsip_kontrol_${year}.json`,
         { year, archivedAt, recordCount, data: yearData },
         `${loadAppConfig().brand.appName || "App"} - Arsip Kontrol Bulanan tahun ${year}`
       );
@@ -1782,18 +1782,18 @@ export function useDB(user) {
       // tetap dicoba, dan hasil akhirnya tetap dilaporkan sebagai SUKSES
       // (recordCount tersimpan) tapi dengan catatan langkah mana yang perlu
       // dicek manual, bukan seolah-olah seluruh proses gagal total.
-      await set(ref(rtdb, `gwg_data/shared/kontrol/${year}`), null);
+      await set(ref(rtdb, `consiq_data/shared/kontrol/${year}`), null);
       pointOfNoReturn = true;
 
       const cleanupWarnings = [];
       try {
-        await set(ref(rtdb, `gwg_data/shared/kontrolYearsIndex/${year}`), null);
+        await set(ref(rtdb, `consiq_data/shared/kontrolYearsIndex/${year}`), null);
       } catch (e) {
         console.warn(`Gagal membersihkan kontrolYearsIndex/${year}:`, e);
         cleanupWarnings.push(`index tahun (kontrolYearsIndex) — coba lagi lewat menu Arsip, atau abaikan (tidak memengaruhi data yang sudah diarsipkan).`);
       }
       try {
-        await set(ref(rtdb, `gwg_data/shared/kontrolArchiveIndex/${year}`), {
+        await set(ref(rtdb, `consiq_data/shared/kontrolArchiveIndex/${year}`), {
           fileId: fileData.id,
           driveLink: fileData.webViewLink || `https://drive.google.com/file/d/${fileData.id}/view`,
           archivedAt, recordCount,
@@ -1878,7 +1878,7 @@ export function useDB(user) {
         totalBonusTahun: agregat.totalBonusTahun,
         agregatComputedAt,
       };
-      await set(ref(rtdb, `gwg_data/shared/kontrolArchiveIndex/${year}`), updatedEntry);
+      await set(ref(rtdb, `consiq_data/shared/kontrolArchiveIndex/${year}`), updatedEntry);
       archiveIndexRef.current = { ...archiveIndexRef.current, [year]: updatedEntry };
       setArchivedKontrolAgregat(prev => ({ ...prev, [year]: {
         totalTerjualTahun: agregat.totalTerjualTahun,
@@ -1915,7 +1915,7 @@ export function useDB(user) {
     try {
       await gdriveDeleteFile(entry.fileId);
       const { db: rtdb, ref, set } = firebaseDB;
-      await set(ref(rtdb, `gwg_data/shared/kontrolArchiveIndex/${year}`), null);
+      await set(ref(rtdb, `consiq_data/shared/kontrolArchiveIndex/${year}`), null);
       await refreshArchivedYears();
       return { ok: true };
     } catch (e) {
@@ -1929,13 +1929,13 @@ export function useDB(user) {
     if (!firebaseDB) {
       // Mode lokal (tanpa Firebase): baca dari localStorage saja
       try {
-        const local = JSON.parse(localStorage.getItem("gwg_deletedUsers") || "{}");
+        const local = JSON.parse(localStorage.getItem("consiq_deletedUsers") || "{}");
         return Object.keys(local).map(key => ({ key, email: decodeEmailKey(key) }));
       } catch { return []; }
     }
     try {
       const { db: rtdb, ref, get } = firebaseDB;
-      const snap = await get(ref(rtdb, `gwg_data/shared/deletedUsers`));
+      const snap = await get(ref(rtdb, `consiq_data/shared/deletedUsers`));
       const all = snap.val() || {};
       return Object.keys(all).map(key => ({ key, email: decodeEmailKey(key) }));
     } catch (e) {
@@ -1949,14 +1949,14 @@ export function useDB(user) {
   const restoreDeletedUser = useCallback((emailKey) => {
     if (firebaseDB) {
       const { db: rtdb, ref, set } = firebaseDB;
-      set(ref(rtdb, `gwg_data/shared/deletedUsers/${emailKey}`), null).catch(console.warn);
+      set(ref(rtdb, `consiq_data/shared/deletedUsers/${emailKey}`), null).catch(console.warn);
     }
     deletedUsersRef.current = { ...deletedUsersRef.current };
     delete deletedUsersRef.current[emailKey];
     try {
-      const local = JSON.parse(localStorage.getItem("gwg_deletedUsers") || "{}");
+      const local = JSON.parse(localStorage.getItem("consiq_deletedUsers") || "{}");
       delete local[emailKey];
-      localStorage.setItem("gwg_deletedUsers", JSON.stringify(local));
+      localStorage.setItem("consiq_deletedUsers", JSON.stringify(local));
     } catch {}
   }, []);
 

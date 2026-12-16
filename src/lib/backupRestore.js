@@ -20,7 +20,7 @@ import { LIST_TABLES, arrToMap, mapToArr, kontrolYearOf } from "./dataHelpers";
 import { DB_EMPTY } from "../config/dbEmpty";
 import { pisahHppSnapshot } from "./hppRahasia";
 
-const BASE = "gwg_data/shared";
+const BASE = "consiq_data/shared";
 
 // Klasifikasi tabel menurut level izin tulis di rules.
 export const TABEL_PARTISI_TAHUN = ["kontrol", "jurnalUmum"];
@@ -133,7 +133,7 @@ function denganTimeout(promise, ms, label) {
 
 export async function simpanBackupCloud(fb, snapshot, key, maxBackups = 5, { jedaMs = 150, timeoutMs = 90000, batas = BATAS_POTONGAN_BYTE, onProgress } = {}) {
   const { data = {}, ...meta } = snapshot || {};
-  const akar = `gwg_data/_backups/${key}`;
+  const akar = `consiq_data/_backups/${key}`;
   const R = (sub) => fb.ref(fb.rtdb, sub ? `${akar}/${sub}` : akar);
 
   await denganTimeout(fb.set(R(""), null), timeoutMs, "pengosongan backup");
@@ -155,26 +155,26 @@ export async function simpanBackupCloud(fb, snapshot, key, maxBackups = 5, { jed
 
   // Pangkas: backup tak lengkap (tanpa ts) dihapus; sisanya dipertahankan maxBackups terbaru.
   // Tanpa shallowKeys → lewati (JANGAN mengunduh semua snapshot hanya untuk memangkas).
-  const keys = typeof fb.shallowKeys === "function" ? await fb.shallowKeys("gwg_data/_backups") : null;
+  const keys = typeof fb.shallowKeys === "function" ? await fb.shallowKeys("consiq_data/_backups") : null;
   if (!Array.isArray(keys)) return;
   const lengkap = [], rusak = [];
   for (const k of [...keys].sort()) {
     if (k === key) { lengkap.push(k); continue; }
-    const ts = (await fb.get(fb.ref(fb.rtdb, `gwg_data/_backups/${k}/ts`))).val();
+    const ts = (await fb.get(fb.ref(fb.rtdb, `consiq_data/_backups/${k}/ts`))).val();
     (ts ? lengkap : rusak).push(k);
   }
   const lebih = lengkap.length - maxBackups;
   const hapus = [...rusak, ...(lebih > 0 ? lengkap.filter(k => k !== key).slice(0, lebih) : [])];
-  await Promise.all(hapus.map(k => fb.set(fb.ref(fb.rtdb, `gwg_data/_backups/${k}`), null)));
+  await Promise.all(hapus.map(k => fb.set(fb.ref(fb.rtdb, `consiq_data/_backups/${k}`), null)));
 }
 
 // ── BACA BACKUP DARI CLOUD (hemat: tidak mengunduh semua snapshot) ─────
 // Daftar: hanya metadata kecil (ts, reason, ...) per kunci — TANPA isi data.
 // Sebelumnya get() seluruh _backups (≈ 9 MB × jumlah backup) tiap menu dibuka.
 export async function daftarBackupMeta(fb) {
-  const keys = typeof fb.shallowKeys === "function" ? await fb.shallowKeys("gwg_data/_backups") : null;
+  const keys = typeof fb.shallowKeys === "function" ? await fb.shallowKeys("consiq_data/_backups") : null;
   if (!Array.isArray(keys)) throw new Error("daftar backup tidak dapat dibaca (koneksi atau izin)");
-  const baca = async (k, f) => (await fb.get(fb.ref(fb.rtdb, `gwg_data/_backups/${k}/${f}`))).val();
+  const baca = async (k, f) => (await fb.get(fb.ref(fb.rtdb, `consiq_data/_backups/${k}/${f}`))).val();
   const hasil = await Promise.all(keys.map(async (key) => {
     const [ts, reason, jurnalUmumDikecualikan] = await Promise.all([baca(key, "ts"), baca(key, "reason"), baca(key, "jurnalUmumDikecualikan")]);
     return { key, ts, reason, jurnalUmumDikecualikan };
@@ -185,7 +185,7 @@ export async function daftarBackupMeta(fb) {
 // Isi satu backup, diunduh PER TABEL (berurutan) hanya saat dibutuhkan
 // (unduh file / pulihkan). Hasil = bentuk `data` yang sama seperti sebelumnya.
 export async function ambilIsiBackup(fb, key, { onProgress } = {}) {
-  const dasar = `gwg_data/_backups/${key}/data`;
+  const dasar = `consiq_data/_backups/${key}/data`;
   const tabel = typeof fb.shallowKeys === "function" ? await fb.shallowKeys(dasar) : null;
   if (!Array.isArray(tabel)) return (await fb.get(fb.ref(fb.rtdb, dasar))).val() || {};
   const data = {};

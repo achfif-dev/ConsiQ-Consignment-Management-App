@@ -13,7 +13,7 @@ export const SALES_ALLOWED_TABS = ["dashboard", "kontrol", "rekap", "toko"];
 //   dibuka ulang (sesi baru), dan juga sengaja DIHAPUS saat logout (lihat
 //   fungsi logout di useAuth) — sehingga saat LOGIN ULANG, tampilan selalu
 //   kembali otomatis ke Dashboard, bukan melanjutkan tab terakhir.
-export const ACTIVE_TAB_SESSION_KEY = "gwg_active_tab";
+export const ACTIVE_TAB_SESSION_KEY = "consiq_active_tab";
 
 export function getInitialActiveTab() {
   try {

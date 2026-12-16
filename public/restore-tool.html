@@ -274,7 +274,7 @@
       let attempt = 0;
       while (true) {
         try {
-          await dbUpdate(dbRef(db, `gwg_data/shared`), updates);
+          await dbUpdate(dbRef(db, `consiq_data/shared`), updates);
           break;
         } catch (e) {
           attempt++;
@@ -294,15 +294,15 @@
   async function writeSmallTable(tableKey, arrOrObj) {
     const map = {};
     (arrOrObj || []).forEach(r => { if (r && r.id != null) map[r.id] = r; });
-    await dbSet(dbRef(db, `gwg_data/shared/${tableKey}`), map);
+    await dbSet(dbRef(db, `consiq_data/shared/${tableKey}`), map);
   }
 
   async function runRestore(data) {
     try {
       log("Membersihkan node lama...");
       // Bersihkan tabel besar dulu (toko & kontrol) supaya tidak tercampur sisa data lama
-      await dbSet(dbRef(db, `gwg_data/shared/toko`), null);
-      await dbSet(dbRef(db, `gwg_data/shared/kontrol`), null);
+      await dbSet(dbRef(db, `consiq_data/shared/toko`), null);
+      await dbSet(dbRef(db, `consiq_data/shared/kontrol`), null);
       setProgress(2, "Menulis tabel kecil...");
 
       // Tabel kecil: wilayah, rute, produk, pengguna, penyesuaian, penjualanLuar — langsung set (biasanya sedikit)
@@ -311,8 +311,8 @@
         await writeSmallTable(t, data[t]);
         log(`✅ ${t}: ${(data[t]||[]).length} record tersimpan.`, "ok");
       }
-      await dbSet(dbRef(db, `gwg_data/shared/stokAwal`), data.stokAwal || {});
-      await dbSet(dbRef(db, `gwg_data/shared/bagiHasilConfig`), data.bagiHasilConfig ?? null);
+      await dbSet(dbRef(db, `consiq_data/shared/stokAwal`), data.stokAwal || {});
+      await dbSet(dbRef(db, `consiq_data/shared/bagiHasilConfig`), data.bagiHasilConfig ?? null);
       setProgress(10, "Menulis data toko (bertahap)...");
 
       // Toko — tabel besar, ditulis bertahap
@@ -334,13 +334,13 @@
         for (let i = 0; i < groups.length; i++) {
           const updates = {};
           groups[i].forEach(rec => { updates[`kontrol/${year}/${rec.id}`] = rec; });
-          await dbUpdate(dbRef(db, `gwg_data/shared`), updates);
+          await dbUpdate(dbRef(db, `consiq_data/shared`), updates);
           doneKontrol += groups[i].length;
           const pct = 55 + Math.round(40 * (doneKontrol / totalKontrol));
           setProgress(pct, `kontrol ${year}: batch ${i+1}/${groups.length}`);
           await new Promise(r => setTimeout(r, 150));
         }
-        await dbSet(dbRef(db, `gwg_data/shared/kontrolYearsIndex/${year}`), true);
+        await dbSet(dbRef(db, `consiq_data/shared/kontrolYearsIndex/${year}`), true);
         log(`✅ kontrol ${year}: ${recs.length} record tersimpan.`, "ok");
       }
       if (years.length === 0) log("kontrol: kosong, dilewati.", "warn");

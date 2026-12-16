@@ -6,7 +6,7 @@ import { PRESENCE_CONFIG, klasifikasiSesi, signatureSesi } from "../lib/presence
 
 // Presence: daftar sesi yang terhubung + status "dipakai" vs "diam".
 //
-// Tiap sesi menulis gwg_data/shared/presence/<email>/<idSesi>. Dulu `lastActive` hanya
+// Tiap sesi menulis consiq_data/shared/presence/<email>/<idSesi>. Dulu `lastActive` hanya
 // ditulis SEKALI saat tersambung, jadi tab/APK yang dibiarkan terbuka di latar belakang
 // tetap tampil "Aktif". Sekarang sesi mengirim detak (heartbeat) `lastActive` tiap ±1
 // menit HANYA saat halaman terlihat dan ada interaksi pengguna (sentuh/klik/ketik/scroll)
@@ -27,8 +27,8 @@ export function usePresence(user, currentUserRecord) {
     const cfg = PRESENCE_CONFIG;
     const emailKey = encodeEmailKey(user.email || "");
     const sessionId = sessionIdRef.current;
-    const sessionRef = ref(rtdb, `gwg_data/shared/presence/${emailKey}/${sessionId}`);
-    const lastActiveRef = ref(rtdb, `gwg_data/shared/presence/${emailKey}/${sessionId}/lastActive`);
+    const sessionRef = ref(rtdb, `consiq_data/shared/presence/${emailKey}/${sessionId}`);
+    const lastActiveRef = ref(rtdb, `consiq_data/shared/presence/${emailKey}/${sessionId}/lastActive`);
     const connectedRef = ref(rtdb, ".info/connected");
     const offsetRef = ref(rtdb, ".info/serverTimeOffset");
 
@@ -100,7 +100,7 @@ export function usePresence(user, currentUserRecord) {
       }
     });
 
-    const presenceRootRef = ref(rtdb, `gwg_data/shared/presence`);
+    const presenceRootRef = ref(rtdb, `consiq_data/shared/presence`);
     const unsubPresence = onValue(presenceRootRef, (snap) => {
       const val = snap.val() || {};
       const list = [];

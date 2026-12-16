@@ -1,13 +1,13 @@
 // Penyimpanan konfigurasi kartu "Perlu Perhatian" di Firebase + cache lokal.
-// Path: gwg_data/_config/analitikToko  (butuh Firebase Rules v18 — lihat firebase-rules/).
+// Path: consiq_data/_config/analitikToko  (butuh Firebase Rules v18 — lihat firebase-rules/).
 //  - Semua pengguna login boleh MEMBACA; hanya Admin/Manajer boleh MENULIS.
 //  - Tanpa Rules v18 / saat offline: kartu tetap jalan memakai cache terakhir atau nilai bawaan.
 import React from "react";
 import { firebaseDB } from "../firebase/init";
 import { ANALITIK_DEFAULT, bacaAnalitikConfig, validasiAnalitikConfig } from "./analitikToko";
 
-const PATH = "gwg_data/_config/analitikToko";
-const CACHE_KEY = "gwg.analitikToko.v1";
+const PATH = "consiq_data/_config/analitikToko";
+const CACHE_KEY = "consiq.analitikToko.v1";
 
 function bacaCache() {
   try { return bacaAnalitikConfig(JSON.parse(localStorage.getItem(CACHE_KEY) || "null")); }

@@ -364,7 +364,7 @@ function flushIdbNow() {
   if (idbFlushPending) {
     const payload = idbFlushPending;
     idbFlushPending = null;
-    idbSet("gwg_db_v2", payload);
+    idbSet("consiq_db_v2", payload);
   }
 }
 
@@ -395,7 +395,7 @@ function flushSmallNow() {
   try {
     const json = JSON.stringify(slice);
     if (json === smallLastJson) return;
-    localStorage.setItem("gwg_db_v2_small", json);
+    localStorage.setItem("consiq_db_v2_small", json);
     smallLastJson = json;
   } catch (e) { console.warn("Cache offline gagal ditulis:", e?.name || e); }
 }

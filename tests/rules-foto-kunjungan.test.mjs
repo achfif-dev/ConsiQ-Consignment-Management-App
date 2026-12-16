@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import { muatRules } from "./helpers/muat-rules.mjs";
 
 const rules = muatRules("database_rules_v19_foto_kunjungan.json");
-const node = rules.rules.gwg_data.shared.kontrol["$tahun"]["$id"];
+const node = rules.rules.consiq_data.shared.kontrol["$tahun"]["$id"];
 String.prototype.matches = function (r) { return r.test(String(this)); };
 String.prototype.beginsWith = function (s) { return String(this).startsWith(s); };
 
@@ -25,13 +25,13 @@ function snap(tree, path = []) {
 const run = (expr, vars) => { const n = Object.keys(vars); return new Function(...n, `return (${expr});`)(...n.map((k) => vars[k])); };
 
 const NOW = 1_800_000_000_000, SALES = "sales.a@x.com", ID = "2026-09-T1-abc";
-const tree = (extra) => ({ gwg_data: { shared: {
+const tree = (extra) => ({ consiq_data: { shared: {
   pengguna: { ["U_" + enc(SALES)]: { role: "Sales", wilayahId: "W1", email: SALES } },
   toko: { T1: { ruteId: "R1" } }, rute: { R1: { wilayahId: "W1" } },
   kontrol: { 2026: { [ID]: { id: ID, tokoId: "T1", status: "disetujui", ...extra } } },
 } } });
 const auth = { token: { email: SALES, email_verified: true } };
-const P = ["gwg_data", "shared", "kontrol", "2026", ID];
+const P = ["consiq_data", "shared", "kontrol", "2026", ID];
 const cek = (field, nilai) => {
   const t = tree({ [field]: nilai });
   return run(node["$field"][".validate"], { auth, root: snap(t), data: snap(tree({}), [...P, field]), newData: snap(t, [...P, field]), now: NOW, $tahun: "2026", $id: ID, $field: field });

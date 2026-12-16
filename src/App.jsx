@@ -85,14 +85,14 @@ export default function ConsiqApp() {
   //    ke pojok default tiap buka app.
   useEffect(() => {
     if (!Capacitor.isNativePlatform()) return; // di web/PWA tidak perlu, sudah ada gesture bawaan
-    if (document.getElementById("gwg-native-refresh-btn")) return;
+    if (document.getElementById("consiq-native-refresh-btn")) return;
 
     const SIZE = 48;            // diameter tombol
     const EDGE_GAP = 6;         // jarak dari tepi layar saat "muncul penuh"
     const PEEK = 14;            // sisa bagian yang masih kelihatan saat "sembunyi"
     const IDLE_MS = 2200;       // jeda tanpa sentuhan sebelum auto-sembunyi
     const DRAG_THRESHOLD = 6;   // px gerak minimum supaya dianggap "drag", bukan "tap"
-    const STORAGE_KEY = "gwg-refresh-btn-pos";
+    const STORAGE_KEY = "consiq-refresh-btn-pos";
 
     const headerH = 90;         // perkiraan tinggi header fixed, jangan sampai ketiban
     const bottomSafe = 70;      // perkiraan area aman di bawah (nav/tab bar)
@@ -114,7 +114,7 @@ export default function ConsiqApp() {
     topY = clampTop(topY);
 
     const btn = document.createElement("button");
-    btn.id = "gwg-native-refresh-btn";
+    btn.id = "consiq-native-refresh-btn";
     // ✅ Ikon disamakan dengan yang lain di app: sebelumnya pakai karakter
     // unicode "&#8635;" (gaya font, gerigi/kotak-kotak di sebagian WebView),
     // sekarang pakai SVG lucide "refresh-cw" — persis Icon.refresh yang
@@ -260,10 +260,10 @@ export default function ConsiqApp() {
   }, [activeTab]);
   // Revenue di header bisa disembunyikan (ikon mata) — mis. saat layar dilihat orang lain.
   // Pilihan diingat per perangkat; akses storage dibungkus try/catch (bisa gagal di WebView).
-  const [revSembunyi, setRevSembunyi] = useState(() => { try { return localStorage.getItem("gwg_rev_sembunyi") === "1"; } catch { return false; } });
+  const [revSembunyi, setRevSembunyi] = useState(() => { try { return localStorage.getItem("consiq_rev_sembunyi") === "1"; } catch { return false; } });
   const toggleRevSembunyi = () => setRevSembunyi(v => {
     const n = !v;
-    try { localStorage.setItem("gwg_rev_sembunyi", n ? "1" : "0"); } catch { /* abaikan */ }
+    try { localStorage.setItem("consiq_rev_sembunyi", n ? "1" : "0"); } catch { /* abaikan */ }
     return n;
   });
   const [showReset, setShowReset] = useState(false);
@@ -387,7 +387,7 @@ export default function ConsiqApp() {
 
   // ── SENTRALISASI BRANDING (lihat src/lib/remoteConfig.js) ──────────────
   // 1) Begitu Firebase siap (fbReady, TIDAK perlu login — branding harus
-  //    kebaca di halaman Login juga), tarik gwg_data/_config dari server.
+  //    kebaca di halaman Login juga), tarik consiq_data/_config dari server.
   //    Kalau beda dari cache localStorage, timpa cache & reload SEKALI
   //    supaya semua modul yang sudah kadung baca appConfig di awal ikut
   //    pakai nilai baru — sama seperti pola reload di SetupWizard.finish().
@@ -659,7 +659,7 @@ export default function ConsiqApp() {
     setGDriveMsg(null);
     try {
       const ts = new Date().toISOString();
-      const filename = `gwg_backup_${ts.slice(0,19).replace(/[:T]/g,"-")}.json`;
+      const filename = `consiq_backup_${ts.slice(0,19).replace(/[:T]/g,"-")}.json`;
       const fileData = await gdriveUploadJSON(
         filename,
         { ts, reason: "gdrive-manual", data: db },
@@ -790,7 +790,7 @@ export default function ConsiqApp() {
     const isDeletedInFirebase = !!(deletedUsersRef.current[encodedKey]);
     const isDeletedInLocal = (() => {
       try {
-        const localDeleted = JSON.parse(localStorage.getItem("gwg_deletedUsers") || "{}");
+        const localDeleted = JSON.parse(localStorage.getItem("consiq_deletedUsers") || "{}");
         return !!(localDeleted[encodedKey]);
       } catch { return false; }
     })();
@@ -938,9 +938,9 @@ export default function ConsiqApp() {
     try {
       const r = await eksporPenuh();
       if (!r?.ok) { alert("Ekspor penuh GAGAL: " + (r?.message || "tidak diketahui") + "\n\nPastikan online dan sudah login."); return; }
-      const nama = `gwg_ekspor_penuh_${new Date().toISOString().slice(0,19).replace(/[:T]/g,"-")}.json`;
+      const nama = `consiq_ekspor_penuh_${new Date().toISOString().slice(0,19).replace(/[:T]/g,"-")}.json`;
       await saveOrShareBlob(new Blob([JSON.stringify(r.snapshot)], { type: "application/json" }), nama);
-      try { localStorage.setItem("gwg_last_full_export", String(Date.now())); } catch {}
+      try { localStorage.setItem("consiq_last_full_export", String(Date.now())); } catch {}
       setEksporTick(t => t + 1);
     } catch (e) {
       alert("Ekspor penuh gagal disimpan: " + (e?.message || e));
@@ -950,7 +950,7 @@ export default function ConsiqApp() {
   }, [eksporPenuh, eksporLoading]);
   const hariSejakEksporPenuh = useMemo(() => {
     try {
-      const t = Number(localStorage.getItem("gwg_last_full_export"));
+      const t = Number(localStorage.getItem("consiq_last_full_export"));
       return t ? Math.floor((Date.now() - t) / 86400000) : null; // null = belum pernah di perangkat ini
     } catch { return null; }
   }, [eksporTick]);
@@ -1052,7 +1052,7 @@ export default function ConsiqApp() {
         onClick: async () => {
           const result = await backupNow(db, { reason: "manual-cepat" });
           if (result?.snapshot) {
-            downloadJSON(`gwg_backup_${new Date().toISOString().slice(0,19).replace(/[:T]/g,"-")}.json`, result.snapshot);
+            downloadJSON(`consiq_backup_${new Date().toISOString().slice(0,19).replace(/[:T]/g,"-")}.json`, result.snapshot);
           }
         },
       },
@@ -1401,7 +1401,7 @@ export default function ConsiqApp() {
             </div>
 
             <div style={{ display:"flex", gap:10, marginBottom:20, flexWrap:"wrap" }}>
-              <Btn icon={Icon.download} onClick={() => downloadJSON(`gwg_backup_${new Date().toISOString().slice(0,19).replace(/[:T]/g,"-")}.json`, { ts:new Date().toISOString(), reason:"manual-download", data:db })}>
+              <Btn icon={Icon.download} onClick={() => downloadJSON(`consiq_backup_${new Date().toISOString().slice(0,19).replace(/[:T]/g,"-")}.json`, { ts:new Date().toISOString(), reason:"manual-download", data:db })}>
                 Unduh Backup Sekarang (.json)
               </Btn>
               <Btn icon={eksporLoading ? Icon.refresh : Icon.download} disabled={eksporLoading} onClick={lakukanEksporPenuh}>
@@ -1758,7 +1758,7 @@ export default function ConsiqApp() {
                       <Btn size="sm" variant="secondary" icon={unduhBackupKey === b.key ? Icon.refresh : Icon.download} disabled={!!unduhBackupKey}
                         onClick={async () => {
                           setUnduhBackupKey(b.key);
-                          try { const data = await muatIsiBackup(b.key); await downloadJSON(`gwg_backup_${b.key}.json`, { ...b, data }); }
+                          try { const data = await muatIsiBackup(b.key); await downloadJSON(`consiq_backup_${b.key}.json`, { ...b, data }); }
                           catch (e) { alert("Gagal mengunduh isi backup dari server: " + (e?.message || e)); }
                           setUnduhBackupKey(null);
                         }} />

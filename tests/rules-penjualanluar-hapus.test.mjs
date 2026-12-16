@@ -7,7 +7,7 @@ import { readFileSync } from "node:fs";
 import { muatRules } from "./helpers/muat-rules.mjs";
 
 const rules = muatRules("database_rules_v17_penjualanluar_hapus.json");
-const node = rules.rules.gwg_data.shared.penjualanLuar["$id"];
+const node = rules.rules.consiq_data.shared.penjualanLuar["$id"];
 String.prototype.matches = function (r) { return r.test(String(this)); };
 String.prototype.beginsWith = function (s) { return String(this).startsWith(s); };
 const enc = (e) => e.toLowerCase().replace(/\./g, "_dot_").replace(/@/g, "_at_");
@@ -29,7 +29,7 @@ const clone = (o) => JSON.parse(JSON.stringify(o));
 
 const NOW = 1_800_000_000_000, ADMIN = "adm@x.com", MGR = "mgr@x.com", SALES = "sales.a@x.com", SALES2 = "sales.b@x.com";
 const authOf = (email) => ({ token: { email, email_verified: true } });
-const base = { gwg_data: { shared: {
+const base = { consiq_data: { shared: {
   pengguna: {
     ["U_" + enc(ADMIN)]: { role: "Admin" }, ["U_" + enc(MGR)]: { role: "Manajer" },
     ["U_" + enc(SALES)]: { role: "Sales", wilayahId: "W1" }, ["U_" + enc(SALES2)]: { role: "Sales", wilayahId: "W2" },
@@ -37,11 +37,11 @@ const base = { gwg_data: { shared: {
   tutupBuku: { "2026-08": { id: "2026-08" } }, penjualanLuar: {},
 } } };
 const rec = (tgl = "2026-09-15", wil = "W1") => ({ id: "PLR1", tanggal: tgl, wilayahId: wil, terjual_P1: 3, bonusInput_P1: 0 });
-const P = ["gwg_data", "shared", "penjualanLuar", "PLR1"];
+const P = ["consiq_data", "shared", "penjualanLuar", "PLR1"];
 function w(email, before, after) {
   const b = clone(base), a = clone(base);
-  if (before) b.gwg_data.shared.penjualanLuar.PLR1 = before;
-  if (after) a.gwg_data.shared.penjualanLuar.PLR1 = after;
+  if (before) b.consiq_data.shared.penjualanLuar.PLR1 = before;
+  if (after) a.consiq_data.shared.penjualanLuar.PLR1 = after;
   return run(node[".write"], { auth: authOf(email), root: snap(a), data: snap(b, P), newData: snap(a, P), now: NOW, $id: "PLR1" });
 }
 

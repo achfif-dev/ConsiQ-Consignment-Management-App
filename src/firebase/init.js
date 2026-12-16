@@ -21,11 +21,11 @@ export async function initFirebase() {
   try {
     // Tidak ada lagi network fetch di sini — semua modul Firebase sudah
     // ter-bundle sejak build time (lihat import di bagian atas file).
-    // Long-polling HANYA bila diminta eksplisit (localStorage "gwg.forceLP" = "1").
+    // Long-polling HANYA bila diminta eksplisit (localStorage "consiq.forceLP" = "1").
     // Default WebSocket: long-polling mengirim data dalam potongan ~1,8 KB sehingga
     // tulisan besar jauh lebih lambat. Harus dipanggil SEBELUM getDatabase().
     try {
-      if (localStorage.getItem("gwg.forceLP") === "1") forceLongPolling();
+      if (localStorage.getItem("consiq.forceLP") === "1") forceLongPolling();
     } catch { /* abaikan */ }
     firebaseApp = initializeApp(FIREBASE_CONFIG);
     firebaseDB = { db: getDatabase(firebaseApp), ref, set, get, onValue, onChildAdded, onChildChanged, onChildRemoved, off, onDisconnect, serverTimestamp, remove, goOffline, goOnline, enableLogging, update };

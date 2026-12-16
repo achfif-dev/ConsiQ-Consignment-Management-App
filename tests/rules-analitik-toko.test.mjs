@@ -1,4 +1,4 @@
-// Menguji TEKS aturan asli v18 untuk gwg_data/_config/analitikToko (baca semua pengguna,
+// Menguji TEKS aturan asli v18 untuk consiq_data/_config/analitikToko (baca semua pengguna,
 // tulis hanya Admin/Manajer, nilai dibatasi) dan menjaga keselarasan dengan BATAS di klien.
 import test from "node:test";
 import assert from "node:assert/strict";
@@ -6,7 +6,7 @@ import { muatRules } from "./helpers/muat-rules.mjs";
 import { BATAS, KUNCI_CONFIG } from "../src/lib/analitikToko.js";
 
 const rules = muatRules("database_rules_v18_analitik_toko.json");
-const node = rules.rules.gwg_data._config.analitikToko;
+const node = rules.rules.consiq_data._config.analitikToko;
 const encodeEmailKey = (e) => e.toLowerCase().replace(/\./g, "_dot_").replace(/@/g, "_at_").replace(/[#$\[\]/]/g, "_");
 
 function snap(tree, path = []) {
@@ -20,7 +20,7 @@ function snap(tree, path = []) {
   };
 }
 function evalExpr(expr, { email, role, verified = true, newVal }) {
-  const tree = { gwg_data: { shared: { pengguna: email && role ? { ["U_" + encodeEmailKey(email)]: { role } } : {} } } };
+  const tree = { consiq_data: { shared: { pengguna: email && role ? { ["U_" + encodeEmailKey(email)]: { role } } : {} } } };
   const auth = email ? { token: { email, email_verified: verified } } : null;
   const fn = new Function("auth", "root", "newData", `return (${expr});`);
   return fn(auth, snap(tree), snap({ v: newVal }, ["v"]));
@@ -41,7 +41,7 @@ test("tulis: hanya Admin & Manajer", () => {
   assert.equal(evalExpr(node[".write"], { email: "tak@terdaftar.com" }), false);
 });
 test("tulis memakai ekspresi YANG SAMA dengan bagiHasilConfig (paritas Admin/Manajer)", () => {
-  assert.equal(node[".write"], rules.rules.gwg_data.shared.bagiHasilConfig[".write"]);
+  assert.equal(node[".write"], rules.rules.consiq_data.shared.bagiHasilConfig[".write"]);
 });
 test("batas nilai di Rules sama persis dengan BATAS di klien", () => {
   assert.deepEqual(Object.keys(node).filter((k) => !k.startsWith(".") && !k.startsWith("$")).sort(), [...KUNCI_CONFIG].sort());

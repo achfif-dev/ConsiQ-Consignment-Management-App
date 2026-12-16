@@ -10,8 +10,8 @@ import { readFileSync, existsSync } from "node:fs";
 const RULES_FILE = new URL("../firebase-rules/database_rules_v15_tutupbuku_operasional.json", import.meta.url);
 const ADA = existsSync(RULES_FILE);
 const test = ADA ? nodeTest : nodeTest.skip;
-const rules = ADA ? JSON.parse(readFileSync(RULES_FILE, "utf8")) : { rules: { gwg_data: { shared: {} } } };
-const S = rules.rules.gwg_data.shared;
+const rules = ADA ? JSON.parse(readFileSync(RULES_FILE, "utf8")) : { rules: { consiq_data: { shared: {} } } };
+const S = rules.rules.consiq_data.shared;
 String.prototype.matches = function (r) { return r.test(String(this)); };
 String.prototype.beginsWith = function (s) { return String(this).startsWith(s); };
 
@@ -35,7 +35,7 @@ const clone = (o) => JSON.parse(JSON.stringify(o));
 const NOW = 1_800_000_000_000, H = 3_600_000;
 const ADMIN = "adm@x.com", SALES = "sales.a@x.com";
 const authOf = (email) => ({ token: { email, email_verified: true } });
-const base = { gwg_data: { shared: {
+const base = { consiq_data: { shared: {
   pengguna: {
     ["U_" + enc(ADMIN)]: { role: "Admin", email: ADMIN },
     ["U_" + enc(SALES)]: { role: "Sales", wilayahId: "W1", email: SALES },
@@ -47,14 +47,14 @@ const base = { gwg_data: { shared: {
 
 const TERKUNCI = "2026-08-15", TERBUKA = "2026-09-15";
 const kontrolRec = (tgl, extra = {}) => ({ id: "K1", tokoId: "T1", status: "menunggu", autoApproveAt: NOW + 24 * H, createdAt: NOW, createdBy: SALES, tanggal: tgl, stok_P1: 5, ...extra });
-const withRec = (kol, tahun, rec) => { const t = clone(base); t.gwg_data.shared[kol] = tahun ? { [tahun]: { [rec.id]: rec } } : { [rec.id]: rec }; return t; };
+const withRec = (kol, tahun, rec) => { const t = clone(base); t.consiq_data.shared[kol] = tahun ? { [tahun]: { [rec.id]: rec } } : { [rec.id]: rec }; return t; };
 
 // Evaluasi .write di level $id: before/after = isi record (undefined = tidak ada).
 function writeId(kol, email, beforeRec, afterRec) {
   const tahun = kol === "kontrol" ? "2026" : null;
   const id = (beforeRec || afterRec).id;
   const node = tahun ? S[kol]["$tahun"]["$id"] : S[kol]["$id"];
-  const path = ["gwg_data", "shared", kol, ...(tahun ? [tahun] : []), id];
+  const path = ["consiq_data", "shared", kol, ...(tahun ? [tahun] : []), id];
   const b = beforeRec ? withRec(kol, tahun, beforeRec) : clone(base);
   const a = afterRec ? withRec(kol, tahun, afterRec) : clone(base);
   return run(node[".write"], { auth: authOf(email), root: snap(a), data: snap(b, path), newData: snap(a, path), now: NOW, $tahun: tahun, $id: id });
@@ -80,8 +80,8 @@ test("Sales: buat pengajuan kontrol di bulan terkunci DITOLAK, di bulan terbuka 
 test("Sales: tulis per-field pada kontrol di bulan terkunci DITOLAK", () => {
   const field = (tgl) => {
     const b = withRec("kontrol", "2026", kontrolRec(tgl));
-    const a = clone(b); a.gwg_data.shared.kontrol[2026].K1.stok_P1 = 9;
-    const P = ["gwg_data", "shared", "kontrol", "2026", "K1", "stok_P1"];
+    const a = clone(b); a.consiq_data.shared.kontrol[2026].K1.stok_P1 = 9;
+    const P = ["consiq_data", "shared", "kontrol", "2026", "K1", "stok_P1"];
     return run(S.kontrol["$tahun"]["$id"]["$field"][".write"], { auth: authOf(SALES), root: snap(a), data: snap(b, P), newData: snap(a, P), now: NOW, $tahun: "2026", $id: "K1", $field: "stok_P1" });
   };
   assert.equal(field(TERBUKA), true);

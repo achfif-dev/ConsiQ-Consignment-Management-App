@@ -7,13 +7,13 @@
 // mengisi Setup Wizard sendiri secara manual.
 //
 // Modul ini menyimpan SATU salinan "sumber kebenaran" di Firebase, di
-// gwg_data/_config, supaya semua device otomatis sinkron setelah Firebase
+// consiq_data/_config, supaya semua device otomatis sinkron setelah Firebase
 // konek. localStorage tetap dipakai sebagai CACHE instan (supaya halaman
 // login tetap render tanpa nunggu network), tapi begitu remote config
 // berhasil dibaca dan ternyata beda, App.jsx akan menimpa cache lokal &
-// reload sekali. Lihat Firebase Rules (gwg_data/_config) — branding boleh
+// reload sekali. Lihat Firebase Rules (consiq_data/_config) — branding boleh
 // dibaca siapa saja (perlu tampil sebelum login), tapi HANYA BISA DITULIS
-// oleh akun yang emailnya cocok dengan gwg_data/_config/superAdminEmail.
+// oleh akun yang emailnya cocok dengan consiq_data/_config/superAdminEmail.
 //
 // Catatan penting: Firebase apiKey/project config TIDAK ikut disentralisasi
 // ke sini — itu mustahil (chicken-and-egg, butuh Firebase config dulu untuk
@@ -22,8 +22,8 @@
 
 import { firebaseDB } from "../firebase/init";
 
-const BRANDING_PATH = "gwg_data/_config/branding";
-const SUPERADMIN_PATH = "gwg_data/_config/superAdminEmail";
+const BRANDING_PATH = "consiq_data/_config/branding";
+const SUPERADMIN_PATH = "consiq_data/_config/superAdminEmail";
 
 function requireDB() {
   if (!firebaseDB) throw new Error("Firebase belum siap (firebaseDB kosong).");
@@ -45,7 +45,7 @@ export async function fetchRemoteConfig() {
 }
 
 // Tulis branding ke remote. HANYA akan berhasil kalau akun yang sedang
-// login emailnya cocok dengan gwg_data/_config/superAdminEmail (lihat
+// login emailnya cocok dengan consiq_data/_config/superAdminEmail (lihat
 // Rules) — kalau bukan Super Admin, Firebase menolak dengan PERMISSION_DENIED.
 // Sengaja dibiarkan melempar error ke pemanggil supaya UI (SetupWizard) bisa
 // kasih tahu user secara eksplisit, bukan gagal diam-diam.

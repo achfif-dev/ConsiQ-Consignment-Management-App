@@ -11,7 +11,7 @@ import {
 const f25 = new URL("../firebase-rules/database_rules_v25_hpp_rahasia.json", import.meta.url);
 const fTpl = new URL("../firebase-rules/database.rules.template.json", import.meta.url);
 const rules = JSON.parse(readFileSync(existsSync(f25) ? f25 : fTpl, "utf8"));
-const sh = rules.rules.gwg_data.shared;
+const sh = rules.rules.consiq_data.shared;
 String.prototype.matches = function (r) { return r.test(String(this)); };
 String.prototype.beginsWith = function (s) { return String(this).startsWith(s); };
 const enc = (e) => e.toLowerCase().replace(/\./g, "_dot_").replace(/@/g, "_at_");
@@ -27,7 +27,7 @@ function snap(tree, path = []) {
 }
 const run = (expr, vars) => { const n = Object.keys(vars); return new Function(...n, `return (${expr});`)(...n.map((k) => vars[k])); };
 const U = { admin: "admin@x.com", manajer: "mgr@x.com", sales: "sales@x.com", viewer: "viewer@x.com" };
-const dasar = () => ({ gwg_data: { shared: { pengguna: {
+const dasar = () => ({ consiq_data: { shared: { pengguna: {
   ["U_" + enc(U.admin)]: { role: "Admin" }, ["U_" + enc(U.manajer)]: { role: "Manajer" },
   ["U_" + enc(U.sales)]: { role: "Sales" }, ["U_" + enc(U.viewer)]: { role: "Viewer" },
 } } } });
@@ -46,9 +46,9 @@ test("rules: produk masih bisa dibaca Sales, tapi field hargaModal dilarang tert
   assert.equal(sh.produk["$id"].hargaModal[".validate"], false);
 });
 test("rules: tidak ada rule yang membuka produkHpp lewat path induk untuk Sales", () => {
-  // produkHpp tidak boleh ikut terbaca lewat `shared` / `gwg_data` (izin baca turun ke anak).
+  // produkHpp tidak boleh ikut terbaca lewat `shared` / `consiq_data` (izin baca turun ke anak).
   assert.equal(rules.rules[".read"], undefined);
-  assert.equal(rules.rules.gwg_data[".read"], undefined);
+  assert.equal(rules.rules.consiq_data[".read"], undefined);
   assert.equal(sh[".read"], undefined);
 });
 

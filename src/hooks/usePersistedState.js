@@ -23,7 +23,7 @@ import { idbGet, idbSet } from "../lib/offlineStore";
 // adanya untuk keputusan otorisasi.
 // ─────────────────────────────────────────────────────────────────────────
 
-const STORAGE_PREFIX = "gwg_filter_v1:";
+const STORAGE_PREFIX = "consiq_filter_v1:";
 
 const nilaiAwal = (fallback) => (typeof fallback === "function" ? fallback() : fallback);
 const objekBiasa = (v) => v !== null && typeof v === "object" && !Array.isArray(v);

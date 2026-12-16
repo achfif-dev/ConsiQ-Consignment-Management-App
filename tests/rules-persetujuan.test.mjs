@@ -6,7 +6,7 @@ import { readFileSync } from "node:fs";
 import { muatRules } from "./helpers/muat-rules.mjs";
 
 const rules = muatRules("database_rules_v14_kontrol_hapus_sales.json");
-const node = rules.rules.gwg_data.shared.kontrol["$tahun"]["$id"];
+const node = rules.rules.consiq_data.shared.kontrol["$tahun"]["$id"];
 // Pengganti method string khas Firebase Rules untuk evaluasi lokal.
 String.prototype.matches = function (r) { return r.test(String(this)); };
 String.prototype.beginsWith = function (s) { return String(this).startsWith(s); };
@@ -28,15 +28,15 @@ const run = (expr, vars) => { const n = Object.keys(vars); return new Function(.
 const clone = (o) => JSON.parse(JSON.stringify(o));
 
 const NOW = 1_800_000_000_000, H = 3_600_000, SALES = "sales.a@x.com";
-const base = { gwg_data: { shared: {
+const base = { consiq_data: { shared: {
   pengguna: { ["U_" + enc(SALES)]: { role: "Sales", wilayahId: "W1", email: SALES } },
   toko: { T1: { ruteId: "R1" } }, rute: { R1: { wilayahId: "W1" } }, kontrol: {},
 } } };
 const auth = { token: { email: SALES, email_verified: true } };
 const ID = "2026-09-T1-abc";
-const P = ["gwg_data", "shared", "kontrol", "2026", ID];
+const P = ["consiq_data", "shared", "kontrol", "2026", ID];
 const rec = { id: ID, tokoId: "T1", status: "menunggu", autoApproveAt: NOW + 24 * H, createdAt: NOW, createdBy: SALES, tanggal: "2026-09-30", stok_P1: 5, terjual_P1: 2, bonusInput_P1: 0, ditarik_P1: false };
-const withKontrol = (r) => { const t = clone(base); t.gwg_data.shared.kontrol = { 2026: { [ID]: r } }; return t; };
+const withKontrol = (r) => { const t = clone(base); t.consiq_data.shared.kontrol = { 2026: { [ID]: r } }; return t; };
 const validate = (before, after, f) => run(node["$field"][".validate"], {
   auth, root: snap(after), data: snap(before, [...P, f]), newData: snap(after, [...P, f]), now: NOW, $tahun: "2026", $id: ID, $field: f });
 
@@ -49,7 +49,7 @@ test("Sales boleh membuat pengajuan kontrol baru (status menunggu) di wilayahnya
 function autoApprove(withServerTs) {
   const before = withKontrol({ ...rec, createdAt: NOW - 25 * H, autoApproveAt: NOW - H, ...(withServerTs ? { diterimaServerAt: NOW - 25 * H } : {}) });
   const after = clone(before);
-  Object.assign(after.gwg_data.shared.kontrol[2026][ID], { status: "disetujui", disetujuiOleh: "Otomatis (24 jam)" });
+  Object.assign(after.consiq_data.shared.kontrol[2026][ID], { status: "disetujui", disetujuiOleh: "Otomatis (24 jam)" });
   return validate(before, after, "status");
 }
 test("Rules menolak Sales auto-approve kalau diterimaServerAt tidak ada (kondisi klien saat ini)", () => {

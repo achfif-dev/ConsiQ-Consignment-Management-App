@@ -6,7 +6,7 @@ import assert from "node:assert/strict";
 import { muatRules } from "./helpers/muat-rules.mjs";
 
 const rules = muatRules("database_rules_v14_kontrol_hapus_sales.json");
-const node = rules.rules.gwg_data.shared.kontrol["$tahun"]["$id"];
+const node = rules.rules.consiq_data.shared.kontrol["$tahun"]["$id"];
 const encodeEmailKey = (e) => e.toLowerCase().replace(/\./g, "_dot_").replace(/@/g, "_at_").replace(/[#$\[\]/]/g, "_");
 
 // Snapshot mock: membungkus nilai + path, mendukung child/val/exists/isNumber/parent/hasChildren.
@@ -28,7 +28,7 @@ const HARI = 86_400_000;
 
 function bolehHapus({ rec, email = SALES, wilayah = "W1", role = "Sales" }) {
   const tree = {
-    gwg_data: { shared: {
+    consiq_data: { shared: {
       pengguna: { ["U_" + encodeEmailKey(email)]: { role, wilayahId: wilayah, email } },
       toko: { T1: { ruteId: "R1" } },
       rute: { R1: { wilayahId: "W1" } },
@@ -36,7 +36,7 @@ function bolehHapus({ rec, email = SALES, wilayah = "W1", role = "Sales" }) {
     } },
   };
   const root = snap(tree);
-  const data = root.child("gwg_data/shared/kontrol/2026/K1");
+  const data = root.child("consiq_data/shared/kontrol/2026/K1");
   const newData = snap({}, ["x"]); // dihapus → tidak ada
   const auth = { token: { email, email_verified: true } };
   const fn = new Function("auth", "root", "data", "newData", "now", `return (${node[".write"]});`);
