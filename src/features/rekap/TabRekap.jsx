@@ -11,6 +11,7 @@ import { usePersistedState } from "../../hooks/usePersistedState";
 import { Icon, StatusDot } from "../../theme/icons.jsx";
 import { ringkasanUangKontrol } from "../../lib/tagihanLamaHelpers";
 import { hitungRankingToko, batasPeriodeRanking, labelPeriodeRanking } from "../../lib/rankingToko";
+import { PRODUK_LBL } from "../../config/istilah";
 
 function TabRekapImpl({ db, analytics, salesWilayahIds, addRecord, updateRecord, deleteRecord, save, isManajer, dataStillSyncing, archivedKontrolYears }) {
   const isSalesRestricted = Array.isArray(salesWilayahIds); // null = Admin/Manajer (semua wilayah)
@@ -1756,7 +1757,7 @@ function TabRekapImpl({ db, analytics, salesWilayahIds, addRecord, updateRecord,
             </div>
 
             <div style={{ minWidth:170 }}>
-              <div style={lblS}>Produk Terjual (pcs)</div>
+              <div style={lblS}>{PRODUK_LBL} Terjual (pcs)</div>
               <div style={{ display:"flex", gap:6 }}>
                 <select value={rankingPenjualanOp} onChange={e=>setRankingPenjualanOp(e.target.value)} style={selS}>
                   <option value="semua">Semua</option>
@@ -1775,7 +1776,7 @@ function TabRekapImpl({ db, analytics, salesWilayahIds, addRecord, updateRecord,
             <div style={{ minWidth:160 }}>
               <div style={lblS}>Urutkan Berdasarkan</div>
               <select value={rankingSortBy} onChange={e=>setRankingSortBy(e.target.value)} style={selS}>
-                <option value="terjual">Jumlah Produk Terjual</option>
+                <option value="terjual">Jumlah {PRODUK_LBL} Terjual</option>
                 <option value="revenue">Revenue</option>
                 <option value="kunjungan">Jumlah Kunjungan</option>
               </select>

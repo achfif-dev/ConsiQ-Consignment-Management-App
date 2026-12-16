@@ -3,6 +3,10 @@ import { Badge, Btn, Card, ExportMenu, Input, Modal, Table } from "../../compone
 import { fmtRp, sortProdukByUrutan, nilaiInput } from "../../lib/format";
 import { T } from "../../theme/tokens";
 import { Icon } from "../../theme/icons.jsx";
+import { loadAppConfig, getBusinessProfile } from "../../config/appConfig";
+
+const PROFIL = getBusinessProfile(loadAppConfig().brand);
+const PR = PROFIL.produk, pr = PR.toLowerCase();
 
 function TabProdukImpl({ db, addRecord, updateRecord, deleteRecord }) {
   const [modal, setModal] = useState(null);
@@ -111,7 +115,7 @@ function TabProdukImpl({ db, addRecord, updateRecord, deleteRecord }) {
         );
       } },
     { key:"id",    label:"Kode",    render:v=><b style={{ color:T.blue }}>{v}</b> },
-    { key:"nama",  label:"Nama Produk", render:v=><b>{v}</b> },
+    { key:"nama",  label:`Nama ${PR}`, render:v=><b>{v}</b> },
     { key:"tipe",  label:"Tipe",    render:v=><Badge color={T.purple}>{v||"—"}</Badge> },
     { key:"harga", label:"Harga (Rp)", render:v=><span style={{ fontWeight:700, color:T.green }}>{fmtRp(v)}</span> },
     { key:"hargaModal", label:"HPP (Rp)", render:v=><span style={{ color:v?T.orange:T.gray300 }}>{v?fmtRp(v):"belum diisi"}</span> },
@@ -123,12 +127,12 @@ function TabProdukImpl({ db, addRecord, updateRecord, deleteRecord }) {
     <div>
       <div style={{ display:"flex", justifyContent:"space-between", alignItems:"center", marginBottom:16, flexWrap:"wrap", gap:12 }}>
         <div>
-          <div style={{ fontSize:18, fontWeight:700, color:T.gray800, display:"flex", alignItems:"center", gap:7 }}><Icon.produk size={19} strokeWidth={2} /> Master Produk</div>
-          <div style={{ fontSize:12, color:T.gray400 }}>{(db.produk||[]).length} produk · Tipe bisa diisi bebas · Urutan pakai tombol ↑/↓, dipakai juga di Kontrol Bulanan</div>
+          <div style={{ fontSize:18, fontWeight:700, color:T.gray800, display:"flex", alignItems:"center", gap:7 }}><Icon.produk size={19} strokeWidth={2} /> Master {PR}</div>
+          <div style={{ fontSize:12, color:T.gray400 }}>{(db.produk||[]).length} {pr} · Tipe bisa diisi bebas · Urutan pakai tombol ↑/↓, dipakai juga di Kontrol Bulanan</div>
         </div>
         <div style={{ display:"flex", gap:8, flexWrap:"wrap" }}>
-          <ExportMenu data={db.produk||[]} columns={cols} title="Data Produk" filename="produk" />
-          <Btn onClick={openAdd} icon={Icon.add}>Tambah Produk</Btn>
+          <ExportMenu data={db.produk||[]} columns={cols} title={`Data ${PR}`} filename="produk" />
+          <Btn onClick={openAdd} icon={Icon.add}>Tambah {PR}</Btn>
         </div>
       </div>
       <Card padding={0}>
@@ -136,13 +140,13 @@ function TabProdukImpl({ db, addRecord, updateRecord, deleteRecord }) {
           onDelete={hapusProduk} />
       </Card>
       {modal && (
-        <Modal title={modal==="add"?"Tambah Produk":"Edit Produk"} onClose={()=>setModal(null)}>
-          <Input label="Kode Produk" value={form.id} onChange={v=>f("id",v.toUpperCase())} required
-            placeholder="cth: R, B, P, LP" disabled={modal==="edit"}
+        <Modal title={modal==="add"?`Tambah ${PR}`:`Edit ${PR}`} onClose={()=>setModal(null)}>
+          <Input label={`Kode ${PR}`} value={form.id} onChange={v=>f("id",v.toUpperCase())} required
+            placeholder={`cth: ${PROFIL.contoh.kode}`} disabled={modal==="edit"}
             hint="Kode unik 1–4 huruf, digunakan di Kontrol Bulanan" />
-          <Input label="Nama Produk" value={form.nama} onChange={v=>f("nama",v)} required placeholder="cth: Roll On" />
-          <Input label="Tipe Produk" value={form.tipe} onChange={v=>f("tipe",v)}
-            placeholder="cth: Roll, Botol, Legend, Spray — isi bebas" hint="Ketik nama tipe secara manual" />
+          <Input label={`Nama ${PR}`} value={form.nama} onChange={v=>f("nama",v)} required placeholder={`cth: ${PROFIL.contoh.nama}`} />
+          <Input label={`Tipe ${PR}`} value={form.tipe} onChange={v=>f("tipe",v)}
+            placeholder={`cth: ${PROFIL.contoh.tipe} — isi bebas`} hint="Ketik nama tipe secara manual" />
           <Input label="Harga Dasar (Rp)" value={form.harga} onChange={v=>f("harga",v)} type="number" required />
           <Input label="Harga Modal / HPP (Rp)" value={nilaiInput(form.hargaModal)} placeholder="-" onChange={v=>f("hargaModal",v)} type="number"
             hint="Opsional — harga pokok/modal produk ini. Dipakai di Neraca Keuangan untuk menghitung estimasi Laba Kotor Riil, terpisah dari asumsi Margin Laba % di tab Bagi Hasil. Disimpan terpisah dan hanya terlihat oleh Admin/Manajer (tidak terunduh ke perangkat Sales)." />
@@ -151,7 +155,7 @@ function TabProdukImpl({ db, addRecord, updateRecord, deleteRecord }) {
           <Input label="Aktif" type="checkbox" value={form.aktif} onChange={v=>f("aktif",v)}
             placeholder="Tampilkan di kontrol bulanan" />
           <div style={{ fontSize:11, color:T.gray400, marginTop:-4, marginBottom:8 }}>
-            Urutan tampil bisa diatur belakangan lewat tombol ↑/↓ di tabel Master Produk.
+            Urutan tampil bisa diatur belakangan lewat tombol ↑/↓ di tabel Master {PR}.
           </div>
           <div style={{ display:"flex", gap:10, justifyContent:"flex-end", marginTop:8 }}>
             <Btn variant="secondary" onClick={()=>setModal(null)}>Batal</Btn>

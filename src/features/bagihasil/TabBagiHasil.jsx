@@ -12,6 +12,7 @@ import { NeracaKeuangan } from "./NeracaKeuangan.jsx";
 import { LaporanPajak } from "./LaporanPajak.jsx";
 import { periodeBounds, hitungAmortisasiPeriode, migrasiBebanUsahaLama, hitungDanaCadanganPeriode, hitungHppPeriode, hitungJumlahBulanPeriode } from "../../lib/neracaHelpers";
 import { bangunBarisJurnalKas, hitungAkuntansiHistoris } from "../../lib/akuntansiHelpers";
+import { PRODUK_LBL, produkLbl } from "../../config/istilah";
 
 function TabBagiHasilImpl({ db, analytics, save, addRecord, updateRecord, deleteRecord, archivedKontrolYears, archivedKontrolAgregat, recalcArchivedYearAgregat, totalArsipPcsTerjual, postJurnal, voidJurnal, createdBy }) {
   const { totalRev, labaBersih, produkStats, kontrol, penjualanLuar } = analytics;
@@ -311,7 +312,7 @@ function TabBagiHasilImpl({ db, analytics, save, addRecord, updateRecord, delete
       { keterangan:"", nilai:"" },
       { keterangan:"=== PENDAPATAN ===", nilai:"" },
       { keterangan:"Total Pendapatan (Revenue)", nilai: fmtRp(akuntansi.pendapatan) },
-      { keterangan:"Total Produk Terjual", nilai: fmt(revPeriode.terjualTotal) + " pcs" },
+      { keterangan:`Total ${PRODUK_LBL} Terjual`, nilai: fmt(revPeriode.terjualTotal) + " pcs" },
       { keterangan:"Jumlah Kunjungan", nilai: revPeriode.kunjunganTotal },
       { keterangan:"Toko Aktif Dikunjungi", nilai: revPeriode.tokoUnik },
       { keterangan:"", nilai:"" },
@@ -359,7 +360,7 @@ function TabBagiHasilImpl({ db, analytics, save, addRecord, updateRecord, delete
           <Btn variant="secondary" size="sm" icon={Icon.settings} onClick={()=>{ setCfgDraft({...config, bebanUsaha: Array.isArray(config.bebanUsaha) ? config.bebanUsaha : migrasiBebanUsahaLama(config)}); setEditConfig(true); }}>Konfigurasi</Btn>
           <Btn variant="secondary" size="sm" icon={Icon.rekap} onClick={exportLaporanBagiHasil}>Ekspor Excel</Btn>
           <Btn variant="secondary" size="sm" icon={showDetail?Icon.chevronUp:Icon.chevronDown} onClick={()=>setShowDetail(v=>!v)}>
-            {showDetail?"Sembunyikan Detail":"Lihat Detail Produk"}
+            {showDetail?"Sembunyikan Detail":`Lihat Detail ${PRODUK_LBL}`}
           </Btn>
         </div>
       </div>
@@ -471,7 +472,7 @@ function TabBagiHasilImpl({ db, analytics, save, addRecord, updateRecord, delete
           </div>
           {akuntansi.metodeHpp==="otomatis" && akuntansi.hppInfo.adaYangBelumIsi && (
             <div style={{ fontSize:11, color:T.orange, marginBottom:10, padding:"6px 10px", background:T.orangeLt, borderRadius:6 }}>
-              <Icon.warning size={11} strokeWidth={2} style={{verticalAlign:"-1px", marginRight:4}} /> Ada produk terjual yang belum diisi Harga Modal/HPP — Laba Kotor di bawah bisa under-estimate biaya (HPP produk itu dianggap Rp0).
+              <Icon.warning size={11} strokeWidth={2} style={{verticalAlign:"-1px", marginRight:4}} /> Ada {produkLbl} terjual yang belum diisi Harga Modal/HPP — Laba Kotor di bawah bisa under-estimate biaya (HPP {produkLbl} itu dianggap Rp0).
             </div>
           )}
 
@@ -647,7 +648,7 @@ function TabBagiHasilImpl({ db, analytics, save, addRecord, updateRecord, delete
             <table style={{ width:"100%", borderCollapse:"collapse", fontSize:13 }}>
               <thead>
                 <tr style={{ background:T.gray50, borderBottom:`2px solid ${T.gray200}` }}>
-                  {["Produk","Harga Jual","Terjual","Revenue","% dari Total","Kontribusi Laba"].map(h=>(
+                  {[PRODUK_LBL,"Harga Jual","Terjual","Revenue","% dari Total","Kontribusi Laba"].map(h=>(
                     <th key={h} style={{ padding:"10px 14px", textAlign:"left", fontWeight:700, color:T.gray600, fontSize:11, textTransform:"uppercase" }}>{h}</th>
                   ))}
                 </tr>
@@ -797,7 +798,7 @@ function TabBagiHasilImpl({ db, analytics, save, addRecord, updateRecord, delete
             <div style={{ display:"flex", gap:8, marginBottom:12 }}>
               {[
                 { key:"manual", label:"Margin % (Asumsi)" },
-                { key:"otomatis", label:"HPP Produk (Riil)" },
+                { key:"otomatis", label:`HPP ${PRODUK_LBL} (Riil)` },
               ].map(m=>(
                 <button key={m.key} onClick={()=>setCfgDraft(p=>({...p, metodeHpp:m.key}))}
                   style={{ flex:1, padding:"9px 12px", border:`1.5px solid ${(cfgDraft.metodeHpp||"manual")===m.key?T.green:T.gray200}`,
@@ -825,7 +826,7 @@ function TabBagiHasilImpl({ db, analytics, save, addRecord, updateRecord, delete
             ) : (
               <div style={{ padding:"10px 14px", background: akuntansi.hppInfo.adaYangBelumIsi ? T.orangeLt : T.greenLt, borderRadius:8, fontSize:12, color:T.gray700 }}>
                 {akuntansi.hppInfo.adaYangBelumIsi ? (
-                  <><Icon.warning size={13} strokeWidth={2} style={{verticalAlign:"-2px", marginRight:5}} />Ada produk terjual yang belum diisi <b>Harga Modal/HPP</b> di Master Produk — HPP-nya dihitung Rp0 sementara, jadi Laba Kotor bisa <b>terlalu tinggi</b>. Lengkapi dulu di tab Master Produk untuk hasil akurat.</>
+                  <><Icon.warning size={13} strokeWidth={2} style={{verticalAlign:"-2px", marginRight:5}} />Ada {produkLbl} terjual yang belum diisi <b>Harga Modal/HPP</b> di Master {PRODUK_LBL} — HPP-nya dihitung Rp0 sementara, jadi Laba Kotor bisa <b>terlalu tinggi</b>. Lengkapi dulu di tab Master {PRODUK_LBL} untuk hasil akurat.</>
                 ) : (
                   <>Laba Kotor riil periode ini: <b>{fmtRp(akuntansi.hppInfo.labaKotorRiil)}</b> (dari HPP total {fmtRp(akuntansi.hppInfo.totalHpp)}). Diambil dari field Harga Modal di Master Produk.</>
                 )}

@@ -1,9 +1,9 @@
 import React, { useRef, useState } from "react";
 import { Btn, Card, Input } from "../../components/ui";
-import { loadAppConfig, saveAppConfig, resetAppConfig, BUSINESS_FIELD_OPTIONS, suggestTagline } from "../../config/appConfig";
+import { loadAppConfig, saveAppConfig, resetAppConfig, BUSINESS_FIELD_OPTIONS, suggestTagline, getBusinessProfile } from "../../config/appConfig";
 import { pushRemoteBranding } from "../../lib/remoteConfig";
 import { T } from "../../theme/tokens";
-import { Icon } from "../../theme/icons.jsx";
+import { Icon, produkIconFor } from "../../theme/icons.jsx";
 import { FONT_OPTIONS, ensureFontLoaded } from "../../theme/fonts";
 import { RulesHelper } from "../../components/RulesHelper";
 import { emailValid } from "../../lib/rulesBuilder";
@@ -93,6 +93,8 @@ export function SetupWizard({ onDone, onCancel, isSuperAdmin }) {
   }
 
   const previewLogo = brand.logoDataUrl || null;
+  const profil = getBusinessProfile(brand);
+  const ProdukIcon = produkIconFor(brand);
 
   return (
     <div style={{ minHeight:"100vh", background:T.bg, fontFamily:T.fontFamily, display:"flex", alignItems:"center", justifyContent:"center", padding:20, overflowX:"hidden", boxSizing:"border-box", width:"100%" }}>
@@ -143,16 +145,19 @@ export function SetupWizard({ onDone, onCancel, isSuperAdmin }) {
                   tagline & catatan identitas, tidak menyembunyikan atau
                   mengubah fitur apa pun. */}
               <Input label="Bidang Bisnis" value={brand.businessField} onChange={v=>bset("businessField", v)}
-                options={BUSINESS_FIELD_OPTIONS} hint="Tetap sistem konsinyasi — pilihan ini hanya untuk saran tagline & identitas, semua fitur tetap sama untuk bidang apa pun." />
+                options={BUSINESS_FIELD_OPTIONS} hint="Fitur tetap sistem konsinyasi yang sama. Pilihan ini menyesuaikan saran tagline, ikon, dan istilah Produk di aplikasi." />
+              <div style={{ display:"flex", alignItems:"center", gap:8, marginTop:-6, marginBottom:14, fontSize:12, color:T.gray600 }}>
+                <ProdukIcon size={16} strokeWidth={2} /> Ikon & istilah: <b>{profil.produk}</b>
+              </div>
               {brand.businessField === "lainnya" && (
                 <Input label="Sebutkan Bidang Bisnis" value={brand.businessFieldOther} onChange={v=>bset("businessFieldOther", v)}
                   placeholder="cth: Peralatan Olahraga" />
               )}
 
-              <Input label="Nama Perusahaan" value={brand.companyName} onChange={v=>bset("companyName", v)} required placeholder="cth: Aroma Nusantara Group" />
-              <Input label="Nama Aplikasi" value={brand.appName} onChange={v=>bset("appName", v)} placeholder="cth: ANG Super App" />
+              <Input label="Nama Perusahaan" value={brand.companyName} onChange={v=>bset("companyName", v)} required placeholder={`cth: ${profil.perusahaan}`} />
+              <Input label="Nama Aplikasi" value={brand.appName} onChange={v=>bset("appName", v)} placeholder={`cth: ${profil.aplikasi}`} />
               <Input label="Tagline" value={brand.tagline} onChange={v=>bset("tagline", v)} placeholder={`cth: ${suggestTagline(brand)}`} />
-              <Input label="Teks Footer" value={brand.footerText} onChange={v=>bset("footerText", v)} placeholder="cth: Aroma Nusantara Group · Kota Anda" />
+              <Input label="Teks Footer" value={brand.footerText} onChange={v=>bset("footerText", v)} placeholder={`cth: ${profil.footer}`} />
 
               {/* ⚡ FIX: root cause overflow di layar kecil — grid 2 kolom ini
                   sebelumnya tanpa `minWidth:0` di setiap sel. Perilaku default
@@ -208,7 +213,7 @@ export function SetupWizard({ onDone, onCancel, isSuperAdmin }) {
                     display:"flex", alignItems:"center", justifyContent:"center", overflow:"hidden", flexShrink:0 }}>
                     {previewLogo
                       ? <img src={previewLogo} alt="Preview logo" style={{ width:"100%", height:"100%", objectFit:"contain" }} />
-                      : <Icon.leaf size={24} strokeWidth={1.75} color={T.gray400} />}
+                      : <ProdukIcon size={24} strokeWidth={1.75} color={T.gray400} />}
                   </div>
                   <div style={{ minWidth:0 }}>
                     <Btn variant="secondary" size="sm" onClick={()=>fileRef.current?.click()}>Unggah Logo</Btn>

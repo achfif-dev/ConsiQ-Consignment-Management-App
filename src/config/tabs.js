@@ -25,13 +25,16 @@ export function getInitialActiveTab() {
 }
 
 import { Icon } from "../theme/icons.jsx";
+import { loadAppConfig, getBusinessProfile } from "./appConfig";
+
+const _profil = getBusinessProfile(loadAppConfig().brand);
 
 export const TABS = [
   { key:"dashboard",  label:"Dashboard",  icon: Icon.dashboard },
   { key:"wilayah",    label:"Wilayah",    icon: Icon.wilayah },
   { key:"rute",       label:"Rute",       icon: Icon.rute },
   { key:"toko",       label:"Toko",       icon: Icon.toko },
-  { key:"produk",     label:"Produk",     icon: Icon.produk },
+  { key:"produk",     label:_profil.produk, icon: Icon.produk },
   { key:"kontrol",    label:"Kontrol",    icon: Icon.kontrol },
   { key:"rekap",      label:"Rekap",      icon: Icon.rekap },
   { key:"bagihasil",  label:"Bagi Hasil", icon: Icon.bagihasil },

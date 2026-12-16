@@ -5,6 +5,7 @@ import { useAnalitikConfig } from "../../lib/analitikConfig";
 import { fmt } from "../../lib/format";
 import { T } from "../../theme/tokens";
 import { Icon } from "../../theme/icons.jsx";
+import { produkLbl } from "../../config/istilah";
 
 const BULAN = ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"];
 const tglPendek = (s) => (s && s.length >= 10 ? `${+s.slice(8, 10)} ${BULAN[+s.slice(5, 7) - 1]}` : "—");
@@ -180,7 +181,7 @@ function PerhatianTokoImpl({ db, salesWilayahIds, dataStillSyncing, bolehAtur })
       <div style={{ fontSize: 10.5, color: T.gray400, marginTop: 12, lineHeight: 1.5 }}>
         Perkiraan dari penjualan antar-kunjungan yang tercatat (jendela ±{hasil.opsi.jendelaTargetHari} hari), bukan kepastian.
         Produk dengan data kurang dari {hasil.opsi.jendelaMinHari} hari tidak ditandai
-        {hasil.produkDataKurang ? ` (${hasil.produkDataKurang} produk)` : ""}.
+        {hasil.produkDataKurang ? ` (${hasil.produkDataKurang} ${produkLbl})` : ""}.
         {hasil.tanpaRiwayat ? ` ${hasil.tanpaRiwayat} toko Aktif belum punya riwayat kontrol terlihat (baru, atau tahun lama belum dimuat).` : ""}
       </div>
     </Card>

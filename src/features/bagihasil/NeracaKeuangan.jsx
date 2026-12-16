@@ -12,6 +12,7 @@ import {
   KATEGORI_GUDANG_MASUK, KATEGORI_GUDANG_KELUAR, migrasiBebanUsahaLama,
 } from "../../lib/neracaHelpers";
 import { bangunBarisJurnalKas, bangunBarisJurnalAsetPerolehan, bangunBarisJurnalAmortisasi, bangunBarisJurnalHutangPiutangAwal, bangunBarisJurnalPelunasanHutangPiutang, bangunBarisJurnalApropriasiDanaCadangan, bangunBarisJurnalAkrualBebanUsaha, bangunBarisJurnalPengakuanBagiHasil, bulanSebelumnya, hitungSnapshotSaldoAkun, hitungSaldoAkunTerkini, ringkasanSaldoAkunPerTipe, getTipeAkunDariKode, getNormalBalance, DEFAULT_DAFTAR_AKUN } from "../../lib/akuntansiHelpers";
+import { PRODUK_LBL, produkLbl } from "../../config/istilah";
 
 const todayStr = () => tglLokal();
 
@@ -206,7 +207,7 @@ export function NeracaKeuangan({ db, save, addRecord, updateRecord, deleteRecord
   const stokGudangMap = useMemo(() => hitungStokGudang(gudangArr, produkArr), [gudangArr, produkArr]);
   const [gudangForm, setGudangForm] = useState(null);
   function submitGudang() {
-    if (!gudangForm.tanggal || !gudangForm.produkId || !Number(gudangForm.qty)) return alert("Tanggal, Produk, & Jumlah wajib diisi");
+    if (!gudangForm.tanggal || !gudangForm.produkId || !Number(gudangForm.qty)) return alert(`Tanggal, ${PRODUK_LBL}, & Jumlah wajib diisi`);
     if (cekKunci(gudangForm.tanggal)) return;
     const rec = { ...gudangForm, qty: Number(gudangForm.qty), bulanKey: bulanKeyOf(gudangForm.tanggal) };
     if (gudangForm.id) updateRecord("gudangTransaksi", gudangForm.id, rec);
@@ -664,7 +665,7 @@ export function NeracaKeuangan({ db, save, addRecord, updateRecord, deleteRecord
             <StatCard label="Biaya Amortisasi" value={fmtRp(akuntansi.biayaAmortisasi)} icon={Icon.calculator} color={T.orange} sub={`${amortisasiPeriode.detail.filter(d=>d.bulanOverlap>0).length} aset aktif`} />
             <StatCard label="Saldo Kas Sistem (terkini)" value={fmtRp(kasLedgerTerkini.saldoAkhir)} icon={Icon.landmark} color={T.blue} sub="saldo awal + kas masuk − kas keluar" />
             <StatCard label="Laba Kotor Riil (HPP)" value={fmtRp(hppPeriode.labaKotorRiil)} icon={Icon.calculator} color={T.gold}
-              sub={hppPeriode.adaYangBelumIsi ? "Perhatian: ada produk belum diisi HPP" : "Pendapatan − HPP produk terjual"} />
+              sub={hppPeriode.adaYangBelumIsi ? `Perhatian: ada ${produkLbl} belum diisi HPP` : `Pendapatan − HPP ${produkLbl} terjual`} />
           </div>
           <Card style={{ marginBottom: 16 }}>
             <div style={{ fontSize: 13, fontWeight: 700, color: T.gray700, marginBottom: 10 }}>Rumus yang dipakai</div>
@@ -673,7 +674,7 @@ export function NeracaKeuangan({ db, save, addRecord, updateRecord, deleteRecord
               <li><b>SHU / Laba Bersih</b> = Pendapatan − Total Biaya (termasuk Amortisasi), lalu disesuaikan Margin Laba.</li>
               <li><b>ROE</b> = SHU ÷ Modal Disetor × 100% — mengukur imbal hasil bagi pemilik modal.</li>
               <li><b>Amortisasi</b> = (Nilai Perolehan − Nilai Residu) ÷ Umur Ekonomis (bulan), diakui merata tiap bulan selama umur aset.</li>
-              <li><b>Laba Kotor Riil (HPP)</b> = Pendapatan − (qty terjual × Harga Modal/HPP per produk, diisi di Master Produk). Ini <i>pembanding</i> — angka resmi Laba Bersih/SHU tetap pakai asumsi Margin Laba % di tab Bagi Hasil & Laba Rugi, supaya perhitungan yang sudah berjalan tidak berubah tiba-tiba. Kalau HPP sudah diisi untuk semua produk, bandingkan kedua angka ini untuk mengecek apakah asumsi Margin % masih realistis.</li>
+              <li><b>Laba Kotor Riil (HPP)</b> = Pendapatan − (qty terjual × Harga Modal/HPP per {produkLbl}, diisi di Master {PRODUK_LBL}). Ini <i>pembanding</i> — angka resmi Laba Bersih/SHU tetap pakai asumsi Margin Laba % di tab Bagi Hasil & Laba Rugi, supaya perhitungan yang sudah berjalan tidak berubah tiba-tiba. Kalau HPP sudah diisi untuk semua {produkLbl}, bandingkan kedua angka ini untuk mengecek apakah asumsi Margin % masih realistis.</li>
             </ul>
           </Card>
         </>
@@ -847,7 +848,7 @@ export function NeracaKeuangan({ db, save, addRecord, updateRecord, deleteRecord
               columns={[
                 { key: "tanggal", label: "Tanggal" },
                 { key: "keterangan", label: "Keterangan" },
-                { key: "items", label: "Jml Produk", render: v => `${(v || []).length} produk` },
+                { key: "items", label: `Jml ${PRODUK_LBL}`, render: v => `${(v || []).length} ${produkLbl}` },
                 { key: "totalSelisihPcs", label: "Selisih (pcs)", render: v => (
                   <span style={{ fontWeight: 700, color: v === 0 ? T.gray600 : v > 0 ? T.green : T.red }}>{v > 0 ? "+" : ""}{fmt(v)}</span>
                 ) },
@@ -878,7 +879,7 @@ export function NeracaKeuangan({ db, save, addRecord, updateRecord, deleteRecord
                 <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 13 }}>
                   <thead>
                     <tr style={{ background: T.gray50 }}>
-                      {["Produk", "Stok Sistem", "Stok Fisik", "Selisih"].map(h => (
+                      {[PRODUK_LBL, "Stok Sistem", "Stok Fisik", "Selisih"].map(h => (
                         <th key={h} style={{ padding: "8px 10px", textAlign: "left", fontSize: 11, fontWeight: 700, color: T.gray600, textTransform: "uppercase" }}>{h}</th>
                       ))}
                     </tr>
@@ -930,7 +931,7 @@ export function NeracaKeuangan({ db, save, addRecord, updateRecord, deleteRecord
                 <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 13 }}>
                   <thead>
                     <tr style={{ background: T.gray50 }}>
-                      {["Produk", "Sistem", "Fisik", "Selisih"].map(h => (
+                      {[PRODUK_LBL, "Sistem", "Fisik", "Selisih"].map(h => (
                         <th key={h} style={{ padding: "8px 10px", textAlign: "left", fontSize: 11, fontWeight: 700, color: T.gray600, textTransform: "uppercase" }}>{h}</th>
                       ))}
                     </tr>
@@ -1062,7 +1063,7 @@ export function NeracaKeuangan({ db, save, addRecord, updateRecord, deleteRecord
             <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 13, minWidth: 480 }}>
               <thead>
                 <tr style={{ background: T.gray50 }}>
-                  {["Produk", "Stok Gudang Saat Ini", "Nilai (HPP/Harga Jual)"].map(h => (
+                  {[PRODUK_LBL, "Stok Gudang Saat Ini", "Nilai (HPP/Harga Jual)"].map(h => (
                     <th key={h} style={{ padding: "8px 10px", textAlign: "left", fontSize: 11, fontWeight: 700, color: T.gray600, textTransform: "uppercase" }}>{h}</th>
                   ))}
                 </tr>
@@ -1102,7 +1103,7 @@ export function NeracaKeuangan({ db, save, addRecord, updateRecord, deleteRecord
                     {v === "masuk" ? "Masuk" : "Keluar"}
                   </span>
                 ) },
-                { key: "produkId", label: "Produk", render: v => produkArr.find(p => p.id === v)?.nama || v },
+                { key: "produkId", label: PRODUK_LBL, render: v => produkArr.find(p => p.id === v)?.nama || v },
                 { key: "qty", label: "Qty", render: (v, row) => (
                   <span style={{ fontWeight: 700, color: row.tipe === "masuk" ? T.green : T.red }}>{row.tipe === "masuk" ? "+" : "−"}{fmt(v)} pcs</span>
                 ) },
@@ -1130,7 +1131,7 @@ export function NeracaKeuangan({ db, save, addRecord, updateRecord, deleteRecord
                 </div>
               </div>
               <div style={{ marginBottom: 12 }}>
-                <label style={{ fontSize: 12, fontWeight: 600, color: T.gray600, display: "block", marginBottom: 4 }}>Produk</label>
+                <label style={{ fontSize: 12, fontWeight: 600, color: T.gray600, display: "block", marginBottom: 4 }}>{PRODUK_LBL}</label>
                 <select value={gudangForm.produkId} onChange={e => setGudangForm(f => ({ ...f, produkId: e.target.value }))}
                   style={{ width: "100%", padding: "8px 12px", border: `1.5px solid ${T.gray200}`, borderRadius: 8, fontSize: 13, fontFamily: "inherit" }}>
                   {produkArr.map(p => <option key={p.id} value={p.id}>{p.nama}</option>)}

@@ -3,6 +3,7 @@ import { saveWorkbookNative } from "./fileSave";
 import { CATATAN_STATUS } from "../theme/tokens";
 import { loadAppConfig } from "../config/appConfig";
 import { sortProdukByUrutan, tglLokal } from "./format";
+import { produkLbl } from "../config/istilah";
 
 const BRAND_NAME = loadAppConfig().brand.companyName;
 
@@ -27,8 +28,8 @@ export async function downloadTokoTemplate(db) {
       ["1. Kolom bertanda * wajib diisi."],
       ["2. Kolom 'Rute' harus sama persis (tidak case-sensitive) dengan nama rute yang sudah ada di Master Rute."],
       ["3. Kolom 'Status' isi salah satu: Aktif / Non-Aktif / Baru (default Aktif jika kosong)."],
-      ["4. Kolom 'Jual: <produk>' isi Ya / Tidak untuk menandai produk yang dijual toko tersebut."],
-      ["5. Kolom 'Stok: <produk>' isi angka stok awal untuk masing-masing produk di toko tersebut (boleh dikosongkan, default 0)."],
+      [`4. Kolom 'Jual: <produk>' isi Ya / Tidak untuk menandai ${produkLbl} yang dijual toko tersebut.`],
+      [`5. Kolom 'Stok: <produk>' isi angka stok awal untuk masing-masing ${produkLbl} di toko tersebut (boleh dikosongkan, default 0).`],
       ["6. Jangan mengubah urutan atau nama header kolom pada sheet 'Template Toko'."],
       ["7. Tambahkan satu baris untuk setiap toko, mulai dari baris ke-2."],
       [""],
@@ -69,7 +70,7 @@ export async function downloadKontrolTemplate(db) {
       ["1. Kolom bertanda * wajib diisi."],
       ["2. Kolom 'Toko' harus sama persis (tidak case-sensitive) dengan Nama Toko di Master Toko."],
       ["3. Kolom 'Tanggal' format YYYY-MM-DD, contoh: 2026-06-28."],
-      ["4. Kolom 'Status Kunjungan': WAJIB diisi jika tidak ada produk yang terjual. OPSIONAL jika ada penjualan (untuk catatan tambahan). Pilihan: " + statusOpts.join(", ") + "."],
+      [`4. Kolom 'Status Kunjungan': WAJIB diisi jika tidak ada ${produkLbl} yang terjual. OPSIONAL jika ada penjualan (untuk catatan tambahan). Pilihan: ` + statusOpts.join(", ") + "."],
       ["5. Jika salah satu kolom 'Terjual: <produk>' lebih dari 0, status kunjungan otomatis Terjual dan boleh dikosongkan."],
       ["6. Kolom 'Catatan' hanya dipakai jika Status Kunjungan diisi 'Isi Manual'."],
       ["7. Jangan mengubah urutan atau nama header kolom pada sheet 'Template Kontrol'."],

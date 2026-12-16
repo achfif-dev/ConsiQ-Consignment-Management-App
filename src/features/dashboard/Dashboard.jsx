@@ -6,6 +6,9 @@ import { fmt, fmtRp, sortProdukByUrutan } from "../../lib/format";
 import { hitungHppPeriode } from "../../lib/neracaHelpers";
 import { CATATAN_STATUS, T } from "../../theme/tokens";
 import { Icon } from "../../theme/icons.jsx";
+import { loadAppConfig, getBusinessProfile } from "../../config/appConfig";
+
+const PR = getBusinessProfile(loadAppConfig().brand).produk;
 import { PerhatianToko } from "./PerhatianToko.jsx";
 
 export function MiniBar({ value, max, color }) {
@@ -137,7 +140,7 @@ function DashboardImpl({ db, analytics, salesWilayahIds, dataStillSyncing, boleh
     { kategori:"🏪 MASTER DATA",   metrik:"Toko Aktif",             nilai:`${tokoAktif} dari ${tokoTotalScoped}` },
     { kategori:"",                  metrik:"Total Wilayah",          nilai:isSalesRestricted ? 1 : (db.wilayah||[]).length },
     { kategori:"",                  metrik:"Total Rute",             nilai:ruteTotalScoped },
-    { kategori:"",                  metrik:"Total Produk Aktif",     nilai:(db.produk||[]).filter(p=>p.aktif!==false).length },
+    { kategori:"",                  metrik:`Total ${PR} Aktif`,     nilai:(db.produk||[]).filter(p=>p.aktif!==false).length },
     { kategori:"",                  metrik:"Pengguna Terdaftar",     nilai:(db.pengguna||[]).length },
     { kategori:"",                  metrik:"",                       nilai:"" },
     // ── Aktivitas ──
@@ -180,7 +183,7 @@ function DashboardImpl({ db, analytics, salesWilayahIds, dataStillSyncing, boleh
           <StatCard label="Laba Bersih Est." value={fmtRp(labaBersih)}    sub={metodeHppGlobal === "otomatis" ? `HPP Produk Riil · ${totalPendapatanSub}` : `${marginPctGlobal}% margin · ${totalPendapatanSub}`} icon={Icon.rekap} color={T.green}
             pending={dataStillSyncing} pendingTitle="Dihitung dari Total Pendapatan yang masih disinkronkan" />
         )}
-        <StatCard label="Total Produk"    value={(db.produk||[]).filter(p=>p.aktif!==false).length+" produk"} sub="aktif" icon={Icon.produk} color={T.purple} />
+        <StatCard label={`Total ${PR}`} value={(db.produk||[]).filter(p=>p.aktif!==false).length+" "+PR.toLowerCase()} sub="aktif" icon={Icon.produk} color={T.purple} />
         <StatCard label="Entri Kontrol"   value={kontrolUntukRentang.length} sub="total transaksi"                  icon={Icon.kontrol} color={T.blue}
           pending={dataStillSyncing} pendingTitle="Jumlah entri kontrol masih bertambah, data sedang disinkronkan" />
         <StatCard label="Total Bonus"     value={`${fmt(_totalBonus)} pcs`} sub="diberikan ke toko" icon={Icon.gift} color={T.orange}
@@ -222,7 +225,7 @@ function DashboardImpl({ db, analytics, salesWilayahIds, dataStillSyncing, boleh
 
         <Card>
           <div style={{ fontSize:14, fontWeight:700, color:T.gray800, marginBottom:14, display:"flex", alignItems:"center", gap:6 }}>
-            <Icon.produk size={16} strokeWidth={2} style={{display:"inline", verticalAlign:"-3px"}}/>Performa Produk
+            <Icon.produk size={16} strokeWidth={2} style={{display:"inline", verticalAlign:"-3px"}}/>Performa {PR}
             {dataStillSyncing && (
               <span title="Data kontrol masih disinkronkan di latar belakang — angka per produk bisa masih bertambah"
                 style={{ fontSize:11, color:T.gold, fontWeight:700 }}>

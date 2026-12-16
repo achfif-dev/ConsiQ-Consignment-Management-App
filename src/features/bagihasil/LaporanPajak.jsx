@@ -5,6 +5,7 @@ import { loadAppConfig } from "../../config/appConfig";
 import { fmtRp } from "../../lib/format";
 import { T } from "../../theme/tokens";
 import { Icon } from "../../theme/icons.jsx";
+import { produkLbl } from "../../config/istilah";
 
 // Referensi tarif (per pengetahuan terkini, HARUS dicek ulang di pajak.go.id
 // karena aturan pajak bisa berubah sewaktu-waktu — lihat disclaimer di UI):
@@ -79,7 +80,7 @@ export function LaporanPajak({ akuntansi, revPeriode, periodeMode, PERIODE_LABEL
             <b>Ini simulasi/alat bantu hitung, bukan pengganti konsultan pajak atau pelaporan resmi.</b> Tarif di bawah mengikuti aturan yang berlaku umum saat ini (PP 55/2022 & UU HPP) dan bisa berubah sewaktu-waktu — selalu cek aturan terbaru & lapor kewajiban sebenarnya lewat <b>Coretax DJP</b> di{" "}
             <a href="https://www.pajak.go.id" target="_blank" rel="noreferrer" style={{ color: T.orange, fontWeight: 700 }}>pajak.go.id</a>. Angka di sini juga belum memperhitungkan Pajak Masukan (kredit PPN), koreksi fiskal, PPh 21 karyawan, atau kompensasi rugi.
             <div style={{ marginTop: 6 }}>
-              <Icon.checkCircle size={14} strokeWidth={2.2} style={{ verticalAlign: "-2px", marginRight: 4 }} />Sejak diintegrasikan dengan akuntansi double-entry: Omzet & Laba Kotor di sini dihitung dari <b>jurnal akuntansi (harga beku sesuai tanggal transaksi)</b>, bukan lagi harga produk saat ini — supaya angkanya tidak berubah retroaktif kalau harga produk diedit belakangan. Hanya penjualan yang statusnya <b>sudah disetujui</b> yang ikut terhitung.
+              <Icon.checkCircle size={14} strokeWidth={2.2} style={{ verticalAlign: "-2px", marginRight: 4 }} />Sejak diintegrasikan dengan akuntansi double-entry: Omzet & Laba Kotor di sini dihitung dari <b>jurnal akuntansi (harga beku sesuai tanggal transaksi)</b>, bukan lagi harga {produkLbl} saat ini — supaya angkanya tidak berubah retroaktif kalau harga {produkLbl} diedit belakangan. Hanya penjualan yang statusnya <b>sudah disetujui</b> yang ikut terhitung.
             </div>
           </div>
         </div>

@@ -7,6 +7,7 @@ import { fieldWilayah, namaWilayah, wilayahPengguna } from "../../lib/wilayahAks
 import { teksDiam } from "../../lib/presenceHelpers";
 import { T } from "../../theme/tokens";
 import { Icon } from "../../theme/icons.jsx";
+import { produkLbl } from "../../config/istilah";
 
 function TabPenggunaImpl({ db, addRecord, updateRecord, deleteRecord, isEmergencyAdmin, listDeletedUsers, restoreDeletedUser, activeUsers, pindahIdPengguna }) {
   // email (huruf kecil) -> data presence akun itu (dipakai/idleMs). Dipakai untuk lencana
@@ -291,14 +292,14 @@ function TabPenggunaImpl({ db, addRecord, updateRecord, deleteRecord, isEmergenc
             <label style={{ display:"flex", alignItems:"flex-start", gap:8, fontSize:13, color:T.gray800, margin:"4px 0 12px", cursor:"pointer" }}>
               <input type="checkbox" checked={!!form.bolehUbahNamaToko} onChange={e=>f("bolehUbahNamaToko", e.target.checked)} style={{ marginTop:3 }} />
               <span><b>Boleh mengubah nama toko</b> di Master Toko
-                <span style={{ display:"block", fontSize:11.5, color:T.gray600 }}>Hanya nama toko di wilayahnya sendiri. Rute, status, produk, dan stok tidak ikut terbuka.</span></span>
+                <span style={{ display:"block", fontSize:11.5, color:T.gray600 }}>Hanya nama toko di wilayahnya sendiri. Rute, status, {produkLbl}, dan stok tidak ikut terbuka.</span></span>
             </label>
           )}
           {form.role === "Sales" && (
             <label style={{ display:"flex", alignItems:"flex-start", gap:8, fontSize:13, color:T.gray800, margin:"4px 0 12px", cursor:"pointer" }}>
               <input type="checkbox" checked={!!form.bolehPindahRuteToko} onChange={e=>f("bolehPindahRuteToko", e.target.checked)} style={{ marginTop:3 }} />
               <span><b>Boleh memindah toko ke rute lain</b> di Master Toko
-                <span style={{ display:"block", fontSize:11.5, color:T.gray600 }}>Hanya toko di wilayahnya, dan hanya ke rute di wilayahnya sendiri. Status, produk, dan stok tidak ikut terbuka.</span></span>
+                <span style={{ display:"block", fontSize:11.5, color:T.gray600 }}>Hanya toko di wilayahnya, dan hanya ke rute di wilayahnya sendiri. Status, {produkLbl}, dan stok tidak ikut terbuka.</span></span>
             </label>
           )}
           {form.role === "Sales" && (

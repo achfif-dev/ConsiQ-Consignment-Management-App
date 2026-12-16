@@ -9,6 +9,7 @@ import { usePersistedState } from "../../hooks/usePersistedState";
 import { Icon } from "../../theme/icons.jsx";
 import { FotoTokoModal, FotoTokoBaruInput } from "../../components/FotoKunjungan";
 import { fotoAktif, tambahFotoTokoAntrean } from "../../lib/fotoKunjungan";
+import { PRODUK_LBL, produkLbl } from "../../config/istilah";
 
 // ✅ CODE-SPLITTING: autoUpgradeBaruToAktif() dipindah ke src/lib/dataHelpers.js
 // supaya App.jsx bisa memanggilnya tanpa memuat komponen TabToko yang berat.
@@ -375,7 +376,7 @@ function TabTokoImpl({ db, addRecord, updateRecord, deleteRecord, save, salesWil
       updateRecord("toko", form.id, { ...form, ...produkFlags, tanggalMasuk, ...(statusHistory ? { statusHistory } : {}) });
 
       if (adaTurun) {
-        const catatan = `Produk dilepas dari ceklis "Produk yang Dijual" lewat Edit Toko (Master Toko) — stok ikut dikosongkan.`;
+        const catatan = `${PRODUK_LBL} dilepas dari ceklis "${PRODUK_LBL} yang Dijual" lewat Edit Toko (Master Toko) — stok ikut dikosongkan.`;
         const entriBaru = { id: genUniqueId("PZ"), tokoId: form.id, tanggal: today, jenis:"Tarik", catatan, dicatatOleh:"Admin/Manajer", status:"disetujui" };
         Object.assign(entriBaru, turun);
         addRecord("penyesuaian", entriBaru);
@@ -680,7 +681,7 @@ function TabTokoImpl({ db, addRecord, updateRecord, deleteRecord, save, salesWil
         { key:"wilayahId",label:"Wilayah",          value:filter.wilayahId, options:wilayahOpts },
         { key:"ruteId",   label:"Rute",             value:filter.ruteId,    options:ruteOptsForFilter },
         { key:"status",   label:"Status",           value:filter.status,    options:[{value:"Aktif",label:"Aktif"},{value:"Baru",label:"Baru"},{value:"Non-Aktif",label:"Non-Aktif"}] },
-        { key:"produkId", label:"Produk Dititip",   value:filter.produkId,  options:produkOptsForFilter },
+        { key:"produkId", label:`${PRODUK_LBL} Dititip`,   value:filter.produkId,  options:produkOptsForFilter },
         { key:"riwayat",  label:"Riwayat Kontrol",  value:filter.riwayat||"", options:[{value:"bermasalah",label:"Pernah Bermasalah"},{value:"aman",label:"Tidak Pernah Bermasalah"}] },
       ]} onChange={(k,v)=>setFilter(p=>{
         const next = {...p,[k]:v};
@@ -720,7 +721,7 @@ function TabTokoImpl({ db, addRecord, updateRecord, deleteRecord, save, salesWil
         <div style={{ display:"flex", justifyContent:"space-between", alignItems:"center",
           marginBottom: showStokPanel ? 12 : 0 }}>
           <div style={{ display:"flex", alignItems:"center", gap:10 }}>
-            <div style={{ fontSize:14, fontWeight:700, color:T.gray800, display:"flex", alignItems:"center", gap:6 }}><Icon.package size={16} strokeWidth={2} /> Daftar Stok Produk per Toko</div>
+            <div style={{ fontSize:14, fontWeight:700, color:T.gray800, display:"flex", alignItems:"center", gap:6 }}><Icon.package size={16} strokeWidth={2} /> Daftar Stok {PRODUK_LBL} per Toko</div>
             <Badge color={T.teal}>{data.length} toko</Badge>
           </div>
           <Btn variant="secondary" size="sm"
@@ -778,12 +779,12 @@ function TabTokoImpl({ db, addRecord, updateRecord, deleteRecord, save, salesWil
                   </select>
                 </div>
                 <div style={{ minWidth:160, flex:1 }}>
-                  <div style={{ fontSize:11, fontWeight:600, color:T.gray600, marginBottom:4 }}>Filter Produk (stok &gt; 0)</div>
+                  <div style={{ fontSize:11, fontWeight:600, color:T.gray600, marginBottom:4 }}>Filter {PRODUK_LBL} (stok &gt; 0)</div>
                   <select value={stokFilter.produkId}
                     onChange={e=>setStokFilter(p=>({...p, produkId:e.target.value}))}
                     style={{ width:"100%", padding:"7px 10px", border:`1.5px solid ${T.gray200}`,
                       borderRadius:7, fontSize:12, fontFamily:"inherit", background:T.white }}>
-                    <option value="">Semua produk</option>
+                    <option value="">Semua {produkLbl}</option>
                     {produkAktif.map(p=><option key={p.id} value={p.id}>{p.nama}</option>)}
                   </select>
                 </div>
@@ -859,7 +860,7 @@ function TabTokoImpl({ db, addRecord, updateRecord, deleteRecord, save, salesWil
               padding:"8px 12px", fontSize:12, color:T.green, marginBottom:12 }}>
               <Icon.lock size={13} strokeWidth={2} style={{verticalAlign:"-2px", marginRight:5}} /> {modal==="add"
                 ? <>Toko baru hanya bisa ditambahkan ke <b>rute di wilayah tugasmu</b>, dengan status Aktif atau Baru. Mengubah toko yang sudah ada perlu izin lain atau Admin/Manajer.</>
-                : <>Sebagai Sales, kamu cuma bisa memperbaiki <b>Nama Toko</b> dan <b>Rute</b>. Perubahan lain (status, produk, stok) perlu dilakukan Admin/Manajer.</>}
+                : <>Sebagai Sales, kamu cuma bisa memperbaiki <b>Nama Toko</b> dan <b>Rute</b>. Perubahan lain (status, {produkLbl}, stok) perlu dilakukan Admin/Manajer.</>}
             </div>
           )}
           <Input label="Nama Toko" value={form.nama} onChange={v=>f("nama",v)} required placeholder="cth: Toko Barokah" />

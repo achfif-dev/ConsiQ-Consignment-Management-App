@@ -19,15 +19,28 @@ import {
   Wrench, Lock, AlertOctagon, Settings, AlertTriangle, Crown, Package,
   Circle, RefreshCw, Calendar, WifiOff, Pencil, CheckSquare, Image, Globe,
   Upload, ArrowUp, BarChart3, FileText, Check, ClipboardList, MapPin,
-  TrendingUp, FlaskConical, Route, Store, Files, User, Pin, Banknote,
+  TrendingUp, Route, Store, Files, User, Pin, Banknote,
   ChevronDown, ChevronUp, CalendarDays, TrendingDown, Handshake,
   CircleDollarSign, Shuffle, Tag, Search, RotateCw, Stethoscope, ArrowDown,
   Plus, PartyPopper, NotebookPen, Minus, Lightbulb, Map, ArrowLeftRight,
   Gift, Medal, Trophy, Award, Flame, Inbox, Eraser, Siren, Leaf, Rocket,
   DoorOpen, LayoutDashboard, Users, Palette, ShieldAlert, SkipForward, Undo2, Sparkles,
   Hourglass, Landmark, Scale, Receipt, Percent, Boxes, Calculator, ListChecks, PiggyBank,
-  FileSpreadsheet, Camera,
+  FileSpreadsheet, Camera, SprayCan, Shirt, UtensilsCrossed, Smartphone, BookOpen,
+  Armchair, Sprout, Puzzle,
 } from "lucide-react";
+import { loadAppConfig, getBusinessProfile } from "../config/appConfig";
+
+// Ikon "Produk" mengikuti Bidang Bisnis yang dipilih di Setup Wizard.
+// Kunci ikon didefinisikan di config/appConfig.js (profil bidang).
+export const PRODUK_ICONS = {
+  package: Package, sprayCan: SprayCan, shirt: Shirt, utensils: UtensilsCrossed,
+  sparkles: Sparkles, smartphone: Smartphone, book: BookOpen, armchair: Armchair,
+  sprout: Sprout, puzzle: Puzzle,
+};
+export function produkIconFor(brand) {
+  return PRODUK_ICONS[getBusinessProfile(brand).icon] || Package;
+}
 
 export const Icon = {
   // navigasi / tab utama
@@ -35,7 +48,7 @@ export const Icon = {
   wilayah: MapPin,
   rute: Route,
   toko: Store,
-  produk: FlaskConical,
+  produk: produkIconFor(loadAppConfig().brand),
   kontrol: ClipboardList,
   rekap: BarChart3,
   bagihasil: Handshake,

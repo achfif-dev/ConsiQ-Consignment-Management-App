@@ -155,18 +155,53 @@ export function getBrandLogo(cfg = loadAppConfig()) {
 // konsinyasi bidang APA PUN (bukan cuma parfum/wewangian seperti GWG) bisa
 // isi identitas usahanya sendiri. Daftar ini hanya contoh umum; "Lainnya"
 // selalu tersedia untuk bidang yang tidak ada di daftar.
+// Setiap bidang punya "profil" tampilan: kunci ikon (dipetakan ke komponen
+// lucide di theme/icons.jsx), istilah untuk "Produk", dan contoh isian.
+// Profil HANYA mengubah tampilan (ikon, label, placeholder) — struktur data
+// & fitur konsinyasi tetap sama untuk semua bidang.
+export const GENERIC_PROFILE = {
+  icon: "package",
+  produk: "Produk",
+  contoh: { kode: "A, B, C", nama: "Produk A", tipe: "Kategori / jenis produk — isi bebas" },
+  perusahaan: "Nama Usaha Anda", aplikasi: "Nama Aplikasi Anda", footer: "Nama Usaha Anda · Kota Anda",
+};
+
 export const BUSINESS_FIELD_OPTIONS = [
-  { value: "parfum",     label: "Parfum & Wewangian" },
-  { value: "fashion",    label: "Fashion & Pakaian" },
-  { value: "fnb",        label: "Makanan & Minuman (F&B)" },
-  { value: "kosmetik",   label: "Kosmetik & Perawatan Tubuh" },
-  { value: "elektronik", label: "Elektronik & Gadget" },
-  { value: "atk",        label: "Buku & Alat Tulis" },
-  { value: "rumahtangga",label: "Peralatan Rumah Tangga" },
-  { value: "pertanian",  label: "Hasil Pertanian & Sembako" },
-  { value: "mainan",     label: "Mainan & Hobi" },
-  { value: "lainnya",    label: "Lainnya" },
+  { value: "parfum",     label: "Parfum & Wewangian", profile: { icon: "sprayCan", produk: "Produk",
+      contoh: { kode: "R, B, P, LP", nama: "Roll On", tipe: "Roll, Botol, Legend, Spray" },
+      perusahaan: "Aroma Nusantara Group", aplikasi: "ANG Super App", footer: "Aroma Nusantara Group · Kota Anda" } },
+  { value: "fashion",    label: "Fashion & Pakaian", profile: { icon: "shirt", produk: "Produk",
+      contoh: { kode: "K, C, J", nama: "Kaos Polos", tipe: "Kaos, Celana, Jaket" },
+      perusahaan: "Busana Nusantara", aplikasi: "Busana Super App", footer: "Busana Nusantara · Kota Anda" } },
+  { value: "fnb",        label: "Makanan & Minuman (F&B)", profile: { icon: "utensils", produk: "Menu",
+      contoh: { kode: "BR, KR", nama: "Brownies Cokelat", tipe: "Kue, Minuman, Camilan" },
+      perusahaan: "Dapur Nusantara", aplikasi: "Dapur Super App", footer: "Dapur Nusantara · Kota Anda" } },
+  { value: "kosmetik",   label: "Kosmetik & Perawatan Tubuh", profile: { icon: "sparkles", produk: "Produk",
+      contoh: { kode: "LP, SK", nama: "Lip Balm", tipe: "Skincare, Make Up, Body Care" },
+      perusahaan: "Cantika Nusantara", aplikasi: "Cantika Super App", footer: "Cantika Nusantara · Kota Anda" } },
+  { value: "elektronik", label: "Elektronik & Gadget", profile: { icon: "smartphone", produk: "Produk",
+      contoh: { kode: "CH, KB", nama: "Charger Type-C", tipe: "Aksesoris, Gadget, Kabel" },
+      perusahaan: "Teknologi Nusantara", aplikasi: "Tekno Super App", footer: "Teknologi Nusantara · Kota Anda" } },
+  { value: "atk",        label: "Buku & Alat Tulis", profile: { icon: "book", produk: "Produk",
+      contoh: { kode: "BK, PN", nama: "Buku Tulis A5", tipe: "Buku, Alat Tulis, Kertas" },
+      perusahaan: "Pustaka Nusantara", aplikasi: "Pustaka Super App", footer: "Pustaka Nusantara · Kota Anda" } },
+  { value: "rumahtangga",label: "Peralatan Rumah Tangga", profile: { icon: "armchair", produk: "Produk",
+      contoh: { kode: "GL, PN", nama: "Gelas Kaca", tipe: "Dapur, Kebersihan, Dekorasi" },
+      perusahaan: "Griya Nusantara", aplikasi: "Griya Super App", footer: "Griya Nusantara · Kota Anda" } },
+  { value: "pertanian",  label: "Hasil Pertanian & Sembako", profile: { icon: "sprout", produk: "Komoditas",
+      contoh: { kode: "BR, GL", nama: "Beras Premium", tipe: "Beras, Sayur, Bumbu" },
+      perusahaan: "Tani Nusantara", aplikasi: "Tani Super App", footer: "Tani Nusantara · Kota Anda" } },
+  { value: "mainan",     label: "Mainan & Hobi", profile: { icon: "puzzle", produk: "Produk",
+      contoh: { kode: "PZ, RC", nama: "Puzzle 100 Keping", tipe: "Edukatif, Koleksi, Outdoor" },
+      perusahaan: "Mainan Nusantara", aplikasi: "Mainan Super App", footer: "Mainan Nusantara · Kota Anda" } },
+  { value: "lainnya",    label: "Lainnya", profile: GENERIC_PROFILE },
 ];
+
+// Profil tampilan sesuai bidang bisnis; kosong/tidak dikenal = generik.
+export function getBusinessProfile(brand) {
+  const found = BUSINESS_FIELD_OPTIONS.find(o => o.value === brand?.businessField);
+  return { ...GENERIC_PROFILE, ...(found?.profile || {}) };
+}
 
 export function getBusinessFieldLabel(brand) {
   if (!brand) return "";
