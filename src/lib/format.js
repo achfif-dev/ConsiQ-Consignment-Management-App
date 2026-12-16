@@ -31,6 +31,14 @@ export function genId(prefix, arr) {
 // record (bukan dari `id`) — field ini murni angka di ujungnya sejak dulu,
 // jadi tetap bisa diandalkan sebagai sumber urutan berikutnya, terlepas
 // format `id` internalnya seperti apa.
+// Awalan kode tampilan toko (mis. "CQ-JKT-001"). Ubah di sini bila perlu.
+// Nomor urut berikutnya dibaca dari angka di ujung `kode`, jadi kode lama
+// berawalan "GW-" tetap valid dan penomoran terus berlanjut tanpa bentrok.
+export const AWALAN_KODE_TOKO = "CQ";
+export function prefixKodeToko(ruteObj) {
+  return AWALAN_KODE_TOKO + "-" + (ruteObj ? String(ruteObj.nama).slice(0,3).toUpperCase() : "XXX") + "-";
+}
+
 export function nextKodeCounter(existingList) {
   const nums = (existingList||[]).map(r => {
     const m = String(r.kode||"").match(/(\d+)$/);

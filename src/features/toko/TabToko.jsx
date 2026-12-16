@@ -1,6 +1,6 @@
 import React, { useCallback, useMemo, useState } from "react";
 import { Badge, Btn, BulkActionBar, Card, ExportMenu, FilterBar, ImportMenu, Input, Modal, SearchableSelect, Table } from "../../components/ui";
-import { fmt, fmtRp, nextKodeCounter, genUniqueId, naturalCompare, normTxt, sortByNama, sortProdukByUrutan, nilaiInput, tglLokal } from "../../lib/format";
+import { prefixKodeToko, fmt, fmtRp, nextKodeCounter, genUniqueId, naturalCompare, normTxt, sortByNama, sortProdukByUrutan, nilaiInput, tglLokal } from "../../lib/format";
 import { downloadTokoTemplate } from "../../lib/importUtils";
 import { appendStatusHistory, auditStokAwalToko, buatEntriStokAwalToko, buildProdukFlagUpdates, recalcTokoStok } from "../../lib/dataHelpers";
 import { CATATAN_STATUS, T } from "../../theme/tokens";
@@ -141,7 +141,7 @@ function TabTokoImpl({ db, addRecord, updateRecord, deleteRecord, save, salesWil
         (a.tanggalMasuk||"9999-99-99").localeCompare(b.tanggalMasuk||"9999-99-99") || String(a.id).localeCompare(String(b.id)));
       sorted.slice(1).forEach(t => {
         const ruteObj = (db.rute||[]).find(r=>r.id===t.ruteId);
-        const prefix = ruteObj ? "GW-"+ruteObj.nama.slice(0,3).toUpperCase()+"-" : "GW-XXX-";
+        const prefix = prefixKodeToko(ruteObj);
         const nomor = nextKodeCounter(runningList);
         const kodeBaru = prefix + String(nomor).padStart(3,"0");
         fixList.push({ id:t.id, nama:t.nama, ruteNama: ruteObj?.nama||"—", kodeLama, kodeBaru });
@@ -282,7 +282,7 @@ function TabTokoImpl({ db, addRecord, updateRecord, deleteRecord, save, salesWil
       return;
     }
     const ruteObj = (db.rute||[]).find(r=>r.id===form.ruteId);
-    const prefix = ruteObj ? "GW-"+ruteObj.nama.slice(0,3).toUpperCase()+"-" : "GW-XXX-";
+    const prefix = prefixKodeToko(ruteObj);
     const produkFlags = {};
     produkAktif.forEach(p => { produkFlags[`produk_${p.id}`] = (form.produkIds||[]).includes(p.id); });
     // ✅ FIX BUG "GAGAL disimpan — tidak ada izin" saat Tambah Toko:
@@ -312,7 +312,7 @@ function TabTokoImpl({ db, addRecord, updateRecord, deleteRecord, save, salesWil
       // hampir bersamaan saat offline bisa menghasilkan id yang SAMA —
       // toko yang satu KETIMPA toko lainnya tanpa peringatan saat sync.
       // id sekarang pakai genUniqueId() (timestamp+random, praktis mustahil
-      // bentrok lintas-perangkat) — kode tampilan (mis. "GW-RTE-057") tetap
+      // bentrok lintas-perangkat) — kode tampilan (mis. "CQ-RTE-057") tetap
       // pakai nomor urut terpisah, sekarang diturunkan dari field `kode`
       // (bukan dari `id` lagi — lihat nextKodeCounter() di format.js untuk
       // kenapa itu penting).
@@ -566,7 +566,7 @@ function TabTokoImpl({ db, addRecord, updateRecord, deleteRecord, save, salesWil
       // yang dilaporkan (banyak toko beda kebagian kode identik).
       const seqForKode = nextKodeCounter([...existingToko, ...toAdd, ...dupCandidates.map(d=>d.tokoObj)]);
       const newId = genUniqueId("T");
-      const prefix = "GW-"+ruteObj.nama.slice(0,3).toUpperCase()+"-";
+      const prefix = prefixKodeToko(ruteObj);
       const counter = String(seqForKode).padStart(3,"0");
       const today = tglLokal();
       const tanggalMasukImport = status === "Baru" ? today : null;

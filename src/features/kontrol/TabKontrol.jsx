@@ -4,7 +4,7 @@ import { TabToko } from "../../features/toko/TabToko";
 import { useDB } from "../../hooks/useDB";
 import { exportExcel } from "../../lib/exportUtils";
 import { statusSetelahPenjualan } from "../../lib/statusKunjungan";
-import { fmt, fmtRp, nextKodeCounter, genUniqueId, naturalCompare, normTxt, sortProdukByUrutan, fmtDash, nilaiInput, tglLokal } from "../../lib/format";
+import { prefixKodeToko, fmt, fmtRp, nextKodeCounter, genUniqueId, naturalCompare, normTxt, sortProdukByUrutan, fmtDash, nilaiInput, tglLokal } from "../../lib/format";
 import { computeSiklusSegmentsPerWilayah, appendStatusHistory, buatEntriStokAwalToko, SUMBER_STOK_AWAL_TOKO, recalcTokoStok as recalcTokoStokShared, buildProdukFlagUpdates as buildProdukFlagUpdatesShared } from "../../lib/dataHelpers";
 import { isPeriodeTerkunci, bulanKeyOf } from "../../lib/neracaHelpers";
 import {
@@ -1687,7 +1687,7 @@ function TabKontrolImpl({ db, addRecord, updateRecord, deleteRecord, save, sales
       t.nama.toLowerCase().trim() === nama.toLowerCase().trim() && t.ruteId === ruteId
     );
     if (isDup) return alert(`Toko "${nama}" sudah terdaftar di rute ini.`);
-    const prefix = ruteObj ? "GW-"+ruteObj.nama.slice(0,3).toUpperCase()+"-" : "GW-XXX-";
+    const prefix = prefixKodeToko(ruteObj);
     // ⚠️ FIX ID-COLLISION: tombol ini dipakai Sales di lapangan (offline),
     // jadi id TIDAK BOLEH lagi pakai genId() (nomor urut lokal) — dua Sales
     // di rute berbeda bisa dapat id sama & saling menimpa toko saat sync.
