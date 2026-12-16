@@ -37,7 +37,7 @@ jobs:
         env:
           # ====== DAFTAR KLIEN: edit di sini ======
           # Hanya huruf kecil, angka, underscore. Contoh: ["ihya","klien_b"]
-          ALL: '["ihya","gwg"]'
+          ALL: '["ihya"]'
           PICK: ${{ inputs.client }}
         run: |
           if [ -n "$PICK" ] && [ "$PICK" != "all" ]; then
