@@ -1,4 +1,5 @@
 import React, { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
+import { ambilLokasi, urlPeta } from "../../lib/lokasi";
 import { Badge, Btn, BulkActionBar, Card, ConfirmDelete, ExportMenu, FilterBar, ImportMenu, Input, Modal, SearchableSelect, StatCard, Table } from "../../components/ui";
 import { TabToko } from "../../features/toko/TabToko";
 import { useDB } from "../../hooks/useDB";
@@ -37,7 +38,7 @@ const WA_GAYA_STATUS = {
   manual:  { waGaya: "tebalmiring", waKet: "Isi Manual" },
 };
 
-function TabKontrolImpl({ db, addRecord, updateRecord, deleteRecord, save, salesWilayahIds, isManajer, loadedKontrolYears, availableKontrolYears, initialQuery, dataStillSyncing, postJurnal, voidJurnal, createdBy, bolehFotoToko, bolehTambahToko, tanpaPersetujuan }) {
+function TabKontrolImpl({ db, addRecord, updateRecord, deleteRecord, save, salesWilayahIds, isManajer, loadedKontrolYears, availableKontrolYears, initialQuery, dataStillSyncing, postJurnal, voidJurnal, createdBy, bolehFotoToko, bolehTambahToko, tanpaPersetujuan, harusLokasi }) {
   const isSalesRestricted = Array.isArray(salesWilayahIds); // null = Admin/Manajer (semua wilayah)
   // Admin bisa mematikan persetujuan per Sales (tab Pengguna). Batas wilayah & hak lain TIDAK ikut berubah.
   const butuhPersetujuan = isSalesRestricted && !tanpaPersetujuan;
@@ -83,6 +84,12 @@ function TabKontrolImpl({ db, addRecord, updateRecord, deleteRecord, save, sales
   // dipilih (lihat salesPerWilayah). Ref ini menandai kalau admin sudah mengetik/
   // mengubah nama itu sendiri, supaya pindah toko/wilayah tidak menimpa ketikannya.
   const salesManualRef = useRef(false);
+  // Tag lokasi: GPS diambil saat Simpan, lalu submit versi TERBARU (lewat ref) dipanggil,
+  // supaya tidak memakai db/form lama yang tertangkap sebelum menunggu GPS.
+  const [mencariLokasi, setMencariLokasi] = useState(false);
+  const sedangAmbilRef = useRef(false);
+  const submitRef = useRef(null);
+  const submitLuarRef = useRef(null);
   // Sama seperti di atas, untuk modal Penjualan Luar Rute: "Dicatat Oleh" terisi otomatis
   // dari sales bertugas di wilayah yang dipilih, kecuali admin sudah mengetik sendiri.
   const salesLuarManualRef = useRef(false);
@@ -1374,7 +1381,7 @@ function TabKontrolImpl({ db, addRecord, updateRecord, deleteRecord, save, sales
     setLuarRuteForm(initial);
     setLuarRuteModal(true);
   }
-  function submitLuarRute() {
+  function submitLuarRute(lokasi) {
     const lforn = luarRuteForm;
     if (!lforn?.tanggal) return alert("Tanggal wajib diisi");
     if (cekTutupBuku(lforn.tanggal)) return;
@@ -1393,7 +1400,9 @@ function TabKontrolImpl({ db, addRecord, updateRecord, deleteRecord, save, sales
     // sekaligus di lapangan (offline) — genId() (nomor urut lokal) bisa
     // menghasilkan id sama & saling menimpa data penjualan saat sync.
     const newId = genUniqueId("PLR");
-    const newEntryLuar = { ...payload, id:newId };
+    const newEntryLuar = { ...payload, id:newId, createdAt: Date.now() };
+    if (harusLokasi && !lokasi) return;
+    catatLokasi(newId, "luar", null, lokasi);
     addRecord("penjualanLuar", newEntryLuar);
     postJurnalPenjualanLuar(newEntryLuar);
     setLuarRuteModal(false);
@@ -1547,7 +1556,27 @@ function TabKontrolImpl({ db, addRecord, updateRecord, deleteRecord, save, sales
       : salesOpts
   , [filter.wilayahId, salesPerWilayah, salesOpts]);
 
-  function submit() {
+  async function denganLokasi(ref, perlu) {
+    if (!perlu) return ref.current();
+    if (sedangAmbilRef.current) return;
+    sedangAmbilRef.current = true;
+    setMencariLokasi(true);
+    try {
+      const lokasi = await ambilLokasi();
+      ref.current(lokasi);
+    } catch (e) {
+      alert(L(e.message));
+    } finally {
+      sedangAmbilRef.current = false;
+      setMencariLokasi(false);
+    }
+  }
+  function catatLokasi(id, jenis, tokoId, lokasi) {
+    // HARUS dipanggil sebelum menyimpan kunjungannya: rules memeriksa lokasi ini sudah ada di server.
+    if (lokasi) addRecord("lokasiKunjungan", { id, jenis, ...(tokoId ? { tokoId } : {}), ...lokasi, email: createdBy });
+  }
+
+  function submit(lokasi) {
     if (!form.tokoId || !form.tanggal) return alert(L("Toko & Tanggal wajib diisi"));
     if (cekTutupBuku(form.tanggal)) return;
     // ✅ FIX (pengaman kedua): walau dropdown sudah dikunci di UI, tetap cek
@@ -1654,6 +1683,8 @@ function TabKontrolImpl({ db, addRecord, updateRecord, deleteRecord, save, sales
       // masih boleh menghapus langsung (entri "baru saja" dibuat, <24 jam) atau
       // harus mengajukan permintaan hapus yang ditinjau Admin/Manajer (entri lama).
       const newEntry = { ...payload, ...approvalFields, id:`${y}-${m}-${form.tokoId}-${uniqueSuffix}`, createdAt: Date.now(), ...(createdBy ? { createdBy } : {}) };
+      if (harusLokasi && !lokasi) return; // modal berganti dari edit ke tambah saat menunggu
+      catatLokasi(newEntry.id, "kontrol", newEntry.tokoId, lokasi);
       addRecord("kontrol", newEntry);
       antrekanFoto(newEntry.id);
       // Sinkron stok master Toko pakai daftar kontrol + entri baru (db.kontrol di closure belum update).
@@ -2224,6 +2255,9 @@ function TabKontrolImpl({ db, addRecord, updateRecord, deleteRecord, save, sales
   // karena penjualan Luar Rute tidak punya data itu — selaras dengan Total Revenue di header.
   const catatanSt = form.catatanStatus||"";
 
+  submitRef.current = submit;
+  submitLuarRef.current = submitLuarRute;
+  const lokasiById = new Map((db.lokasiKunjungan||[]).map(l => [l.id, l]));
   const cols = [
     { key:"id",           label:"ID",         render:v=><code style={{ fontSize:10 }}>{v}</code> },
     { key:"tokoNama",     label:L("Toko"),       render:(v,row)=>{
@@ -2253,6 +2287,11 @@ function TabKontrolImpl({ db, addRecord, updateRecord, deleteRecord, save, sales
     { key:"wilayahNama",  label:L("Wilayah"),    render:v=><Badge color={T.green}>{v}</Badge> },
     { key:"ruteNama",     label:L("Rute"),       render:v=><Badge color={T.teal}>{v}</Badge> },
     { key:"tanggal",      label:"Tanggal" },
+    ...(isManajer ? [{ key:"lokasi", label:"Lokasi", render:(_,row)=>{
+      const l = lokasiById.get(row.id);
+      return l ? <a href={urlPeta(l)} target="_blank" rel="noreferrer" onClick={e=>e.stopPropagation()}>Peta (±{l.akurasi} m)</a>
+        : <span style={{ color:T.gray400 }}>-</span>;
+    } }] : []),
     ...produkAktif.flatMap(p=>[
       { key:`stok_${p.id}`,        label:`Stok ${p.id}`, render:v=>fmtDash(v) },
       { key:`terjual_${p.id}`,     label:`Jual ${p.id}`, render:v=>fmtDash(v) },
@@ -3345,7 +3384,7 @@ function TabKontrolImpl({ db, addRecord, updateRecord, deleteRecord, save, sales
           })()}
           <div style={{ display:"flex", gap:10, justifyContent:"flex-end", marginTop:8 }}>
             <Btn variant="secondary" onClick={()=>{ setLuarRuteModal(false); setLuarRuteForm(null); }}>Batal</Btn>
-            <Btn onClick={submitLuarRute} icon={Icon.checkCircle}>Simpan Penjualan</Btn>
+            <Btn onClick={()=>denganLokasi(submitLuarRef, harusLokasi)} disabled={mencariLokasi} icon={Icon.checkCircle}>{mencariLokasi ? L("Mengambil lokasi…") : "Simpan Penjualan"}</Btn>
           </div>
         </Modal>
       )}
@@ -4396,7 +4435,7 @@ function TabKontrolImpl({ db, addRecord, updateRecord, deleteRecord, save, sales
 
           <div style={{ display:"flex", gap:10, justifyContent:"flex-end", marginTop:8 }}>
             <Btn variant="secondary" onClick={()=>setModal(null)}>Batal</Btn>
-            <Btn onClick={submit}>{modal==="add"?"Simpan":"Update"}</Btn>
+            <Btn onClick={()=>denganLokasi(submitRef, harusLokasi && modal==="add")} disabled={mencariLokasi}>{mencariLokasi ? L("Mengambil lokasi…") : modal==="add"?"Simpan":"Update"}</Btn>
           </div>
         </Modal>
       )}
