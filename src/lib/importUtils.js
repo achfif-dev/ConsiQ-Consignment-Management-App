@@ -3,20 +3,20 @@ import { saveWorkbookNative } from "./fileSave";
 import { CATATAN_STATUS } from "../theme/tokens";
 import { loadAppConfig } from "../config/appConfig";
 import { sortProdukByUrutan, tglLokal } from "./format";
-import { produkLbl } from "../config/istilah";
+import { L, produkLbl } from "../config/istilah";
 
 const BRAND_NAME = loadAppConfig().brand.companyName;
 
 export async function downloadTokoTemplate(db) {
   try {
     const produkAktif = sortProdukByUrutan((db.produk||[]).filter(p=>p.aktif!==false));
-    const header = ["Nama Toko*", "Rute*", "Status", "Catatan", ...produkAktif.map(p=>`Jual: ${p.nama}`), ...produkAktif.map(p=>`Stok: ${p.nama}`)];
-    const sample = ["Toko Barokah", (db.rute||[])[0]?.nama || "Rute Utara A", "Aktif", "",
+    const header = [L("Nama Toko*"), L("Rute*"), "Status", "Catatan", ...produkAktif.map(p=>`Jual: ${p.nama}`), ...produkAktif.map(p=>`Stok: ${p.nama}`)];
+    const sample = [L("Toko Barokah"), (db.rute||[])[0]?.nama || L("Rute Utara A"), "Aktif", "",
       ...produkAktif.map(()=>"Ya"), ...produkAktif.map(()=>0)];
     const ws = XLSX.utils.aoa_to_sheet([header, sample]);
     ws["!cols"] = header.map(h=>({ wch: Math.max(String(h).length+2, 14) }));
     const wb = XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(wb, ws, "Template Toko");
+    XLSX.utils.book_append_sheet(wb, ws, L("Template Toko"));
 
     const ruteList = (db.rute||[]).map(r=>{
       const w = (db.wilayah||[]).find(x=>x.id===r.wilayahId);
@@ -24,17 +24,17 @@ export async function downloadTokoTemplate(db) {
     });
     const infoWs = XLSX.utils.aoa_to_sheet([
       [`${BRAND_NAME} - Super App`],
-      ["PETUNJUK IMPORT DATA TOKO"],
+      [L("PETUNJUK IMPORT DATA TOKO")],
       ["1. Kolom bertanda * wajib diisi."],
-      ["2. Kolom 'Rute' harus sama persis (tidak case-sensitive) dengan nama rute yang sudah ada di Master Rute."],
+      [L("2. Kolom 'Rute' harus sama persis (tidak case-sensitive) dengan nama rute yang sudah ada di Master Rute.")],
       ["3. Kolom 'Status' isi salah satu: Aktif / Non-Aktif / Baru (default Aktif jika kosong)."],
-      [`4. Kolom 'Jual: <produk>' isi Ya / Tidak untuk menandai ${produkLbl} yang dijual toko tersebut.`],
-      [`5. Kolom 'Stok: <produk>' isi angka stok awal untuk masing-masing ${produkLbl} di toko tersebut (boleh dikosongkan, default 0).`],
-      ["6. Jangan mengubah urutan atau nama header kolom pada sheet 'Template Toko'."],
-      ["7. Tambahkan satu baris untuk setiap toko, mulai dari baris ke-2."],
+      [L`4. Kolom 'Jual: <produk>' isi Ya / Tidak untuk menandai ${produkLbl} yang dijual toko tersebut.`],
+      [L`5. Kolom 'Stok: <produk>' isi angka stok awal untuk masing-masing ${produkLbl} di toko tersebut (boleh dikosongkan, default 0).`],
+      [L("6. Jangan mengubah urutan atau nama header kolom pada sheet 'Template Toko'.")],
+      [L("7. Tambahkan satu baris untuk setiap toko, mulai dari baris ke-2.")],
       [""],
-      ["Daftar Rute & Wilayah yang tersedia saat ini:"],
-      ["Nama Rute", "Wilayah"],
+      [L("Daftar Rute & Wilayah yang tersedia saat ini:")],
+      [L("Nama Rute"), L("Wilayah")],
       ...ruteList,
     ]);
     infoWs["!cols"] = [{ wch: 28 }, { wch: 22 }];
@@ -49,15 +49,15 @@ export async function downloadTokoTemplate(db) {
 export async function downloadKontrolTemplate(db) {
   try {
     const produkAktif = sortProdukByUrutan((db.produk||[]).filter(p=>p.aktif!==false));
-    const header = ["Toko*", "Tanggal* (YYYY-MM-DD)", "Status Kunjungan", "Catatan",
+    const header = [L("Toko*"), "Tanggal* (YYYY-MM-DD)", "Status Kunjungan", "Catatan",
       ...produkAktif.flatMap(p=>[`Stok Awal: ${p.nama}`, `Terjual: ${p.nama}`, `Bonus: ${p.nama}`])];
-    const sample = [(db.toko||[]).find(t=>t.status==="Aktif")?.nama || "Toko Barokah",
+    const sample = [(db.toko||[]).find(t=>t.status==="Aktif")?.nama || L("Toko Barokah"),
       tglLokal(), "", "",
       ...produkAktif.flatMap(()=>[0,0,0])];
     const ws = XLSX.utils.aoa_to_sheet([header, sample]);
     ws["!cols"] = header.map(h=>({ wch: Math.max(String(h).length+2, 14) }));
     const wb = XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(wb, ws, "Template Kontrol");
+    XLSX.utils.book_append_sheet(wb, ws, L("Template Kontrol"));
 
     const tokoList = (db.toko||[]).filter(t=>t.status==="Aktif").map(t=>{
       const rute = (db.rute||[]).find(r=>r.id===t.ruteId);
@@ -66,18 +66,18 @@ export async function downloadKontrolTemplate(db) {
     const statusOpts = Object.values(CATATAN_STATUS).map(c=>c.label);
     const infoWs = XLSX.utils.aoa_to_sheet([
       [`${BRAND_NAME} - Super App`],
-      ["PETUNJUK IMPORT KONTROL BULANAN"],
+      [L("PETUNJUK IMPORT KONTROL BULANAN")],
       ["1. Kolom bertanda * wajib diisi."],
-      ["2. Kolom 'Toko' harus sama persis (tidak case-sensitive) dengan Nama Toko di Master Toko."],
+      [L("2. Kolom 'Toko' harus sama persis (tidak case-sensitive) dengan Nama Toko di Master Toko.")],
       ["3. Kolom 'Tanggal' format YYYY-MM-DD, contoh: 2026-06-28."],
       [`4. Kolom 'Status Kunjungan': WAJIB diisi jika tidak ada ${produkLbl} yang terjual. OPSIONAL jika ada penjualan (untuk catatan tambahan). Pilihan: ` + statusOpts.join(", ") + "."],
-      ["5. Jika salah satu kolom 'Terjual: <produk>' lebih dari 0, status kunjungan otomatis Terjual dan boleh dikosongkan."],
+      [L("5. Jika salah satu kolom 'Terjual: <produk>' lebih dari 0, status kunjungan otomatis Terjual dan boleh dikosongkan.")],
       ["6. Kolom 'Catatan' hanya dipakai jika Status Kunjungan diisi 'Isi Manual'."],
-      ["7. Jangan mengubah urutan atau nama header kolom pada sheet 'Template Kontrol'."],
-      ["8. Tambahkan satu baris untuk setiap kunjungan kontrol, mulai dari baris ke-2."],
+      [L("7. Jangan mengubah urutan atau nama header kolom pada sheet 'Template Kontrol'.")],
+      [L("8. Tambahkan satu baris untuk setiap kunjungan kontrol, mulai dari baris ke-2.")],
       [""],
-      ["Daftar Toko Aktif yang tersedia saat ini:"],
-      ["Nama Toko", "Rute"],
+      [L("Daftar Toko Aktif yang tersedia saat ini:")],
+      [L("Nama Toko"), L("Rute")],
       ...tokoList,
     ]);
     infoWs["!cols"] = [{ wch: 28 }, { wch: 22 }];

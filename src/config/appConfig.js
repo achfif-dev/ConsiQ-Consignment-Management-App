@@ -15,6 +15,9 @@ import { DEFAULT_FONT_VALUE } from "../theme/fonts";
 
 const STORAGE_KEY = "gw_app_config";
 
+// Di luar Vite (tes Node) import.meta.env tidak ada.
+const ENV = import.meta.env || {};
+
 // ✅ FIX: kredensial Firebase GWG SEBELUMNYA tertanam permanen sebagai
 // fallback di kode JS (bukan cuma placeholder) — akibatnya wizard TIDAK
 // PERNAH otomatis muncul untuk fork/instance manapun, termasuk instance
@@ -26,13 +29,13 @@ const STORAGE_KEY = "gw_app_config";
 // kosong, sehingga isFirebaseConfigured() = false dan Setup Wizard otomatis
 // tampil di login, seperti mestinya.
 const _envFirebase = {
-  apiKey: import.meta.env.VITE_FIREBASE_API_KEY || "",
-  authDomain: import.meta.env.VITE_FIREBASE_AUTH_DOMAIN || "",
-  databaseURL: import.meta.env.VITE_FIREBASE_DATABASE_URL || "",
-  projectId: import.meta.env.VITE_FIREBASE_PROJECT_ID || "",
-  storageBucket: import.meta.env.VITE_FIREBASE_STORAGE_BUCKET || "",
-  messagingSenderId: import.meta.env.VITE_FIREBASE_MESSAGING_SENDER_ID || "",
-  appId: import.meta.env.VITE_FIREBASE_APP_ID || "",
+  apiKey: ENV.VITE_FIREBASE_API_KEY || "",
+  authDomain: ENV.VITE_FIREBASE_AUTH_DOMAIN || "",
+  databaseURL: ENV.VITE_FIREBASE_DATABASE_URL || "",
+  projectId: ENV.VITE_FIREBASE_PROJECT_ID || "",
+  storageBucket: ENV.VITE_FIREBASE_STORAGE_BUCKET || "",
+  messagingSenderId: ENV.VITE_FIREBASE_MESSAGING_SENDER_ID || "",
+  appId: ENV.VITE_FIREBASE_APP_ID || "",
 };
 
 // ✅ FIX WHITE LABEL: brand default SEBELUMNYA hardcode string "Generasi
@@ -46,12 +49,12 @@ const _envFirebase = {
 // tidak berubah karena nilai lama tetap dipakai sebagai fallback string di
 // sisi kanan (||) kalau env belum diisi.
 const _envBrand = {
-  companyName: import.meta.env.VITE_APP_COMPANY_NAME || "ConsiQ",
-  appName: import.meta.env.VITE_APP_SHORT_NAME || "ConsiQ",
-  tagline: import.meta.env.VITE_APP_TAGLINE || "Smart Consignment Platform",
-  footerText: import.meta.env.VITE_APP_FOOTER || "ConsiQ · Smart Consignment Platform",
-  primaryColor: import.meta.env.VITE_APP_PRIMARY_COLOR || "#0A2A5E",
-  accentColor: import.meta.env.VITE_APP_ACCENT_COLOR || "#1ED2E6",
+  companyName: ENV.VITE_APP_COMPANY_NAME || "ConsiQ",
+  appName: ENV.VITE_APP_SHORT_NAME || "ConsiQ",
+  tagline: ENV.VITE_APP_TAGLINE || "Smart Consignment Platform",
+  footerText: ENV.VITE_APP_FOOTER || "ConsiQ · Smart Consignment Platform",
+  primaryColor: ENV.VITE_APP_PRIMARY_COLOR || "#0A2A5E",
+  accentColor: ENV.VITE_APP_ACCENT_COLOR || "#1ED2E6",
 };
 
 const DEFAULT_CONFIG = {
@@ -72,6 +75,9 @@ const DEFAULT_CONFIG = {
     primaryColor: _envBrand.primaryColor, // dipetakan ke T.green
     accentColor: _envBrand.accentColor,  // dipetakan ke T.gold
     fontFamily: DEFAULT_FONT_VALUE, // ✅ FONT DINAMIS: lihat src/theme/fonts.js
+    // Istilah kustom (lihat src/config/istilah.js). String kosong = bawaan.
+    // Semua kunci selalu ada supaya "dikosongkan lagi" ikut tersinkron.
+    istilah: { wilayah: "", rute: "", toko: "", produk: "", sales: "", kontrol: "", rekap: "", bagiHasil: "", satuan: "" },
   },
   // Kosong kalau .env belum diisi VITE_FIREBASE_* — lihat komentar di atas.
   firebase: _envFirebase,
@@ -79,7 +85,7 @@ const DEFAULT_CONFIG = {
   // login, apa pun yang tercatat di tabel Pengguna (lihat isSuperAdminEmail
   // di src/config/superAdmin.js). Kosong = tidak ada Super Admin khusus
   // (mengandalkan mekanisme "akun pertama yang login otomatis jadi Admin").
-  superAdminEmail: import.meta.env.VITE_SUPER_ADMIN_EMAIL || "",
+  superAdminEmail: ENV.VITE_SUPER_ADMIN_EMAIL || "",
   // Sudah pernah menyelesaikan Setup Wizard setidaknya sekali di perangkat
   // ini — dipakai supaya wizard tidak otomatis muncul lagi tiap refresh
   // kalau memang sengaja tidak mau mengisi Firebase (mis. mode demo).
@@ -106,7 +112,7 @@ function normalkan(cfg) {
   return {
     ...cfg,
     firebase: _envFirebase.apiKey ? _envFirebase : cfg.firebase,
-    superAdminEmail: bersih(import.meta.env.VITE_SUPER_ADMIN_EMAIL || cfg.superAdminEmail).toLowerCase(),
+    superAdminEmail: bersih(ENV.VITE_SUPER_ADMIN_EMAIL || cfg.superAdminEmail).toLowerCase(),
   };
 }
 
@@ -151,6 +157,24 @@ export function getBrandLogo(cfg = loadAppConfig()) {
   return cfg.brand.logoDataUrl || "/logo.png";
 }
 
+// ── Istilah yang bisa diganti. `baku` = kata asli di aplikasi.
+export const ISTILAH_KEYS = [
+  { key: "wilayah",   baku: "Wilayah",    contoh: "Area, Cabang, Daerah" },
+  { key: "rute",      baku: "Rute",       contoh: "Jalur, Trip, Zona" },
+  { key: "toko",      baku: "Toko",       contoh: "Outlet, Mitra, Konter" },
+  { key: "produk",    baku: "Produk",     contoh: "Menu, Barang, Komoditas" },
+  { key: "sales",     baku: "Sales",      contoh: "Kurir, Kanvaser, Petugas" },
+  { key: "kontrol",   baku: "Kontrol",    contoh: "Kunjungan, Opname, Cek" },
+  { key: "rekap",     baku: "Rekap",      contoh: "Laporan, Ringkasan" },
+  { key: "bagiHasil", baku: "Bagi Hasil", contoh: "Dividen, Profit Share" },
+  { key: "satuan",    baku: "pcs",        contoh: "botol, pack, kg" },
+];
+export const ISTILAH_MAKS = 20;
+// Hanya huruf, angka, spasi, titik, dan strip: istilah ikut dipakai di nama
+// sheet & header Excel. Spasi ujung dibiarkan supaya masih bisa diketik.
+export const bersihkanIstilah = (v) =>
+  String(v || "").replace(/[^\p{L}\p{N} .\-]/gu, "").replace(/\s+/g, " ").slice(0, ISTILAH_MAKS);
+
 // ── Bidang Bisnis (industri) — dipakai di Setup Wizard supaya perusahaan
 // konsinyasi bidang APA PUN (bukan cuma parfum/wewangian seperti GWG) bisa
 // isi identitas usahanya sendiri. Daftar ini hanya contoh umum; "Lainnya"
@@ -170,16 +194,16 @@ export const BUSINESS_FIELD_OPTIONS = [
   { value: "parfum",     label: "Parfum & Wewangian", profile: { icon: "sprayCan", produk: "Produk",
       contoh: { kode: "R, B, P, LP", nama: "Roll On", tipe: "Roll, Botol, Legend, Spray" },
       perusahaan: "Aroma Nusantara Group", aplikasi: "ANG Super App", footer: "Aroma Nusantara Group · Kota Anda" } },
-  { value: "fashion",    label: "Fashion & Pakaian", profile: { icon: "shirt", produk: "Produk",
+  { value: "fashion",    label: "Fashion & Pakaian", profile: { saran: { toko: "Butik" }, icon: "shirt", produk: "Produk",
       contoh: { kode: "K, C, J", nama: "Kaos Polos", tipe: "Kaos, Celana, Jaket" },
       perusahaan: "Busana Nusantara", aplikasi: "Busana Super App", footer: "Busana Nusantara · Kota Anda" } },
-  { value: "fnb",        label: "Makanan & Minuman (F&B)", profile: { icon: "utensils", produk: "Menu",
+  { value: "fnb",        label: "Makanan & Minuman (F&B)", profile: { saran: { toko: "Outlet" }, icon: "utensils", produk: "Menu",
       contoh: { kode: "BR, KR", nama: "Brownies Cokelat", tipe: "Kue, Minuman, Camilan" },
       perusahaan: "Dapur Nusantara", aplikasi: "Dapur Super App", footer: "Dapur Nusantara · Kota Anda" } },
-  { value: "kosmetik",   label: "Kosmetik & Perawatan Tubuh", profile: { icon: "sparkles", produk: "Produk",
+  { value: "kosmetik",   label: "Kosmetik & Perawatan Tubuh", profile: { saran: { toko: "Gerai" }, icon: "sparkles", produk: "Produk",
       contoh: { kode: "LP, SK", nama: "Lip Balm", tipe: "Skincare, Make Up, Body Care" },
       perusahaan: "Cantika Nusantara", aplikasi: "Cantika Super App", footer: "Cantika Nusantara · Kota Anda" } },
-  { value: "elektronik", label: "Elektronik & Gadget", profile: { icon: "smartphone", produk: "Produk",
+  { value: "elektronik", label: "Elektronik & Gadget", profile: { saran: { toko: "Konter" }, icon: "smartphone", produk: "Produk",
       contoh: { kode: "CH, KB", nama: "Charger Type-C", tipe: "Aksesoris, Gadget, Kabel" },
       perusahaan: "Teknologi Nusantara", aplikasi: "Tekno Super App", footer: "Teknologi Nusantara · Kota Anda" } },
   { value: "atk",        label: "Buku & Alat Tulis", profile: { icon: "book", produk: "Produk",
@@ -188,7 +212,7 @@ export const BUSINESS_FIELD_OPTIONS = [
   { value: "rumahtangga",label: "Peralatan Rumah Tangga", profile: { icon: "armchair", produk: "Produk",
       contoh: { kode: "GL, PN", nama: "Gelas Kaca", tipe: "Dapur, Kebersihan, Dekorasi" },
       perusahaan: "Griya Nusantara", aplikasi: "Griya Super App", footer: "Griya Nusantara · Kota Anda" } },
-  { value: "pertanian",  label: "Hasil Pertanian & Sembako", profile: { icon: "sprout", produk: "Komoditas",
+  { value: "pertanian",  label: "Hasil Pertanian & Sembako", profile: { saran: { toko: "Mitra", wilayah: "Daerah" }, icon: "sprout", produk: "Komoditas",
       contoh: { kode: "BR, GL", nama: "Beras Premium", tipe: "Beras, Sayur, Bumbu" },
       perusahaan: "Tani Nusantara", aplikasi: "Tani Super App", footer: "Tani Nusantara · Kota Anda" } },
   { value: "mainan",     label: "Mainan & Hobi", profile: { icon: "puzzle", produk: "Produk",
@@ -196,6 +220,15 @@ export const BUSINESS_FIELD_OPTIONS = [
       perusahaan: "Mainan Nusantara", aplikasi: "Mainan Super App", footer: "Mainan Nusantara · Kota Anda" } },
   { value: "lainnya",    label: "Lainnya", profile: GENERIC_PROFILE },
 ];
+
+// Perbandingan isi tanpa peduli urutan kunci: Realtime Database mengembalikan
+// kunci terurut abjad, sehingga JSON.stringify biasa selalu terlihat "beda".
+export function samaIsi(a, b) {
+  const urut = (v) => v && typeof v === "object"
+    ? Object.fromEntries(Object.keys(v).sort().map(k => [k, urut(v[k])]))
+    : v;
+  return JSON.stringify(urut(a)) === JSON.stringify(urut(b));
+}
 
 // Profil tampilan sesuai bidang bisnis; kosong/tidak dikenal = generik.
 export function getBusinessProfile(brand) {

@@ -7,7 +7,7 @@ import { fieldWilayah, namaWilayah, wilayahPengguna } from "../../lib/wilayahAks
 import { teksDiam } from "../../lib/presenceHelpers";
 import { T } from "../../theme/tokens";
 import { Icon } from "../../theme/icons.jsx";
-import { produkLbl } from "../../config/istilah";
+import { L, produkLbl } from "../../config/istilah";
 
 function TabPenggunaImpl({ db, addRecord, updateRecord, deleteRecord, isEmergencyAdmin, listDeletedUsers, restoreDeletedUser, activeUsers, pindahIdPengguna }) {
   // email (huruf kecil) -> data presence akun itu (dipakai/idleMs). Dipakai untuk lencana
@@ -93,7 +93,7 @@ function TabPenggunaImpl({ db, addRecord, updateRecord, deleteRecord, isEmergenc
     // Izin foto toko hanya bermakna untuk Sales; role lain selalu false (dan rules hanya mengizinkan Admin menyetel true).
     const wilayahTugas = wilayahPengguna(form);
     if (form.role === "Sales" && !wilayahTugas.length
-      && !window.confirm("Sales ini belum diberi wilayah, jadi tidak akan melihat toko maupun data apa pun. Tetap simpan?")) return;
+      && !window.confirm(L("Sales ini belum diberi wilayah, jadi tidak akan melihat toko maupun data apa pun. Tetap simpan?"))) return;
     const dataBaris = { ...form, ...fieldWilayah(wilayahTugas), email: emailBaru, bolehFotoToko: form.role === "Sales" && !!form.bolehFotoToko, bolehUbahNamaToko: form.role === "Sales" && !!form.bolehUbahNamaToko, bolehPindahRuteToko: form.role === "Sales" && !!form.bolehPindahRuteToko, bolehTambahToko: form.role === "Sales" && !!form.bolehTambahToko, langsungDisetujui: form.role === "Sales" && !!form.langsungDisetujui };
     if (modal === "add") {
       addRecord("pengguna", { ...dataBaris, id: idBenar });
@@ -120,7 +120,7 @@ function TabPenggunaImpl({ db, addRecord, updateRecord, deleteRecord, isEmergenc
   const [memperbaiki, setMemperbaiki] = useState(false);
   async function perbaikiIdLama() {
     if (!pindahIdPengguna) return;
-    if (!window.confirm(`Perbaiki ID untuk ${perluDiperbaiki.length} pengguna? Nama, email, role, dan wilayah tidak berubah — hanya ID-nya dipindah supaya akun bisa mengakses server.`)) return;
+    if (!window.confirm(L`Perbaiki ID untuk ${perluDiperbaiki.length} pengguna? Nama, email, role, dan wilayah tidak berubah — hanya ID-nya dipindah supaya akun bisa mengakses server.`)) return;
     setMemperbaiki(true);
     let berhasil = 0; const gagal = [];
     for (const row of perluDiperbaiki) {
@@ -174,11 +174,11 @@ function TabPenggunaImpl({ db, addRecord, updateRecord, deleteRecord, isEmergenc
     { key:"email", label:"Email", render:v=><span style={{ color:T.blue }}>{v}</span> },
     { key:"role",  label:"Role",  render:(v,row)=>(
         <span style={{ display:"flex", alignItems:"center", gap:6 }}>
-          <Badge color={ROLE_C[v]||T.gray600}>{v}</Badge>
+          <Badge color={ROLE_C[v]||T.gray600}>{L(v)}</Badge>
           {isSuperAdminEmail(row?.email) && <Badge color={T.gold}><Icon.crown size={10} strokeWidth={2.5} style={{verticalAlign:"-1px", marginRight:2}}/>Super Admin</Badge>}
         </span>
       ) },
-    { key:"wilayahId", label:"Wilayah", render:(v,row)=>{
+    { key:"wilayahId", label:L("Wilayah"), render:(v,row)=>{
         const ids = wilayahPengguna(row);
         if (!ids.length) return <span style={{ color: row.role==="Sales" ? T.red : T.gray400 }}>{row.role==="Sales" ? "Belum diatur" : "Semua"}</span>;
         return <span style={{ display:"inline-flex", flexWrap:"wrap", gap:4 }}>{ids.map(id => <Badge key={id} color={T.green}>{namaWilayah([id], db.wilayah)}</Badge>)}</span>;
@@ -247,9 +247,7 @@ function TabPenggunaImpl({ db, addRecord, updateRecord, deleteRecord, isEmergenc
       <div style={{ background:T.blueLt, border:`1px solid #BFDBFE`, borderRadius:10, padding:"10px 14px",
         marginBottom:16, fontSize:12, color:T.gray600, lineHeight:1.6 }}>
         <Icon.idea size={14} strokeWidth={2} style={{verticalAlign:"-2px", marginRight:5}} /> Akun Google baru yang login langsung muncul otomatis di tabel di bawah dengan role <b>Viewer</b> —
-        tidak perlu input manual nama/email. Viewer hanya bisa <b>melihat</b> data (tab Dashboard, Kontrol, Rekap),
-        tidak bisa mengubah apa pun. Admin atau Manajer cukup ubah role-nya (Admin/Manajer/Sales/Viewer)
-        lewat tombol edit jika perlu memberi akses input data. Tab ini (Pengguna) khusus untuk <b>Admin</b>,
+        tidak perlu input manual nama/email. Viewer hanya bisa <b>melihat</b>{L(" data (tab Dashboard, Kontrol, Rekap), tidak bisa mengubah apa pun. Admin atau Manajer cukup ubah role-nya (Admin/Manajer/Sales/Viewer) lewat tombol edit jika perlu memberi akses input data. Tab ini (Pengguna) khusus untuk ")}<b>Admin</b>,
         dan akun <b>Super Admin</b> tetap tidak bisa diubah/dihapus siapapun lewat tab ini.
       </div>
       <Card padding={0}>
@@ -261,12 +259,12 @@ function TabPenggunaImpl({ db, addRecord, updateRecord, deleteRecord, isEmergenc
           <Input label="Nama Lengkap" value={form.nama} onChange={v=>f("nama",v)} required />
           <Input label="Email" value={form.email} onChange={v=>f("email",v)} type="email" required />
           <Input label="Role" value={form.role} onChange={v=>f("role",v)}
-            options={["Admin","Manajer","Sales","Viewer"].map(r=>({ value:r, label:r }))} />
+            options={["Admin","Manajer","Sales","Viewer"].map(r=>({ value:r, label:L(r) }))} />
           {(form.role === "Sales" || form.role === "Viewer") && (
             <div style={{ marginBottom:14 }}>
-              <div style={{ fontSize:12, fontWeight:600, color:T.gray600, marginBottom:4 }}>Wilayah Tugas (boleh lebih dari satu)</div>
+              <div style={{ fontSize:12, fontWeight:600, color:T.gray600, marginBottom:4 }}>{L("Wilayah Tugas (boleh lebih dari satu)")}</div>
               <div style={{ fontSize:11.5, color:T.gray600, marginBottom:8 }}>
-                {form.role === "Sales" ? "Sales hanya melihat dan mengisi data di wilayah yang dicentang." : "Kosongkan agar Viewer melihat semua wilayah."}
+                {form.role === "Sales" ? L("Sales hanya melihat dan mengisi data di wilayah yang dicentang.") : L("Kosongkan agar Viewer melihat semua wilayah.")}
               </div>
               <div style={{ display:"flex", flexWrap:"wrap", gap:6, maxHeight:180, overflowY:"auto" }}>
                 {wilayahList.map(w => {
@@ -279,43 +277,39 @@ function TabPenggunaImpl({ db, addRecord, updateRecord, deleteRecord, isEmergenc
                     </label>
                   );
                 })}
-                {!wilayahList.length && <span style={{ fontSize:12, color:T.gray400 }}>Belum ada data wilayah.</span>}
+                {!wilayahList.length && <span style={{ fontSize:12, color:T.gray400 }}>{L("Belum ada data wilayah.")}</span>}
               </div>
             </div>
           )}
           {form.role === "Sales" && (
             <label style={{ display:"flex", alignItems:"flex-start", gap:8, fontSize:13, color:T.gray800, margin:"4px 0 12px", cursor:"pointer" }}>
               <input type="checkbox" checked={!!form.bolehFotoToko} onChange={e=>f("bolehFotoToko", e.target.checked)} style={{ marginTop:3 }} />
-              <span><b>Boleh menambah/mengganti foto toko</b> di Master Toko
-                <span style={{ display:"block", fontSize:11.5, color:T.gray600 }}>Hanya foto toko di wilayahnya sendiri. Tidak membuka akses ubah data toko lainnya.</span></span>
+              <span><b>{L("Boleh menambah/mengganti foto toko")}</b>{L(" di Master Toko")}<span style={{ display:"block", fontSize:11.5, color:T.gray600 }}>{L("Hanya foto toko di wilayahnya sendiri. Tidak membuka akses ubah data toko lainnya.")}</span></span>
             </label>
           )}
           {form.role === "Sales" && (
             <label style={{ display:"flex", alignItems:"flex-start", gap:8, fontSize:13, color:T.gray800, margin:"4px 0 12px", cursor:"pointer" }}>
               <input type="checkbox" checked={!!form.bolehUbahNamaToko} onChange={e=>f("bolehUbahNamaToko", e.target.checked)} style={{ marginTop:3 }} />
-              <span><b>Boleh mengubah nama toko</b> di Master Toko
-                <span style={{ display:"block", fontSize:11.5, color:T.gray600 }}>Hanya nama toko di wilayahnya sendiri. Rute, status, {produkLbl}, dan stok tidak ikut terbuka.</span></span>
+              <span><b>{L("Boleh mengubah nama toko")}</b>{L(" di Master Toko")}<span style={{ display:"block", fontSize:11.5, color:T.gray600 }}>{L("Hanya nama toko di wilayahnya sendiri. Rute, status, ")}{produkLbl}, dan stok tidak ikut terbuka.</span></span>
             </label>
           )}
           {form.role === "Sales" && (
             <label style={{ display:"flex", alignItems:"flex-start", gap:8, fontSize:13, color:T.gray800, margin:"4px 0 12px", cursor:"pointer" }}>
               <input type="checkbox" checked={!!form.bolehPindahRuteToko} onChange={e=>f("bolehPindahRuteToko", e.target.checked)} style={{ marginTop:3 }} />
-              <span><b>Boleh memindah toko ke rute lain</b> di Master Toko
-                <span style={{ display:"block", fontSize:11.5, color:T.gray600 }}>Hanya toko di wilayahnya, dan hanya ke rute di wilayahnya sendiri. Status, {produkLbl}, dan stok tidak ikut terbuka.</span></span>
+              <span><b>{L("Boleh memindah toko ke rute lain")}</b>{L(" di Master Toko")}<span style={{ display:"block", fontSize:11.5, color:T.gray600 }}>{L("Hanya toko di wilayahnya, dan hanya ke rute di wilayahnya sendiri. Status, ")}{produkLbl}, dan stok tidak ikut terbuka.</span></span>
             </label>
           )}
           {form.role === "Sales" && (
             <label style={{ display:"flex", alignItems:"flex-start", gap:8, fontSize:13, color:T.gray800, margin:"4px 0 12px", cursor:"pointer" }}>
               <input type="checkbox" checked={!!form.bolehTambahToko} onChange={e=>f("bolehTambahToko", e.target.checked)} style={{ marginTop:3 }} />
-              <span><b>Boleh menambah toko baru</b> di tab Toko dan Kontrol
-                <span style={{ display:"block", fontSize:11.5, color:T.gray600 }}>Hanya ke rute di wilayah tugasnya sendiri, dengan status Aktif/Baru. Mengubah/menghapus toko yang sudah ada tetap lewat izin lain atau Admin.</span></span>
+              <span><b>{L("Boleh menambah toko baru")}</b>{L(" di tab Toko dan Kontrol")}<span style={{ display:"block", fontSize:11.5, color:T.gray600 }}>{L("Hanya ke rute di wilayah tugasnya sendiri, dengan status Aktif/Baru. Mengubah/menghapus toko yang sudah ada tetap lewat izin lain atau Admin.")}</span></span>
             </label>
           )}
           {form.role === "Sales" && (
             <label style={{ display:"flex", alignItems:"flex-start", gap:8, fontSize:13, color:T.gray800, margin:"4px 0 12px", cursor:"pointer" }}>
               <input type="checkbox" checked={!form.langsungDisetujui} onChange={e=>f("langsungDisetujui", !e.target.checked)} style={{ marginTop:3 }} />
               <span><b>Wajib persetujuan Admin/Manajer</b>
-                <span style={{ display:"block", fontSize:11.5, color:T.gray600 }}>Jika dimatikan, Kontrol, Penyesuaian/Koreksi Stok, dan Tarik Toko dari Sales ini langsung berlaku. Pengajuan yang sudah menunggu tetap perlu ditinjau. Hapus catatan Kontrol lama tetap perlu persetujuan.</span></span>
+                <span style={{ display:"block", fontSize:11.5, color:T.gray600 }}>{L("Jika dimatikan, Kontrol, Penyesuaian/Koreksi Stok, dan Tarik Toko dari Sales ini langsung berlaku. Pengajuan yang sudah menunggu tetap perlu ditinjau. Hapus catatan Kontrol lama tetap perlu persetujuan.")}</span></span>
             </label>
           )}
           <div style={{ display:"flex", gap:10, justifyContent:"flex-end", marginTop:8 }}>

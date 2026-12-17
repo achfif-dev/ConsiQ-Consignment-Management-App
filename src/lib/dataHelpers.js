@@ -1,4 +1,5 @@
 import { tglLokal, genUniqueId } from "./format";
+import { L } from "../config/istilah";
 export const LIST_TABLES = ["wilayah", "rute", "toko", "produk", "kontrol", "pengguna", "penyesuaian", "penjualanLuar",
   // ✅ FIX BUG SINKRONISASI: "penarikanToko" (pengajuan Tarik/Non-Aktifkan
   // Toko dari Sales) sebelumnya TIDAK ada di LIST_TABLES ini, padahal dipakai
@@ -315,7 +316,7 @@ function beritahuRecalcDilewati(toko, tokoId) {
   _notifTerakhir = now;
   try {
     if (typeof alert === "function") alert(
-      `Stok toko "${nama}" TIDAK dihitung ulang: riwayat kontrol toko ini mungkin ada di tahun yang belum dimuat (${_tahunTidakTerlihat.join(", ")}).\n\n` +
+      L`Stok toko "${nama}" TIDAK dihitung ulang: riwayat kontrol toko ini mungkin ada di tahun yang belum dimuat (${_tahunTidakTerlihat.join(", ")}).\n\n` +
       `Muat dulu data tahun tersebut (menu Cadangan/Admin → Muat Data Tahun Lama), lalu ulangi aksinya. Stok yang tersimpan tidak diubah.`);
   } catch { /* lingkungan tanpa alert (mis. test) */ }
 }

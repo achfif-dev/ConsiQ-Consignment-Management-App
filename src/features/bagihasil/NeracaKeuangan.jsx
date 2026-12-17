@@ -12,7 +12,7 @@ import {
   KATEGORI_GUDANG_MASUK, KATEGORI_GUDANG_KELUAR, migrasiBebanUsahaLama,
 } from "../../lib/neracaHelpers";
 import { bangunBarisJurnalKas, bangunBarisJurnalAsetPerolehan, bangunBarisJurnalAmortisasi, bangunBarisJurnalHutangPiutangAwal, bangunBarisJurnalPelunasanHutangPiutang, bangunBarisJurnalApropriasiDanaCadangan, bangunBarisJurnalAkrualBebanUsaha, bangunBarisJurnalPengakuanBagiHasil, bulanSebelumnya, hitungSnapshotSaldoAkun, hitungSaldoAkunTerkini, ringkasanSaldoAkunPerTipe, getTipeAkunDariKode, getNormalBalance, DEFAULT_DAFTAR_AKUN } from "../../lib/akuntansiHelpers";
-import { PRODUK_LBL, produkLbl } from "../../config/istilah";
+import { L, PRODUK_LBL, produkLbl } from "../../config/istilah";
 
 const todayStr = () => tglLokal();
 
@@ -514,7 +514,7 @@ export function NeracaKeuangan({ db, save, addRecord, updateRecord, deleteRecord
           keterangan: `Pengakuan Kewajiban Bagi Hasil periode ${bulanIniKey} (Laba jurnal: ${fmtRp(labaBulanIniJurnal)})`, baris: barisBagiHasil, createdBy });
       } catch (e) {
         console.warn("Gagal memposting jurnal Pengakuan Bagi Hasil (Tutup Buku tetap tersimpan):", e);
-        alert(`Periode berhasil ditutup, TAPI jurnal Pengakuan Kewajiban Bagi Hasil gagal diposting: ${e.message}`);
+        alert(L`Periode berhasil ditutup, TAPI jurnal Pengakuan Kewajiban Bagi Hasil gagal diposting: ${e.message}`);
       }
     }
     // ✅ FASE 7: snapshot saldo SEMUA akun untuk bulan ini ke
@@ -674,7 +674,7 @@ export function NeracaKeuangan({ db, save, addRecord, updateRecord, deleteRecord
               <li><b>SHU / Laba Bersih</b> = Pendapatan − Total Biaya (termasuk Amortisasi), lalu disesuaikan Margin Laba.</li>
               <li><b>ROE</b> = SHU ÷ Modal Disetor × 100% — mengukur imbal hasil bagi pemilik modal.</li>
               <li><b>Amortisasi</b> = (Nilai Perolehan − Nilai Residu) ÷ Umur Ekonomis (bulan), diakui merata tiap bulan selama umur aset.</li>
-              <li><b>Laba Kotor Riil (HPP)</b> = Pendapatan − (qty terjual × Harga Modal/HPP per {produkLbl}, diisi di Master {PRODUK_LBL}). Ini <i>pembanding</i> — angka resmi Laba Bersih/SHU tetap pakai asumsi Margin Laba % di tab Bagi Hasil & Laba Rugi, supaya perhitungan yang sudah berjalan tidak berubah tiba-tiba. Kalau HPP sudah diisi untuk semua {produkLbl}, bandingkan kedua angka ini untuk mengecek apakah asumsi Margin % masih realistis.</li>
+              <li><b>Laba Kotor Riil (HPP)</b> = Pendapatan − (qty terjual × Harga Modal/HPP per {produkLbl}, diisi di Master {PRODUK_LBL}). Ini <i>pembanding</i>{L(" — angka resmi Laba Bersih/SHU tetap pakai asumsi Margin Laba % di tab Bagi Hasil & Laba Rugi, supaya perhitungan yang sudah berjalan tidak berubah tiba-tiba. Kalau HPP sudah diisi untuk semua ")}{produkLbl}, bandingkan kedua angka ini untuk mengecek apakah asumsi Margin % masih realistis.</li>
             </ul>
           </Card>
         </>
@@ -834,9 +834,7 @@ export function NeracaKeuangan({ db, save, addRecord, updateRecord, deleteRecord
       {section === "stok" && (
         <>
           <Card style={{ marginBottom: 16 }}>
-            <div style={{ fontSize: 12, color: T.gray400, marginBottom: 10 }}>
-              "Stok Sistem" = total stok konsinyasi yang tercatat sedang beredar di semua toko (belum termasuk Stok Gudang Pusat — untuk itu, lihat tab "Gudang Pusat" terpisah). Setiap sesi opname membekukan angka sistem saat itu supaya bisa dibandingkan dengan hasil hitung fisik.
-            </div>
+            <div style={{ fontSize: 12, color: T.gray400, marginBottom: 10 }}>{L("\"Stok Sistem\" = total stok konsinyasi yang tercatat sedang beredar di semua toko (belum termasuk Stok Gudang Pusat — untuk itu, lihat tab \"Gudang Pusat\" terpisah). Setiap sesi opname membekukan angka sistem saat itu supaya bisa dibandingkan dengan hasil hitung fisik.")}</div>
             <Btn size="sm" icon={Icon.add} onClick={bukaOpnameStokBaru}>Opname Baru</Btn>
           </Card>
           <Card>
@@ -849,7 +847,7 @@ export function NeracaKeuangan({ db, save, addRecord, updateRecord, deleteRecord
                 { key: "tanggal", label: "Tanggal" },
                 { key: "keterangan", label: "Keterangan" },
                 { key: "items", label: `Jml ${PRODUK_LBL}`, render: v => `${(v || []).length} ${produkLbl}` },
-                { key: "totalSelisihPcs", label: "Selisih (pcs)", render: v => (
+                { key: "totalSelisihPcs", label: L("Selisih (pcs)"), render: v => (
                   <span style={{ fontWeight: 700, color: v === 0 ? T.gray600 : v > 0 ? T.green : T.red }}>{v > 0 ? "+" : ""}{fmt(v)}</span>
                 ) },
                 { key: "totalSelisihRp", label: "Selisih (Rp)", render: v => (
@@ -1006,7 +1004,7 @@ export function NeracaKeuangan({ db, save, addRecord, updateRecord, deleteRecord
             <Modal title={asetForm.id ? "Edit Aset" : "Tambah Aset"} onClose={() => setAsetForm(null)} width={480}>
               <div style={{ marginBottom: 12 }}>
                 <label style={{ fontSize: 12, fontWeight: 600, color: T.gray600, display: "block", marginBottom: 4 }}>Nama Aset *</label>
-                <input value={asetForm.nama} onChange={e => setAsetForm(f => ({ ...f, nama: e.target.value }))} placeholder="cth: Motor Distribusi, Rak Display Toko..."
+                <input value={asetForm.nama} onChange={e => setAsetForm(f => ({ ...f, nama: e.target.value }))} placeholder={L("cth: Motor Distribusi, Rak Display Toko...")}
                   style={{ width: "100%", padding: "8px 12px", border: `1.5px solid ${T.gray200}`, borderRadius: 8, fontSize: 13, fontFamily: "inherit", boxSizing: "border-box" }} />
               </div>
               <div style={{ marginBottom: 12 }}>
@@ -1056,9 +1054,7 @@ export function NeracaKeuangan({ db, save, addRecord, updateRecord, deleteRecord
 
       {section === "gudang" && (
         <>
-          <div style={{ fontSize: 12, color: T.gray400, marginBottom: 14 }}>
-            Ledger stok gudang pusat — terpisah dari stok yang sudah dititip ke toko (lihat Stock Opname). "Masuk" = barang baru diterima gudang (pembelian/produksi/retur toko). "Keluar" = barang didistribusikan ke sales/toko, atau penyesuaian (rusak/hilang).
-          </div>
+          <div style={{ fontSize: 12, color: T.gray400, marginBottom: 14 }}>{L("Ledger stok gudang pusat — terpisah dari stok yang sudah dititip ke toko (lihat Stock Opname). \"Masuk\" = barang baru diterima gudang (pembelian/produksi/retur toko). \"Keluar\" = barang didistribusikan ke sales/toko, atau penyesuaian (rusak/hilang).")}</div>
           <div style={{ overflowX: "auto", marginBottom: 16 }}>
             <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 13, minWidth: 480 }}>
               <thead>
@@ -1075,7 +1071,7 @@ export function NeracaKeuangan({ db, save, addRecord, updateRecord, deleteRecord
                   return (
                     <tr key={p.id} style={{ borderBottom: `1px solid ${T.gray100}` }}>
                       <td style={{ padding: "6px 10px", fontWeight: 600 }}>{p.nama}</td>
-                      <td style={{ padding: "6px 10px", fontWeight: 700, color: qty < 0 ? T.red : T.gray800 }}>{fmt(qty)} pcs</td>
+                      <td style={{ padding: "6px 10px", fontWeight: 700, color: qty < 0 ? T.red : T.gray800 }}>{fmt(qty)}{L(" pcs")}</td>
                       <td style={{ padding: "6px 10px" }}>{fmtRp(qty * hargaPakai)}</td>
                     </tr>
                   );
@@ -1105,7 +1101,7 @@ export function NeracaKeuangan({ db, save, addRecord, updateRecord, deleteRecord
                 ) },
                 { key: "produkId", label: PRODUK_LBL, render: v => produkArr.find(p => p.id === v)?.nama || v },
                 { key: "qty", label: "Qty", render: (v, row) => (
-                  <span style={{ fontWeight: 700, color: row.tipe === "masuk" ? T.green : T.red }}>{row.tipe === "masuk" ? "+" : "−"}{fmt(v)} pcs</span>
+                  <span style={{ fontWeight: 700, color: row.tipe === "masuk" ? T.green : T.red }}>{row.tipe === "masuk" ? "+" : "−"}{fmt(v)}{L(" pcs")}</span>
                 ) },
                 { key: "kategori", label: "Kategori" },
                 { key: "keterangan", label: "Keterangan" },
@@ -1144,7 +1140,7 @@ export function NeracaKeuangan({ db, save, addRecord, updateRecord, deleteRecord
                     style={{ width: "100%", padding: "8px 12px", border: `1.5px solid ${T.gray200}`, borderRadius: 8, fontSize: 13, fontFamily: "inherit", boxSizing: "border-box" }} />
                 </div>
                 <div>
-                  <label style={{ fontSize: 12, fontWeight: 600, color: T.gray600, display: "block", marginBottom: 4 }}>Jumlah (pcs)</label>
+                  <label style={{ fontSize: 12, fontWeight: 600, color: T.gray600, display: "block", marginBottom: 4 }}>{L("Jumlah (pcs)")}</label>
                   <input type="number" value={gudangForm.qty} onChange={e => setGudangForm(f => ({ ...f, qty: e.target.value }))}
                     style={{ width: "100%", padding: "8px 12px", border: `1.5px solid ${T.gray200}`, borderRadius: 8, fontSize: 13, fontFamily: "inherit", boxSizing: "border-box" }} />
                 </div>
@@ -1241,7 +1237,7 @@ export function NeracaKeuangan({ db, save, addRecord, updateRecord, deleteRecord
               )}
               <div style={{ marginBottom: 12 }}>
                 <label style={{ fontSize: 12, fontWeight: 600, color: T.gray600, display: "block", marginBottom: 4 }}>Nama Pihak *</label>
-                <input value={hpForm.pihak} onChange={e => setHpForm(f => ({ ...f, pihak: e.target.value }))} placeholder={hpForm.tipe === "hutang" ? "cth: Supplier ABC" : "cth: Toko XYZ"}
+                <input value={hpForm.pihak} onChange={e => setHpForm(f => ({ ...f, pihak: e.target.value }))} placeholder={hpForm.tipe === "hutang" ? "cth: Supplier ABC" : L("cth: Toko XYZ")}
                   style={{ width: "100%", padding: "8px 12px", border: `1.5px solid ${T.gray200}`, borderRadius: 8, fontSize: 13, fontFamily: "inherit", boxSizing: "border-box" }} />
               </div>
               <div style={{ marginBottom: 12 }}>
@@ -1326,7 +1322,7 @@ export function NeracaKeuangan({ db, save, addRecord, updateRecord, deleteRecord
               {[
                 ["Kas & Setara Kas", kasSistemNeraca],
                 ["Piutang Usaha", ringkasanPiutang.totalOutstanding],
-                ["Persediaan (Gudang Pusat + Beredar di Toko)", persediaanNeraca],
+                [L("Persediaan (Gudang Pusat + Beredar di Toko)"), persediaanNeraca],
               ].map(([label, val], i) => (
                 <div key={i} style={{ display: "flex", justifyContent: "space-between", padding: "6px 0", fontSize: 13, color: T.gray600 }}>
                   <span>{label}</span><span style={{ fontWeight: 600, color: T.gray800 }}>{fmtRp(val)}</span>
@@ -1334,9 +1330,7 @@ export function NeracaKeuangan({ db, save, addRecord, updateRecord, deleteRecord
               ))}
               {persediaanInfo.adaFallbackHarga && (
                 <div style={{ fontSize: 10, color: T.orange, marginTop: -2, marginBottom: 4 }}>
-                  <Icon.warning size={10} strokeWidth={2} style={{ verticalAlign: "-1px", marginRight: 3 }} />
-                  Ada produk yang belum diisi Harga Modal/HPP — dinilai pakai Harga Jual sebagai fallback (kurang akurat).
-                </div>
+                  <Icon.warning size={10} strokeWidth={2} style={{ verticalAlign: "-1px", marginRight: 3 }} />{L("Ada produk yang belum diisi Harga Modal/HPP — dinilai pakai Harga Jual sebagai fallback (kurang akurat).")}</div>
               )}
               <div style={{ display: "flex", justifyContent: "space-between", padding: "6px 0", fontSize: 12, fontWeight: 700, color: T.blue, borderTop: `1px solid ${T.gray100}`, marginTop: 4 }}>
                 <span>Subtotal Aset Lancar</span><span>{fmtRp(asetLancar)}</span>
@@ -1369,9 +1363,7 @@ export function NeracaKeuangan({ db, save, addRecord, updateRecord, deleteRecord
                   <Icon.warning size={15} strokeWidth={2} color={T.orange} style={{ flexShrink: 0, marginTop: 1 }} />
                   <div>
                     <b style={{ color: T.orange }}>Angka Dana Cadangan Kumulatif di atas belum lengkap.</b> Tahun terarsip{" "}
-                    {totalArsipPcsTerjual.tahunPerluDihitungUlang.join(", ")} belum punya data agregat pcs terjual tersimpan
-                    (diarsipkan sebelum fitur ini ada).
-                    <div style={{ marginTop: 6 }}>
+                    {totalArsipPcsTerjual.tahunPerluDihitungUlang.join(", ")}{L(" belum punya data agregat pcs terjual tersimpan (diarsipkan sebelum fitur ini ada).")}<div style={{ marginTop: 6 }}>
                       <Btn size="sm" onClick={hitungUlangSemuaArsip} disabled={hitungUlangLoading}>
                         {hitungUlangLoading ? "Menghitung..." : "Hitung Ulang Sekarang"}
                       </Btn>
@@ -1402,9 +1394,7 @@ export function NeracaKeuangan({ db, save, addRecord, updateRecord, deleteRecord
           </div>
           {modalDisetor === 0 && (
             <div style={{ marginTop: 14, padding: "10px 14px", background: T.orangeLt, border: `1px solid ${T.orange}44`, borderRadius: 8, fontSize: 12, color: T.gray700 }}>
-              <Icon.warning size={13} strokeWidth={2} style={{ verticalAlign: "-2px", marginRight: 5 }} />
-              Modal Disetor belum diisi (masih Rp0) — isi di tombol Konfigurasi pada sub-tab "Bagi Hasil & Laba Rugi" supaya Laba Ditahan & ROE lebih akurat.
-            </div>
+              <Icon.warning size={13} strokeWidth={2} style={{ verticalAlign: "-2px", marginRight: 5 }} />{L("Modal Disetor belum diisi (masih Rp0) — isi di tombol Konfigurasi pada sub-tab \"Bagi Hasil & Laba Rugi\" supaya Laba Ditahan & ROE lebih akurat.")}</div>
           )}
 
           {/* ✅ FASE 8 (OPSI B): Neraca versi Jurnal — TAMPIL BERDAMPINGAN
@@ -1708,13 +1698,7 @@ function JurnalPembukaForm({ db, postJurnal, voidJurnal, createdBy }) {
         <div style={{ fontSize: 14, fontWeight: 800, color: T.gray800, marginBottom: 4, display: "flex", alignItems: "center", gap: 6 }}>
           <Icon.piggyBank size={16} strokeWidth={2} /> Jurnal Pembuka (Saldo Awal)
         </div>
-        <div style={{ fontSize: 12, color: T.gray400, marginBottom: 14, lineHeight: 1.5 }}>
-          Isi SEKALI SAJA sebelum "Neraca (versi Jurnal)" dipakai sebagai acuan resmi — supaya akun seperti Persediaan
-          Beredar di Toko, Aset Tetap, Kas, dan Modal tidak diam-diam mulai dari Rp0 padahal secara riil sudah ada
-          nilainya sejak sebelum sistem jurnal ini dipakai. Cukup isi akun yang relevan (boleh dikosongkan kalau
-          memang belum ada/masih Rp0) — nilai yang diisi otomatis dianggap sebagai saldo NORMAL akun itu (Aset & Beban
-          = Debit, Kewajiban/Ekuitas/Pendapatan = Kredit), tidak perlu pusing debit/kredit manual.
-        </div>
+        <div style={{ fontSize: 12, color: T.gray400, marginBottom: 14, lineHeight: 1.5 }}>{L("Isi SEKALI SAJA sebelum \"Neraca (versi Jurnal)\" dipakai sebagai acuan resmi — supaya akun seperti Persediaan Beredar di Toko, Aset Tetap, Kas, dan Modal tidak diam-diam mulai dari Rp0 padahal secara riil sudah ada nilainya sejak sebelum sistem jurnal ini dipakai. Cukup isi akun yang relevan (boleh dikosongkan kalau memang belum ada/masih Rp0) — nilai yang diisi otomatis dianggap sebagai saldo NORMAL akun itu (Aset & Beban = Debit, Kewajiban/Ekuitas/Pendapatan = Kredit), tidak perlu pusing debit/kredit manual.")}</div>
 
         {existing ? (
           <div style={{ padding: "12px 16px", background: T.greenLt, borderRadius: 8 }}>

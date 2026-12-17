@@ -1,3 +1,4 @@
+import { L } from "../config/istilah";
 // Aturan edit Kontrol oleh akun Sales. Harus seiring dengan Firebase Rules (kontrol/$tahun/$id).
 export const OLEH_TANPA_PERSETUJUAN = "Otomatis (tanpa persetujuan)";
 
@@ -14,7 +15,7 @@ export function alasanTakBisaEdit(rec, { email, tanpaPersetujuan }, baru) {
   const menunggu = rec.status === "menunggu";
   if (!menunggu && !tanpaPersetujuan) return "Entri yang sudah disetujui hanya bisa diubah oleh Admin/Manajer.";
   if (baru) {
-    if (baru.tokoId !== rec.tokoId) return "Toko tidak bisa diganti. Ajukan hapus entri ini lalu input ulang.";
+    if (baru.tokoId !== rec.tokoId) return L("Toko tidak bisa diganti. Ajukan hapus entri ini lalu input ulang.");
     const n = menunggu ? 4 : 7; // menunggu: tahun sama; sudah berlaku: bulan sama
     if (String(baru.tanggal).slice(0, n) !== String(rec.tanggal).slice(0, n)) {
       return `Tanggal hanya bisa diubah dalam ${menunggu ? "tahun" : "bulan"} yang sama.`;

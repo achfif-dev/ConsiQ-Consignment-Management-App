@@ -1,3 +1,4 @@
+import { L } from "../config/istilah";
 // Status sinkronisasi TUNGGAL untuk ikon header. Fungsi murni (mudah dites).
 // Urutan prioritas = dari yang paling perlu diketahui pengguna:
 //   ditolak server > offline perangkat > putus dari server Firebase > gagal baca
@@ -70,7 +71,7 @@ export function deriveSyncStatus({
   }
   if (dataStillSyncing) {
     return { key: "memuat-latar", level: "info", icon: "refresh", spin: true, count: 0,
-      label: "Memuat data...", title: "Data masih mengalir di latar belakang — angka di Dashboard/Kontrol bisa masih bertambah." };
+      label: "Memuat data...", title: L("Data masih mengalir di latar belakang — angka di Dashboard/Kontrol bisa masih bertambah.") };
   }
   const terima = jam(lastSyncMs), kirim = jam(lastSendOk);
   const terbaru = jam(Math.max(lastSyncMs || 0, lastSendOk || 0) || null);

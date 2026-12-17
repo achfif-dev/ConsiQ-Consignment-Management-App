@@ -3,7 +3,7 @@ import { wilayahPengguna } from "./lib/wilayahAkses";
 import { Capacitor } from "@capacitor/core";
 import { App as CapApp } from "@capacitor/app";
 import { T } from "./theme/tokens";
-import { loadAppConfig, saveAppConfig, getBrandLogo } from "./config/appConfig";
+import { loadAppConfig, saveAppConfig, getBrandLogo, samaIsi } from "./config/appConfig";
 import { fetchRemoteConfig, pushRemoteBranding, bootstrapClaimSuperAdmin } from "./lib/remoteConfig";
 import { SetupWizard } from "./features/setup/SetupWizard";
 import { DB_EMPTY } from "./config/dbEmpty";
@@ -33,6 +33,7 @@ import { HeaderMenu, useClampedMenuPosition } from "./components/ui/Menus";
 import { Btn, Card, Modal, Badge, Input, SearchableSelect, ConfirmDelete } from "./components/ui/Primitives";
 import { Dashboard } from "./features/dashboard/Dashboard";
 import { Icon } from "./theme/icons.jsx";
+import { L } from "./config/istilah";
 
 // ✅ CODE-SPLITTING: sebelumnya ke-9 tab (termasuk TabKontrol 3.500+ baris,
 // TabRekap, TabBagiHasil+NeracaKeuangan, dst) di-import statis di sini —
@@ -402,8 +403,8 @@ export default function ConsiqApp() {
         if (cancelled) return;
         const local = loadAppConfig();
         const remoteBrandStr = remote.branding ? JSON.stringify(remote.branding) : null;
-        const localBrandStr = JSON.stringify(local.brand);
-        const brandBeda = remoteBrandStr && remoteBrandStr !== localBrandStr;
+        // Beda hanya kalau menerapkan nilai server benar-benar mengubah isi.
+        const brandBeda = !!remote.branding && !samaIsi(local.brand, { ...local.brand, ...remote.branding });
         const superAdminBeda = remote.superAdminEmail && remote.superAdminEmail !== (local.superAdminEmail || "").toLowerCase();
         if (!brandBeda && !superAdminBeda) return;
         const guardKey = "gw_remote_config_synced_" + (remoteBrandStr || "") + (remote.superAdminEmail || "");
@@ -1095,15 +1096,15 @@ export default function ConsiqApp() {
             <div className="gw-header-actions" style={{ display:"flex", alignItems:"center", gap:10 }}>
               {isManajer && pengajuanSales && pengajuanSales.total > 0 && (
                 <button type="button" onClick={bukaPengajuanSales}
-                  title={`Pengajuan dari Sales menunggu keputusan: ${pengajuanSales.total}. Klik untuk membuka di tab Kontrol.`}
-                  aria-label={`${pengajuanSales.total} pengajuan dari Sales menunggu persetujuan`}
+                  title={L`Pengajuan dari Sales menunggu keputusan: ${pengajuanSales.total}. Klik untuk membuka di tab Kontrol.`}
+                  aria-label={L`${pengajuanSales.total} pengajuan dari Sales menunggu persetujuan`}
                   style={{ display:"flex", alignItems:"center", gap:6, background:"#F59E0B", color:"#fff", border:"none", borderRadius:T.radiusMd, padding:"6px 12px", fontSize:12, fontWeight:700, cursor:"pointer", whiteSpace:"nowrap", fontFamily:"inherit" }}>
                   <span style={{ width:7, height:7, borderRadius:"50%", background:"#fff", animation:"gw-pulse 1.4s ease-in-out infinite" }} />
-                  <span>{pengajuanSales.total}</span><span className="gw-hide-xs"> Pengajuan Sales</span>
+                  <span>{pengajuanSales.total}</span><span className="gw-hide-xs">{L(" Pengajuan Sales")}</span>
                 </button>
               )}
               <div className="gw-header-revenue" style={{ display:"flex", alignItems:"center", gap:5, background:"rgba(255,255,255,.12)", borderRadius:T.radiusMd, padding:"6px 14px", fontSize:12, color:"rgba(255,255,255,.9)", fontWeight:600, whiteSpace:"nowrap" }}
-                title={dataStillSyncing ? "Data kontrol masih disinkronkan di latar belakang — angka ini bisa masih bertambah" : undefined}>
+                title={dataStillSyncing ? L("Data kontrol masih disinkronkan di latar belakang — angka ini bisa masih bertambah") : undefined}>
                 <Icon.wallet size={14} strokeWidth={2} /> <span className="gw-hide-xs">Rev: </span>{revSembunyi ? "Rp ••••••" : fmtRp(
                   salesWilayahIds
                     ? analytics.perWilayah.filter(w=>salesWilayahIds.includes(w.id)).reduce((s,w)=>s+w.rev,0)
@@ -1244,7 +1245,7 @@ export default function ConsiqApp() {
           {user && firebaseDB && !syncing && cloudLoaded && dataStillSyncing && (
             <div style={{ background:"rgba(59,130,246,.2)", border:"1px solid rgba(59,130,246,.4)", borderRadius:8, padding:"8px 14px",
               marginBottom:12, fontSize:12, color:"#DBEAFE", display:"flex", alignItems:"center", gap:8 }}>
-              <Icon.refresh size={15} strokeWidth={2} style={{flexShrink:0}} /> <span><b>Masih menerima data kontrol/toko di latar belakang</b> (jaringan lambat) — Total Revenue &amp; rekap penjualan masih akan bertambah, belum final.</span>
+              <Icon.refresh size={15} strokeWidth={2} style={{flexShrink:0}} /> <span><b>{L("Masih menerima data kontrol/toko di latar belakang")}</b>{L(" (jaringan lambat) — Total Revenue & rekap penjualan masih akan bertambah, belum final.")}</span>
             </div>
           )}
 
@@ -1499,14 +1500,12 @@ export default function ConsiqApp() {
               </div>
             )}
 
-            <div style={{ fontSize:13, fontWeight:600, color:T.gray800, marginBottom:8, display:"flex", alignItems:"center", gap:6 }}><Icon.calendar size={15} strokeWidth={2}/> Data Penjualan (Kontrol) per Tahun</div>
+            <div style={{ fontSize:13, fontWeight:600, color:T.gray800, marginBottom:8, display:"flex", alignItems:"center", gap:6 }}><Icon.calendar size={15} strokeWidth={2}/>{L(" Data Penjualan (Kontrol) per Tahun")}</div>
             <div style={{ fontSize:12, color:T.gray400, marginBottom:10, lineHeight:1.6 }}>
-              Untuk hemat kuota Firebase gratis, hanya <b>{new Date().getFullYear()}</b> &amp; <b>{new Date().getFullYear()-1}</b> yang otomatis dimuat.
-              Tahun lain dimuat manual di sini bila perlu dilihat di laporan/rekap.
-            </div>
+              Untuk hemat kuota Firebase gratis, hanya <b>{new Date().getFullYear()}</b> &amp; <b>{new Date().getFullYear()-1}</b>{L(" yang otomatis dimuat. Tahun lain dimuat manual di sini bila perlu dilihat di laporan/rekap.")}</div>
             <div style={{ display:"flex", gap:8, flexWrap:"wrap", marginBottom:16 }}>
               {availableKontrolYears.length === 0 && (
-                <div style={{ fontSize:12, color:T.gray400 }}>Belum ada indeks tahun (normal jika data kontrol masih struktur lama / belum ada data sama sekali).</div>
+                <div style={{ fontSize:12, color:T.gray400 }}>{L("Belum ada indeks tahun (normal jika data kontrol masih struktur lama / belum ada data sama sekali).")}</div>
               )}
               {availableKontrolYears.map(y => {
                 const isLoaded = loadedKontrolYears.includes(y);
@@ -1521,9 +1520,7 @@ export default function ConsiqApp() {
             </div>
 
             <div style={{ fontSize:13, fontWeight:600, color:T.gray800, marginBottom:8, display:"flex", alignItems:"center", gap:6 }}><Icon.archive size={15} strokeWidth={2}/> Arsipkan Tahun Lama ke Google Drive</div>
-            <div style={{ fontSize:12, color:T.gray400, marginBottom:10, lineHeight:1.6 }}>
-              Pindahkan data kontrol satu tahun dari Realtime Database (kuota 1GB) ke Google Drive Anda (15GB
-              gratis, tanpa perlu upgrade paket Firebase) sebagai satu file arsip. Data <b>tidak hilang</b> — tetap
+            <div style={{ fontSize:12, color:T.gray400, marginBottom:10, lineHeight:1.6 }}>{L("Pindahkan data kontrol satu tahun dari Realtime Database (kuota 1GB) ke Google Drive Anda (15GB gratis, tanpa perlu upgrade paket Firebase) sebagai satu file arsip. Data ")}<b>tidak hilang</b> — tetap
               bisa dilihat &amp; diexport kapan saja lewat daftar arsip di bawah. Sebaiknya jangan arsipkan tahun
               berjalan/tahun kemarin yang masih sering dibuka. Aksi ini akan meminta izin akses Google Drive
               (popup login) jika belum pernah diberikan sebelumnya.
@@ -1536,7 +1533,7 @@ export default function ConsiqApp() {
                 <Btn key={`arch-${y}`} variant="secondary" size="sm" disabled={archivingYear === y}
                   icon={archivingYear === y ? Icon.refresh : Icon.archive}
                   onClick={async () => {
-                    if (!confirm(`Arsipkan data kontrol tahun ${y}?\n\nData akan dipindah ke Google Drive Anda dan dihapus dari database aktif (tetap bisa dilihat/diexport lagi kapan saja dari daftar arsip). Anda mungkin diminta login/izin akses Google Drive.`)) return;
+                    if (!confirm(L`Arsipkan data kontrol tahun ${y}?\n\nData akan dipindah ke Google Drive Anda dan dihapus dari database aktif (tetap bisa dilihat/diexport lagi kapan saja dari daftar arsip). Anda mungkin diminta login/izin akses Google Drive.`)) return;
                     setArchivingYear(y);
                     setArchiveMsg(null);
                     const result = await archiveKontrolYear(y);
@@ -1557,7 +1554,7 @@ export default function ConsiqApp() {
 
             {archivedKontrolYears.length > 0 && (
               <>
-                <div style={{ fontSize:13, fontWeight:600, color:T.gray800, marginBottom:8, display:"flex", alignItems:"center", gap:6 }}><Icon.package size={15} strokeWidth={2}/> Data Kontrol yang Sudah Diarsipkan</div>
+                <div style={{ fontSize:13, fontWeight:600, color:T.gray800, marginBottom:8, display:"flex", alignItems:"center", gap:6 }}><Icon.package size={15} strokeWidth={2}/>{L(" Data Kontrol yang Sudah Diarsipkan")}</div>
                 <div style={{ display:"flex", flexDirection:"column", gap:6, marginBottom:16 }}>
                   {archivedKontrolYears.map(y => (
                     <div key={`archrow-${y}`} style={{ display:"flex", alignItems:"center", gap:8, flexWrap:"wrap",
@@ -1576,7 +1573,7 @@ export default function ConsiqApp() {
                           setExportingArchiveYear(y);
                           const result = await viewArchivedKontrolYear(y);
                           if (result.ok) {
-                            exportExcel(result.records, autoColumns(result.records), `Arsip Kontrol ${y}`, `arsip_kontrol_${y}`, { tetapNol: true });
+                            exportExcel(result.records, autoColumns(result.records), L`Arsip Kontrol ${y}`, `arsip_kontrol_${y}`, { tetapNol: true });
                           } else {
                             alert(result.message || "Gagal mengekspor arsip.");
                           }
@@ -1590,8 +1587,7 @@ export default function ConsiqApp() {
             )}
 
             <div style={{ fontSize:13, fontWeight:600, color:T.gray800, marginBottom:8, marginTop:8, display:"flex", alignItems:"center", gap:6 }}><Icon.archive size={15} strokeWidth={2}/> Arsipkan Jurnal Umum (Akuntansi) ke Google Drive</div>
-            <div style={{ fontSize:12, color:T.gray400, marginBottom:10, lineHeight:1.6 }}>
-              Sama seperti arsip data Kontrol — memindahkan seluruh entry <b>jurnalUmum</b> satu tahun (termasuk yang
+            <div style={{ fontSize:12, color:T.gray400, marginBottom:10, lineHeight:1.6 }}>{L("Sama seperti arsip data Kontrol — memindahkan seluruh entry ")}<b>jurnalUmum</b> satu tahun (termasuk yang
               sudah dibatalkan/void, untuk audit trail lengkap) ke Google Drive lalu menghapusnya dari database aktif.
               Sebaiknya HANYA arsipkan tahun yang seluruh bulannya sudah Tutup Buku, dan pastikan tidak akan
               "Buka Kunci" bulan manapun di tahun itu lagi — setelah diarsipkan, data harus direstore dulu dari Drive
@@ -1639,7 +1635,7 @@ export default function ConsiqApp() {
                 <div style={{ background:"#fff", borderRadius:12, padding:20, maxWidth:640, maxHeight:"80vh",
                   overflow:"auto", width:"100%" }} onClick={e => e.stopPropagation()}>
                   <div style={{ display:"flex", justifyContent:"space-between", alignItems:"center", marginBottom:12 }}>
-                    <div style={{ fontSize:15, fontWeight:700, display:"flex", alignItems:"center", gap:6 }}><Icon.package size={17} strokeWidth={2}/> Arsip Kontrol {viewArchiveYear}</div>
+                    <div style={{ fontSize:15, fontWeight:700, display:"flex", alignItems:"center", gap:6 }}><Icon.package size={17} strokeWidth={2}/>{L(" Arsip Kontrol ")}{viewArchiveYear}</div>
                     <button onClick={() => { setViewArchiveYear(null); setViewArchiveData(null); }}
                       style={{ border:"none", background:"none", display:"flex", cursor:"pointer", color:T.gray600 }}><Icon.close size={18} strokeWidth={2} /></button>
                   </div>
@@ -1706,11 +1702,7 @@ export default function ConsiqApp() {
             )}
 
             <div style={{ fontSize:13, fontWeight:600, color:T.gray800, marginBottom:8, display:"flex", alignItems:"center", gap:6 }}><Icon.wrench size={15} strokeWidth={2}/> Migrasi Struktur Data Lama</div>
-            <div style={{ fontSize:12, color:T.gray400, marginBottom:10, lineHeight:1.6 }}>
-              Sekali jalan: memindahkan data kontrol lama (satu tabel besar) ke struktur per-tahun. Data diverifikasi
-              tersalin dengan benar dulu sebelum salinan lama dihapus — aman diulang jika gagal di tengah jalan.
-              Disarankan tekan "Unduh Backup Sekarang" dulu sebelum menjalankan ini.
-            </div>
+            <div style={{ fontSize:12, color:T.gray400, marginBottom:10, lineHeight:1.6 }}>{L("Sekali jalan: memindahkan data kontrol lama (satu tabel besar) ke struktur per-tahun. Data diverifikasi tersalin dengan benar dulu sebelum salinan lama dihapus — aman diulang jika gagal di tengah jalan. Disarankan tekan \"Unduh Backup Sekarang\" dulu sebelum menjalankan ini.")}</div>
             <div style={{ display:"flex", gap:8, alignItems:"center", flexWrap:"wrap", marginBottom:8 }}>
               <input type="text" value={migrateConfirmText} onChange={e=>setMigrateConfirmText(e.target.value)}
                 placeholder="Ketik MIGRASI untuk aktifkan tombol"
@@ -1822,7 +1814,7 @@ export default function ConsiqApp() {
                   if (result && result.ok === false) {
                     alert("Restore SEBAGIAN gagal!\n\n" + result.message);
                   } else {
-                    alert("Restore berhasil. Data toko/kontrol besar mungkin perlu beberapa detik untuk tampil sepenuhnya — tunggu status sinkron selesai sebelum menutup aplikasi.");
+                    alert(L("Restore berhasil. Data toko/kontrol besar mungkin perlu beberapa detik untuk tampil sepenuhnya — tunggu status sinkron selesai sebelum menutup aplikasi."));
                   }
                 }}
               >
@@ -1855,8 +1847,7 @@ export default function ConsiqApp() {
                 <div style={{ fontSize:13, color:T.gray400, marginBottom:16, textAlign:"left",
                   background:T.redLt, border:`1px solid #FCA5A5`, borderRadius:8, padding:"12px 14px" }}>
                   <b style={{ color:T.red, display:"inline-flex", alignItems:"center", gap:5 }}><Icon.warning size={14} strokeWidth={2}/> Peringatan Keras:</b> Tindakan ini akan menghapus
-                  <b> seluruh data</b> (toko, rute, wilayah, produk, kontrol, jurnal, kas, dan tabel transaksi lain;
-                  daftar <b>pengguna tidak ikut dihapus</b>)
+                  <b> seluruh data</b>{L(" (toko, rute, wilayah, produk, kontrol, jurnal, kas, dan tabel transaksi lain; daftar ")}<b>pengguna tidak ikut dihapus</b>)
                   {user && <span> termasuk <b>data cloud Firebase</b></span>} secara <b>permanen</b> dan
                   tidak dapat dibatalkan. Sistem membuat backup lengkap (termasuk jurnal) lebih dulu — kalau backup itu gagal,
                   reset dibatalkan dan tidak ada yang dihapus.

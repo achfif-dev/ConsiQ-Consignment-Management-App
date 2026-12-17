@@ -1,10 +1,11 @@
 import React, { useRef, useState } from "react";
 import { Btn, Card, Input } from "../../components/ui";
-import { loadAppConfig, saveAppConfig, resetAppConfig, BUSINESS_FIELD_OPTIONS, suggestTagline, getBusinessProfile } from "../../config/appConfig";
+import { loadAppConfig, saveAppConfig, resetAppConfig, BUSINESS_FIELD_OPTIONS, suggestTagline, getBusinessProfile, ISTILAH_KEYS, bersihkanIstilah } from "../../config/appConfig";
 import { pushRemoteBranding } from "../../lib/remoteConfig";
 import { T } from "../../theme/tokens";
 import { Icon, produkIconFor } from "../../theme/icons.jsx";
 import { FONT_OPTIONS, ensureFontLoaded } from "../../theme/fonts";
+import { buatPenerjemah } from "../../config/istilah";
 import { RulesHelper } from "../../components/RulesHelper";
 import { emailValid } from "../../lib/rulesBuilder";
 
@@ -36,6 +37,8 @@ export function SetupWizard({ onDone, onCancel, isSuperAdmin }) {
 
   const bset = (k, v) => setBrand(p => ({ ...p, [k]: v }));
   const fset = (k, v) => setFirebaseForm(p => ({ ...p, [k]: v }));
+
+  const iset = (k, v) => setBrand(p => ({ ...p, istilah: { ...p.istilah, [k]: bersihkanIstilah(v) } }));
 
   function handleLogoFile(e) {
     const file = e.target.files?.[0];
@@ -145,14 +148,38 @@ export function SetupWizard({ onDone, onCancel, isSuperAdmin }) {
                   tagline & catatan identitas, tidak menyembunyikan atau
                   mengubah fitur apa pun. */}
               <Input label="Bidang Bisnis" value={brand.businessField} onChange={v=>bset("businessField", v)}
-                options={BUSINESS_FIELD_OPTIONS} hint="Fitur tetap sistem konsinyasi yang sama. Pilihan ini menyesuaikan saran tagline, ikon, dan istilah Produk di aplikasi." />
+                options={BUSINESS_FIELD_OPTIONS} hint="Fitur tetap sistem konsinyasi yang sama. Pilihan ini menyesuaikan saran tagline, ikon, dan istilah Produk di aplikasi. Istilah lain bisa diganti di bawah." />
               <div style={{ display:"flex", alignItems:"center", gap:8, marginTop:-6, marginBottom:14, fontSize:12, color:T.gray600 }}>
-                <ProdukIcon size={16} strokeWidth={2} /> Ikon & istilah: <b>{profil.produk}</b>
+                <ProdukIcon size={16} strokeWidth={2} /> Ikon & istilah bawaan bidang ini: <b>{profil.produk}</b>
               </div>
               {brand.businessField === "lainnya" && (
                 <Input label="Sebutkan Bidang Bisnis" value={brand.businessFieldOther} onChange={v=>bset("businessFieldOther", v)}
                   placeholder="cth: Peralatan Olahraga" />
               )}
+
+              <div style={{ border:`1.5px solid ${T.gray200}`, borderRadius:10, padding:"10px 12px", marginBottom:14 }}>
+                <div style={{ fontSize:13, fontWeight:700, color:T.gray800 }}>Istilah di Aplikasi (opsional)</div>
+                <div style={{ fontSize:11, color:T.gray500, margin:"4px 0 10px", lineHeight:1.5 }}>
+                  Kosongkan untuk memakai kata bawaan. Hanya tampilan yang berubah; data yang tersimpan tetap sama.
+                </div>
+                <div style={{ display:"grid", gridTemplateColumns:"1fr 1fr", gap:10 }}>
+                  {ISTILAH_KEYS.map(({ key, baku, contoh }) => (
+                    <div key={key} style={{ minWidth:0 }}>
+                      <Input label={baku === "pcs" ? "Satuan (pcs)" : baku} value={brand.istilah?.[key] || ""}
+                        onChange={v=>iset(key, v)} placeholder={contoh} />
+                    </div>
+                  ))}
+                </div>
+                <div style={{ fontSize:11, color:T.gray600, marginBottom:8 }}>
+                  Contoh: {buatPenerjemah(brand)("Tambah Toko · Master Rute · Total Bonus (pcs)")}
+                </div>
+                <div style={{ display:"flex", gap:8, flexWrap:"wrap" }}>
+                  {profil.saran && (
+                    <Btn variant="secondary" size="sm" onClick={()=>Object.entries(profil.saran).forEach(([k,v])=>iset(k,v))}>Pakai saran bidang ini</Btn>
+                  )}
+                  <Btn variant="secondary" size="sm" onClick={()=>bset("istilah", Object.fromEntries(ISTILAH_KEYS.map(k=>[k.key,""])))}>Kosongkan semua</Btn>
+                </div>
+              </div>
 
               <Input label="Nama Perusahaan" value={brand.companyName} onChange={v=>bset("companyName", v)} required placeholder={`cth: ${profil.perusahaan}`} />
               <Input label="Nama Aplikasi" value={brand.appName} onChange={v=>bset("appName", v)} placeholder={`cth: ${profil.aplikasi}`} />

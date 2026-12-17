@@ -7,6 +7,7 @@ import {
 } from "../lib/fotoKunjungan";
 import { Btn, Modal } from "./ui";
 import { Icon } from "../theme/icons.jsx";
+import { L } from "../config/istilah";
 
 // Pratinjau lokal dari File draft; object URL dilepas saat file berganti/unmount.
 function usePratinjau(file) {
@@ -100,11 +101,11 @@ export function FotoKunjunganGaleri({ rec, bisaLepas = false, onLepas, ukuran = 
   if (!ada.length && !antre.length) return null;
   const idRusak = (s) => `${s.key}:${rec[fieldFoto(s.key)]}`;
   const lepasSatu = (s) => {
-    if (!window.confirm(`Lepas ${s.label.toLowerCase()} dari kontrol ini?\n\nHanya menghapus tampilannya di aplikasi. File di Cloudinary tidak ikut terhapus.`)) return;
+    if (!window.confirm(L`Lepas ${s.label.toLowerCase()} dari kontrol ini?\n\nHanya menghapus tampilannya di aplikasi. File di Cloudinary tidak ikut terhapus.`)) return;
     onLepas(rec, [fieldFoto(s.key)]); setBuka(null);
   };
   const lepasSemua = () => {
-    if (!window.confirm(`Lepas ${ada.length} foto dari kontrol ini?\n\nHanya menghapus tampilannya di aplikasi. File di Cloudinary tidak ikut terhapus.`)) return;
+    if (!window.confirm(L`Lepas ${ada.length} foto dari kontrol ini?\n\nHanya menghapus tampilannya di aplikasi. File di Cloudinary tidak ikut terhapus.`)) return;
     onLepas(rec, ada.map(s => fieldFoto(s.key))); setBuka(null);
   };
   return (
@@ -165,15 +166,15 @@ export function FotoTokoBaruInput({ file, setFile, bisaUbah = true }) {
   if (!fotoAktif() || !bisaUbah) return null;
   return (
     <div style={{ marginBottom: 14 }}>
-      <div style={{ fontSize: 12, fontWeight: 600, color: T.gray600, marginBottom: 6 }}>Foto Toko (opsional)</div>
+      <div style={{ fontSize: 12, fontWeight: 600, color: T.gray600, marginBottom: 6 }}>{L("Foto Toko (opsional)")}</div>
       <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
         {pratinjau
-          ? <img src={pratinjau} alt="Foto toko" style={kotak} />
+          ? <img src={pratinjau} alt={L("Foto toko")} style={kotak} />
           : <div style={{ ...kotak, display: "flex", alignItems: "center", justifyContent: "center", color: T.gray400 || "#9CA3AF", borderStyle: "dashed" }}><Icon.camera size={28} strokeWidth={1.6} /></div>}
         <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
           <TombolAmbil onFile={setFile} />
           <div style={{ fontSize: 11, color: T.gray600, lineHeight: 1.3 }}>
-            {file ? "Siap dikirim setelah toko disimpan" : "Tampak depan toko. Dikompres otomatis & dikirim di latar belakang."}
+            {file ? L("Siap dikirim setelah toko disimpan") : L("Tampak depan toko. Dikompres otomatis & dikirim di latar belakang.")}
           </div>
           {file && <button type="button" onClick={() => setFile(null)}
             style={{ fontSize: 11, color: "#DC2626", background: "none", border: "none", cursor: "pointer", padding: 0, textAlign: "left" }}>Batalkan</button>}
@@ -210,7 +211,7 @@ export function FotoTokoModal({ toko, bisaUbah, onClose, updateRecord }) {
   // Hapus = lepas token `fotoToko` dari data toko (+ batalkan foto yang masih antre). File di Cloudinary
   // tidak ikut terhapus (upload unsigned dari klien tidak boleh menghapus) — tapi tidak lagi ditampilkan.
   async function hapus() {
-    if (!window.confirm(`Hapus foto toko "${toko.nama}"?`)) return;
+    if (!window.confirm(L`Hapus foto toko "${toko.nama}"?`)) return;
     setSibuk(true);
     try {
       await hapusAntreanFotoToko(toko.id);
@@ -221,7 +222,7 @@ export function FotoTokoModal({ toko, bisaUbah, onClose, updateRecord }) {
   }
   const bisaHapus = bisaUbah && !!updateRecord && (!!toko.fotoToko || antre);
   return (
-    <Modal title={`Foto Toko — ${toko.nama}`} onClose={onClose} width={440}>
+    <Modal title={L`Foto Toko — ${toko.nama}`} onClose={onClose} width={440}>
       {!fotoAktif() && <div style={{ fontSize: 12, color: "#92400E" }}>Fitur foto belum dikonfigurasi (Cloudinary).</div>}
       {fotoAktif() && (
         <>
@@ -231,7 +232,7 @@ export function FotoTokoModal({ toko, bisaUbah, onClose, updateRecord }) {
               : <div style={{ ...kotak, width: 160, height: 160, display: "flex", alignItems: "center", justifyContent: "center", color: T.gray400 || "#9CA3AF" }}><Icon.camera size={44} strokeWidth={1.5} /></div>}
           </div>
           {antre && <div style={{ fontSize: 11.5, color: "#92400E", textAlign: "center", marginBottom: 8 }}><Icon.hourglass size={12} strokeWidth={2} style={{ verticalAlign: "-2px" }} /> Foto baru menunggu dikirim (otomatis saat online)</div>}
-          {!gambar && !bisaUbah && <div style={{ fontSize: 12, color: T.gray600, textAlign: "center" }}>Belum ada foto untuk toko ini.</div>}
+          {!gambar && !bisaUbah && <div style={{ fontSize: 12, color: T.gray600, textAlign: "center" }}>{L("Belum ada foto untuk toko ini.")}</div>}
           {bisaUbah ? (
             <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 10 }}>
               <TombolAmbil onFile={setFile} />
@@ -248,7 +249,7 @@ export function FotoTokoModal({ toko, bisaUbah, onClose, updateRecord }) {
             </div>
           ) : (
             <div style={{ textAlign: "center" }}><Btn variant="secondary" onClick={onClose}>Tutup</Btn>
-              <div style={{ fontSize: 11, color: T.gray600, marginTop: 8 }}>Hubungi Admin jika perlu izin mengganti foto toko.</div></div>
+              <div style={{ fontSize: 11, color: T.gray600, marginTop: 8 }}>{L("Hubungi Admin jika perlu izin mengganti foto toko.")}</div></div>
           )}
         </>
       )}

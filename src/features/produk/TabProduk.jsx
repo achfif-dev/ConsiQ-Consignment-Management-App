@@ -4,6 +4,7 @@ import { fmtRp, sortProdukByUrutan, nilaiInput } from "../../lib/format";
 import { T } from "../../theme/tokens";
 import { Icon } from "../../theme/icons.jsx";
 import { loadAppConfig, getBusinessProfile } from "../../config/appConfig";
+import { L } from "../../config/istilah";
 
 const PROFIL = getBusinessProfile(loadAppConfig().brand);
 const PR = PROFIL.produk, pr = PR.toLowerCase();
@@ -38,12 +39,12 @@ function TabProdukImpl({ db, addRecord, updateRecord, deleteRecord }) {
     const adaTransaksiKontrol = (db.kontrol||[]).some(k => Number(k[`terjual_${id}`])>0 || Number(k[`stok_${id}`])>0 || Number(k[`bonusInput_${id}`])>0);
     const adaTransaksiLuar = (db.penjualanLuar||[]).some(pl => Number(pl[`terjual_${id}`])>0);
     if (adaTransaksiKontrol || adaTransaksiLuar) {
-      alert(`Produk "${namaProduk}" tidak bisa dihapus karena masih punya riwayat transaksi (kontrol/penjualan luar rute) di data yang sedang termuat.\n\nMenghapusnya akan membuat SELURUH riwayat penjualan produk ini hilang dari semua laporan (Total Pendapatan, Laba Bersih, Bagi Hasil, dst) secara retroaktif & permanen — termasuk kemungkinan tahun-tahun lama yang sudah diarsipkan, yang tidak ikut tercek di sini.\n\nGunakan tombol Edit -> matikan "Aktif" untuk menghentikan produk ini muncul di form Kontrol baru, TANPA menghapus riwayat & laporan lama.`);
+      alert(L`Produk "${namaProduk}" tidak bisa dihapus karena masih punya riwayat transaksi (kontrol/penjualan luar rute) di data yang sedang termuat.\n\nMenghapusnya akan membuat SELURUH riwayat penjualan produk ini hilang dari semua laporan (Total Pendapatan, Laba Bersih, Bagi Hasil, dst) secara retroaktif & permanen — termasuk kemungkinan tahun-tahun lama yang sudah diarsipkan, yang tidak ikut tercek di sini.\n\nGunakan tombol Edit -> matikan "Aktif" untuk menghentikan produk ini muncul di form Kontrol baru, TANPA menghapus riwayat & laporan lama.`);
       return;
     }
     const adaDiToko = (db.toko||[]).some(t => t[`produk_${id}`] || (t.produkIds||[]).includes(id));
-    if (adaDiToko && !confirm(`Produk "${namaProduk}" masih tercatat "dijual" di beberapa Master Toko (walau belum ada riwayat transaksi tercatat). Lanjut hapus?`)) return;
-    if (!confirm(`Hapus produk "${namaProduk}"? Tindakan ini permanen.`)) return;
+    if (adaDiToko && !confirm(L`Produk "${namaProduk}" masih tercatat "dijual" di beberapa Master Toko (walau belum ada riwayat transaksi tercatat). Lanjut hapus?`)) return;
+    if (!confirm(L`Hapus produk "${namaProduk}"? Tindakan ini permanen.`)) return;
     deleteRecord("produk", id);
   }
 
@@ -84,7 +85,7 @@ function TabProdukImpl({ db, addRecord, updateRecord, deleteRecord }) {
   function submit() {
     if (!form.id || !form.nama || !form.harga) return alert("Kode, Nama, & Harga wajib diisi");
     if (modal==="add") {
-      if ((db.produk||[]).find(p=>p.id===form.id)) return alert("Kode produk sudah ada!");
+      if ((db.produk||[]).find(p=>p.id===form.id)) return alert(L("Kode produk sudah ada!"));
       addRecord("produk", { ...form, harga:Number(form.harga), bonus:Number(form.bonus||0), hargaModal:Number(form.hargaModal||0) });
     } else {
       updateRecord("produk", form.id, { ...form, harga:Number(form.harga), bonus:Number(form.bonus||0), hargaModal:Number(form.hargaModal||0) });
@@ -119,7 +120,7 @@ function TabProdukImpl({ db, addRecord, updateRecord, deleteRecord }) {
     { key:"tipe",  label:"Tipe",    render:v=><Badge color={T.purple}>{v||"—"}</Badge> },
     { key:"harga", label:"Harga (Rp)", render:v=><span style={{ fontWeight:700, color:T.green }}>{fmtRp(v)}</span> },
     { key:"hargaModal", label:"HPP (Rp)", render:v=><span style={{ color:v?T.orange:T.gray300 }}>{v?fmtRp(v):"belum diisi"}</span> },
-    { key:"bonus", label:"Bonus (pcs)", render:v=><span style={{ color:T.gold }}>{v?`${v} pcs`:"—"}</span> },
+    { key:"bonus", label:L("Bonus (pcs)"), render:v=><span style={{ color:T.gold }}>{v?L`${v} pcs`:"—"}</span> },
     { key:"aktif", label:"Aktif",   render:v=><Badge color={v?T.green:T.red}>{v?"Ya":"Tidak"}</Badge> },
   ];
 
@@ -128,7 +129,7 @@ function TabProdukImpl({ db, addRecord, updateRecord, deleteRecord }) {
       <div style={{ display:"flex", justifyContent:"space-between", alignItems:"center", marginBottom:16, flexWrap:"wrap", gap:12 }}>
         <div>
           <div style={{ fontSize:18, fontWeight:700, color:T.gray800, display:"flex", alignItems:"center", gap:7 }}><Icon.produk size={19} strokeWidth={2} /> Master {PR}</div>
-          <div style={{ fontSize:12, color:T.gray400 }}>{(db.produk||[]).length} {pr} · Tipe bisa diisi bebas · Urutan pakai tombol ↑/↓, dipakai juga di Kontrol Bulanan</div>
+          <div style={{ fontSize:12, color:T.gray400 }}>{(db.produk||[]).length} {pr}{L(" · Tipe bisa diisi bebas · Urutan pakai tombol ↑/↓, dipakai juga di Kontrol Bulanan")}</div>
         </div>
         <div style={{ display:"flex", gap:8, flexWrap:"wrap" }}>
           <ExportMenu data={db.produk||[]} columns={cols} title={`Data ${PR}`} filename="produk" />
@@ -143,17 +144,17 @@ function TabProdukImpl({ db, addRecord, updateRecord, deleteRecord }) {
         <Modal title={modal==="add"?`Tambah ${PR}`:`Edit ${PR}`} onClose={()=>setModal(null)}>
           <Input label={`Kode ${PR}`} value={form.id} onChange={v=>f("id",v.toUpperCase())} required
             placeholder={`cth: ${PROFIL.contoh.kode}`} disabled={modal==="edit"}
-            hint="Kode unik 1–4 huruf, digunakan di Kontrol Bulanan" />
+            hint={L("Kode unik 1–4 huruf, digunakan di Kontrol Bulanan")} />
           <Input label={`Nama ${PR}`} value={form.nama} onChange={v=>f("nama",v)} required placeholder={`cth: ${PROFIL.contoh.nama}`} />
           <Input label={`Tipe ${PR}`} value={form.tipe} onChange={v=>f("tipe",v)}
             placeholder={`cth: ${PROFIL.contoh.tipe} — isi bebas`} hint="Ketik nama tipe secara manual" />
           <Input label="Harga Dasar (Rp)" value={form.harga} onChange={v=>f("harga",v)} type="number" required />
           <Input label="Harga Modal / HPP (Rp)" value={nilaiInput(form.hargaModal)} placeholder="-" onChange={v=>f("hargaModal",v)} type="number"
-            hint="Opsional — harga pokok/modal produk ini. Dipakai di Neraca Keuangan untuk menghitung estimasi Laba Kotor Riil, terpisah dari asumsi Margin Laba % di tab Bagi Hasil. Disimpan terpisah dan hanya terlihat oleh Admin/Manajer (tidak terunduh ke perangkat Sales)." />
-          <Input label="Bonus per Kontrol (pcs)" value={nilaiInput(form.bonus)} placeholder="-" onChange={v=>f("bonus",v)} type="number"
-            hint="Jumlah produk bonus yang diberikan ke toko per kunjungan kontrol (opsional)" />
+            hint={L("Opsional — harga pokok/modal produk ini. Dipakai di Neraca Keuangan untuk menghitung estimasi Laba Kotor Riil, terpisah dari asumsi Margin Laba % di tab Bagi Hasil. Disimpan terpisah dan hanya terlihat oleh Admin/Manajer (tidak terunduh ke perangkat Sales).")} />
+          <Input label={L("Bonus per Kontrol (pcs)")} value={nilaiInput(form.bonus)} placeholder="-" onChange={v=>f("bonus",v)} type="number"
+            hint={L("Jumlah produk bonus yang diberikan ke toko per kunjungan kontrol (opsional)")} />
           <Input label="Aktif" type="checkbox" value={form.aktif} onChange={v=>f("aktif",v)}
-            placeholder="Tampilkan di kontrol bulanan" />
+            placeholder={L("Tampilkan di kontrol bulanan")} />
           <div style={{ fontSize:11, color:T.gray400, marginTop:-4, marginBottom:8 }}>
             Urutan tampil bisa diatur belakangan lewat tombol ↑/↓ di tabel Master {PR}.
           </div>

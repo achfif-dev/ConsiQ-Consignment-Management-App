@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef } from "react";
 import { T } from "../../theme/tokens";
 import { Icon } from "../../theme/icons.jsx";
+import { L } from "../../config/istilah";
 
 export function Badge({ children, color=T.green, bg }) {
   return (
@@ -121,7 +122,7 @@ export function SearchableSelect({ label, value, onChange, options, required, pl
         <span style={{ color: selected ? T.gray800 : T.gray400, display:"flex", alignItems:"center", gap:6, overflow:"hidden", minWidth:0, flex:1 }}>
           <span style={{ overflow:"hidden", textOverflow:"ellipsis", whiteSpace:"nowrap", minWidth:0, flexShrink:1 }}>{selected ? selected.label : "— Pilih —"}</span>
           {selected?.sudahDikontrol && (
-            <span title="Toko ini sudah ada entri kontrol pada tanggal yang dipilih" style={{ flexShrink:0, fontSize:10, fontWeight:700,
+            <span title={L("Toko ini sudah ada entri kontrol pada tanggal yang dipilih")} style={{ flexShrink:0, fontSize:10, fontWeight:700,
               color:T.green, background:T.greenLt, border:`1px solid ${T.green}55`, borderRadius:99, padding:"1px 6px", display:"inline-flex", alignItems:"center", gap:2 }}><Icon.check size={9} strokeWidth={2.5}/>Sudah</span>
           )}
           {/* Badge generik kedua — dipakai untuk penanda lain di luar "sudah dikontrol

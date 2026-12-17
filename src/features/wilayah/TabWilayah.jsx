@@ -4,6 +4,7 @@ import { genUniqueId, normTxt, sortByNama } from "../../lib/format";
 import { T } from "../../theme/tokens";
 import { usePersistedState } from "../../hooks/usePersistedState";
 import { Icon } from "../../theme/icons.jsx";
+import { L } from "../../config/istilah";
 
 function TabWilayahImpl({ db, addRecord, updateRecord, deleteRecord }) {
   const [modal, setModal] = useState(null);
@@ -37,7 +38,7 @@ function TabWilayahImpl({ db, addRecord, updateRecord, deleteRecord }) {
   function mergeDuplikat() {
     if (totalDup === 0) return;
     const ringkasan = dupGroups.map(g => `• "${g[0].nama}" — ${g.length} entri`).join("\n");
-    if (!confirm(`Ditemukan ${dupGroups.length} nama wilayah yang duplikat:\n\n${ringkasan}\n\nSemua rute yang terhubung akan dialihkan ke satu wilayah utama (yang paling lama dibuat), lalu data duplikatnya dihapus. Lanjutkan?`)) return;
+    if (!confirm(L`Ditemukan ${dupGroups.length} nama wilayah yang duplikat:\n\n${ringkasan}\n\nSemua rute yang terhubung akan dialihkan ke satu wilayah utama (yang paling lama dibuat), lalu data duplikatnya dihapus. Lanjutkan?`)) return;
 
     dupGroups.forEach(group => {
       const sortedGroup = [...group].sort((a,b) => String(a.id).localeCompare(String(b.id)));
@@ -58,7 +59,7 @@ function TabWilayahImpl({ db, addRecord, updateRecord, deleteRecord }) {
         deleteRecord("wilayah", dup.id);
       });
     });
-    alert("Wilayah duplikat berhasil digabungkan.");
+    alert(L("Wilayah duplikat berhasil digabungkan."));
   }
 
   const [gabungModal, setGabungModal] = useState(false);
@@ -77,8 +78,8 @@ function TabWilayahImpl({ db, addRecord, updateRecord, deleteRecord }) {
   // — toko ikut otomatis karena wilayah toko selalu diturunkan dari
   // rute.wilayahId, tidak perlu disentuh terpisah.
   function submitGabungWilayah() {
-    if (!gabungSumberId || !gabungTujuanId) return alert("Pilih wilayah sumber & wilayah tujuan");
-    if (gabungSumberId === gabungTujuanId) return alert("Wilayah sumber & tujuan tidak boleh sama");
+    if (!gabungSumberId || !gabungTujuanId) return alert(L("Pilih wilayah sumber & wilayah tujuan"));
+    if (gabungSumberId === gabungTujuanId) return alert(L("Wilayah sumber & tujuan tidak boleh sama"));
     const wilSumber = (db.wilayah||[]).find(w=>w.id===gabungSumberId);
     const wilTujuan = (db.wilayah||[]).find(w=>w.id===gabungTujuanId);
     if (!wilSumber || !wilTujuan) return;
@@ -92,12 +93,12 @@ function TabWilayahImpl({ db, addRecord, updateRecord, deleteRecord }) {
     const ruteTujuanNama = new Set((db.rute||[]).filter(r=>r.wilayahId===gabungTujuanId).map(r=>normTxt(r.nama)));
     const dup = ruteTerdampak.filter(r=>ruteTujuanNama.has(normTxt(r.nama)));
 
-    let pesan = `Gabungkan wilayah "${wilSumber.nama}" ke "${wilTujuan.nama}"?\n\n`
-      + `• ${ruteTerdampak.length} rute (beserta seluruh toko di dalamnya) akan dipindah ke wilayah tujuan.\n`
-      + (luarTerdampak.length ? `• ${luarTerdampak.length} catatan Penjualan Luar Rute ikut dipindah.\n` : "")
-      + `• Wilayah "${wilSumber.nama}" akan DIHAPUS setelah semua data dipindah.`;
+    let pesan = L`Gabungkan wilayah "${wilSumber.nama}" ke "${wilTujuan.nama}"?\n\n`
+      + L`• ${ruteTerdampak.length} rute (beserta seluruh toko di dalamnya) akan dipindah ke wilayah tujuan.\n`
+      + (luarTerdampak.length ? L`• ${luarTerdampak.length} catatan Penjualan Luar Rute ikut dipindah.\n` : "")
+      + L`• Wilayah "${wilSumber.nama}" akan DIHAPUS setelah semua data dipindah.`;
     if (dup.length > 0) {
-      pesan += `\n\n⚠️ ${dup.length} nama rute bentrok dengan rute yang sudah ada di wilayah tujuan: ${dup.map(r=>r.nama).join(", ")}. Rute-rute ini tetap akan dipindah (dianggap rute berbeda) — periksa manual sesudahnya kalau perlu digabung juga (pakai tombol Gabungkan Rute).`;
+      pesan += L`\n\n⚠️ ${dup.length} nama rute bentrok dengan rute yang sudah ada di wilayah tujuan: ${dup.map(r=>r.nama).join(", ")}. Rute-rute ini tetap akan dipindah (dianggap rute berbeda) — periksa manual sesudahnya kalau perlu digabung juga (pakai tombol Gabungkan Rute).`;
     }
     if (!confirm(pesan)) return;
 
@@ -105,7 +106,7 @@ function TabWilayahImpl({ db, addRecord, updateRecord, deleteRecord }) {
     luarTerdampak.forEach(pl => updateRecord("penjualanLuar", pl.id, { wilayahId: gabungTujuanId }));
     deleteRecord("wilayah", gabungSumberId);
     setGabungModal(false);
-    alert(`Selesai. ${ruteTerdampak.length} rute${luarTerdampak.length ? ` & ${luarTerdampak.length} penjualan luar rute` : ""} dipindah ke "${wilTujuan.nama}".`);
+    alert(L`Selesai. ${ruteTerdampak.length} rute${luarTerdampak.length ? L` & ${luarTerdampak.length} penjualan luar rute` : ""} dipindah ke "${wilTujuan.nama}".`);
   }
 
   function toggleSelect(id) {
@@ -123,10 +124,10 @@ function TabWilayahImpl({ db, addRecord, updateRecord, deleteRecord }) {
     const wilayahDipakai = selectedIds.filter(id => (db.rute||[]).some(r=>r.wilayahId===id));
     if (wilayahDipakai.length > 0) {
       const nama = wilayahDipakai.map(id => (db.wilayah||[]).find(w=>w.id===id)?.nama || id).join(", ");
-      alert(`Tidak bisa menghapus ${wilayahDipakai.length} wilayah karena masih dipakai rute: ${nama}.\n\nPindahkan atau hapus rute-rute di wilayah itu dulu, atau lewati wilayah ini dari pilihan.`);
+      alert(L`Tidak bisa menghapus ${wilayahDipakai.length} wilayah karena masih dipakai rute: ${nama}.\n\nPindahkan atau hapus rute-rute di wilayah itu dulu, atau lewati wilayah ini dari pilihan.`);
       return;
     }
-    if (!confirm(`Hapus ${selectedIds.length} wilayah terpilih? Tindakan ini permanen.`)) return;
+    if (!confirm(L`Hapus ${selectedIds.length} wilayah terpilih? Tindakan ini permanen.`)) return;
     selectedIds.forEach(id => deleteRecord("wilayah", id));
     setSelectedIds([]);
   }
@@ -160,7 +161,7 @@ function TabWilayahImpl({ db, addRecord, updateRecord, deleteRecord }) {
       normTxt(w.nama) === normTxt(form.nama) && w.id !== form.id
     );
     if (isDup) {
-      alert(`Nama wilayah "${form.nama}" sudah ada di data sebelumnya.\n\nData TIDAK tersimpan. Mohon isi ulang dengan nama wilayah yang berbeda.`);
+      alert(L`Nama wilayah "${form.nama}" sudah ada di data sebelumnya.\n\nData TIDAK tersimpan. Mohon isi ulang dengan nama wilayah yang berbeda.`);
       return;
     }
     // ✅ FIX ID-COLLISION (audit): dulu id wilayah baru = genId("WIL-",
@@ -184,15 +185,15 @@ function TabWilayahImpl({ db, addRecord, updateRecord, deleteRecord }) {
 
   const cols = [
     { key:"id",        label:"ID",         render: v=><Badge color={T.blue}>{v}</Badge> },
-    { key:"nama",      label:"Nama Wilayah", render: (v,row)=>(
+    { key:"nama",      label:L("Nama Wilayah"), render: (v,row)=>(
         <span style={{ display:"flex", alignItems:"center", gap:6 }}>
           <b>{v}</b>{row.isDuplikat && <Badge color={T.red}><Icon.warning size={10} strokeWidth={2.5} style={{verticalAlign:"-1px", marginRight:2}}/>Duplikat</Badge>}
         </span>
       ) },
     { key:"deskripsi", label:"Deskripsi" },
-    { key:"salesNama", label:"Sales Bertugas", render: v=>v ? <Badge color={T.blue}>{v}</Badge> : <span style={{ color:T.gray400 }}>—</span> },
-    { key:"jumlahRute",label:"Rute",      render: v=><Badge color={T.teal}>{v} rute</Badge> },
-    { key:"jumlahToko",label:"Toko",       render: v=><Badge color={T.green}>{v} toko</Badge> },
+    { key:"salesNama", label:L("Sales Bertugas"), render: v=>v ? <Badge color={T.blue}>{v}</Badge> : <span style={{ color:T.gray400 }}>—</span> },
+    { key:"jumlahRute",label:L("Rute"),      render: v=><Badge color={T.teal}>{v}{L(" rute")}</Badge> },
+    { key:"jumlahToko",label:L("Toko"),       render: v=><Badge color={T.green}>{v}{L(" toko")}</Badge> },
   ];
 
   function hapusWilayah(id) {
@@ -200,10 +201,10 @@ function TabWilayahImpl({ db, addRecord, updateRecord, deleteRecord }) {
     const namaWilayah = w?.nama || id;
     const ruteTerdampak = (db.rute||[]).filter(r=>r.wilayahId===id).length;
     if (ruteTerdampak > 0) {
-      alert(`Wilayah "${namaWilayah}" masih dipakai oleh ${ruteTerdampak} rute. Pindahkan atau hapus rute-rute itu dulu — kalau tidak, penjualan toko di rute tersebut akan diam-diam hilang dari rekap per-Wilayah walau tetap tercatat di Total Pendapatan keseluruhan.`);
+      alert(L`Wilayah "${namaWilayah}" masih dipakai oleh ${ruteTerdampak} rute. Pindahkan atau hapus rute-rute itu dulu — kalau tidak, penjualan toko di rute tersebut akan diam-diam hilang dari rekap per-Wilayah walau tetap tercatat di Total Pendapatan keseluruhan.`);
       return;
     }
-    if (!confirm(`Hapus wilayah "${namaWilayah}"?`)) return;
+    if (!confirm(L`Hapus wilayah "${namaWilayah}"?`)) return;
     deleteRecord("wilayah", id);
   }
 
@@ -211,46 +212,43 @@ function TabWilayahImpl({ db, addRecord, updateRecord, deleteRecord }) {
     <div>
       <div style={{ display:"flex", justifyContent:"space-between", alignItems:"center", marginBottom:16, flexWrap:"wrap", gap:12 }}>
         <div>
-          <div style={{ fontSize:18, fontWeight:700, color:T.gray800, display:"flex", alignItems:"center", gap:7 }}><Icon.wilayah size={19} strokeWidth={2} /> Master Wilayah</div>
-          <div style={{ fontSize:12, color:T.gray400 }}>{(db.wilayah||[]).length} wilayah terdaftar · terurut abjad</div>
+          <div style={{ fontSize:18, fontWeight:700, color:T.gray800, display:"flex", alignItems:"center", gap:7 }}><Icon.wilayah size={19} strokeWidth={2} />{L(" Master Wilayah")}</div>
+          <div style={{ fontSize:12, color:T.gray400 }}>{(db.wilayah||[]).length}{L(" wilayah terdaftar · terurut abjad")}</div>
         </div>
         <div style={{ display:"flex", gap:8, flexWrap:"wrap" }}>
-          <ExportMenu data={enriched} columns={cols} title="Data Wilayah" filename="wilayah" />
+          <ExportMenu data={enriched} columns={cols} title={L("Data Wilayah")} filename="wilayah" />
           {totalDup > 0 && (
             <Btn variant="danger" onClick={mergeDuplikat} icon={Icon.eraser}>
               Gabungkan {totalDup} Duplikat
             </Btn>
           )}
-          <Btn variant="secondary" onClick={openGabungWilayah} icon={Icon.shuffle}>Gabungkan Wilayah</Btn>
-          <Btn onClick={openAdd} icon={Icon.add}>Tambah Wilayah</Btn>
+          <Btn variant="secondary" onClick={openGabungWilayah} icon={Icon.shuffle}>{L("Gabungkan Wilayah")}</Btn>
+          <Btn onClick={openAdd} icon={Icon.add}>{L("Tambah Wilayah")}</Btn>
         </div>
       </div>
       {totalDup > 0 && (
         <div style={{ background:T.redLt, color:T.red, padding:"10px 14px", borderRadius:10,
           fontSize:13, marginBottom:14, display:"flex", alignItems:"center", gap:8 }}>
-          <Icon.warning size={15} strokeWidth={2} style={{flexShrink:0}} /> Ditemukan nama wilayah yang duplikat (mis. dua "Bangkalan Utara"). Ini bisa membuat
-          nama wilayah muncul dua kali di semua filter. Klik <b>"Gabungkan {totalDup} Duplikat"</b> untuk
-          merapikannya secara otomatis — rute yang terhubung akan dipindah ke satu wilayah utama.
-        </div>
+          <Icon.warning size={15} strokeWidth={2} style={{flexShrink:0}} />{L(" Ditemukan nama wilayah yang duplikat (mis. dua \"Bangkalan Utara\"). Ini bisa membuat nama wilayah muncul dua kali di semua filter. Klik ")}<b>"Gabungkan {totalDup} Duplikat"</b>{L(" untuk merapikannya secara otomatis — rute yang terhubung akan dipindah ke satu wilayah utama.")}</div>
       )}
-      <FilterBar filters={[{ key:"q", label:"Cari Wilayah", value:filter.q }]}
+      <FilterBar filters={[{ key:"q", label:L("Cari Wilayah"), value:filter.q }]}
         onChange={(k,v)=>setFilter(p=>({...p,[k]:v}))} onReset={()=>setFilter({q:""})} />
       <BulkActionBar
         selectedIds={selectedIds} total={enriched.length}
         onSelectAll={()=>toggleSelectAll(enriched, false)}
         onClearAll={()=>setSelectedIds([])}
-        onDeleteSelected={deleteSelected} label="wilayah" />
+        onDeleteSelected={deleteSelected} label={L("wilayah")} />
       <Card padding={0}>
         <Table columns={cols} data={enriched} onEdit={openEdit}
           onDelete={hapusWilayah}
           selectedIds={selectedIds} onToggleSelect={toggleSelect} onToggleSelectAll={toggleSelectAll} />
       </Card>
       {modal && (
-        <Modal title={modal==="add"?"Tambah Wilayah":"Edit Wilayah"} onClose={()=>setModal(null)}>
-          <Input label="Nama Wilayah" value={form.nama} onChange={v=>f("nama",v)} required placeholder="cth: Bangkalan Utara" />
-          <Input label="Sales Bertugas" value={form.salesNama||""} onChange={v=>f("salesNama",v)}
+        <Modal title={modal==="add"?L("Tambah Wilayah"):L("Edit Wilayah")} onClose={()=>setModal(null)}>
+          <Input label={L("Nama Wilayah")} value={form.nama} onChange={v=>f("nama",v)} required placeholder="cth: Bangkalan Utara" />
+          <Input label={L("Sales Bertugas")} value={form.salesNama||""} onChange={v=>f("salesNama",v)}
             placeholder="cth: Budi"
-            hint="Nama ini otomatis terisi di kolom Sales Pelapor saat tambah Kontrol di wilayah ini. Ganti di sini kalau sales berganti." />
+            hint={L("Nama ini otomatis terisi di kolom Sales Pelapor saat tambah Kontrol di wilayah ini. Ganti di sini kalau sales berganti.")} />
           <Input label="Deskripsi" value={form.deskripsi} onChange={v=>f("deskripsi",v)} type="textarea" />
           <div style={{ display:"flex", gap:10, justifyContent:"flex-end", marginTop:8 }}>
             <Btn variant="secondary" onClick={()=>setModal(null)}>Batal</Btn>
@@ -259,14 +257,12 @@ function TabWilayahImpl({ db, addRecord, updateRecord, deleteRecord }) {
         </Modal>
       )}
       {gabungModal && (
-        <Modal title={<><Icon.shuffle size={16} style={{verticalAlign:"-3px", marginRight:6}}/>Gabungkan Wilayah</>} onClose={()=>setGabungModal(false)}>
-          <div style={{ fontSize:12, color:T.gray500, marginBottom:12 }}>
-            Semua rute (beserta toko di dalamnya) & Penjualan Luar Rute di wilayah sumber dipindah ke wilayah tujuan, lalu wilayah sumber dihapus.
-          </div>
-          <SearchableSelect label="Wilayah Sumber (akan dihapus)" value={gabungSumberId} onChange={setGabungSumberId}
-            options={wilayahOptsGabung} required placeholder="Pilih wilayah yang mau digabungkan..." />
-          <SearchableSelect label="Wilayah Tujuan (tetap ada)" value={gabungTujuanId} onChange={setGabungTujuanId}
-            options={wilayahOptsGabung.filter(o=>o.value!==gabungSumberId)} required placeholder="Pilih wilayah tujuan..." />
+        <Modal title={<><Icon.shuffle size={16} style={{verticalAlign:"-3px", marginRight:6}}/>{L("Gabungkan Wilayah")}</>} onClose={()=>setGabungModal(false)}>
+          <div style={{ fontSize:12, color:T.gray500, marginBottom:12 }}>{L("Semua rute (beserta toko di dalamnya) & Penjualan Luar Rute di wilayah sumber dipindah ke wilayah tujuan, lalu wilayah sumber dihapus.")}</div>
+          <SearchableSelect label={L("Wilayah Sumber (akan dihapus)")} value={gabungSumberId} onChange={setGabungSumberId}
+            options={wilayahOptsGabung} required placeholder={L("Pilih wilayah yang mau digabungkan...")} />
+          <SearchableSelect label={L("Wilayah Tujuan (tetap ada)")} value={gabungTujuanId} onChange={setGabungTujuanId}
+            options={wilayahOptsGabung.filter(o=>o.value!==gabungSumberId)} required placeholder={L("Pilih wilayah tujuan...")} />
           <div style={{ display:"flex", gap:10, justifyContent:"flex-end", marginTop:8 }}>
             <Btn variant="secondary" onClick={()=>setGabungModal(false)}>Batal</Btn>
             <Btn onClick={submitGabungWilayah}>Gabungkan</Btn>

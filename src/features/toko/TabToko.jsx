@@ -9,7 +9,7 @@ import { usePersistedState } from "../../hooks/usePersistedState";
 import { Icon } from "../../theme/icons.jsx";
 import { FotoTokoModal, FotoTokoBaruInput } from "../../components/FotoKunjungan";
 import { fotoAktif, tambahFotoTokoAntrean } from "../../lib/fotoKunjungan";
-import { PRODUK_LBL, produkLbl } from "../../config/istilah";
+import { L, PRODUK_LBL, produkLbl } from "../../config/istilah";
 
 // ✅ CODE-SPLITTING: autoUpgradeBaruToAktif() dipindah ke src/lib/dataHelpers.js
 // supaya App.jsx bisa memanggilnya tanpa memuat komponen TabToko yang berat.
@@ -36,22 +36,22 @@ function TabTokoImpl({ db, addRecord, updateRecord, deleteRecord, save, salesWil
     const patch = {};
     if (bolehUbahNamaToko) {
       const baru = String(m.namaBaru || "").trim().replace(/\s+/g, " ");
-      if (!baru) return alert("Nama toko wajib diisi");
-      if (baru.length > 200) return alert("Nama toko terlalu panjang (maks 200 karakter)");
+      if (!baru) return alert(L("Nama toko wajib diisi"));
+      if (baru.length > 200) return alert(L("Nama toko terlalu panjang (maks 200 karakter)"));
       if (baru !== m.nama) patch.nama = baru;
     }
     if (bolehPindahRuteToko && m.ruteBaru && m.ruteBaru !== m.ruteId) {
       const ruteTujuan = (db.rute||[]).find(r => r.id === m.ruteBaru);
-      if (!ruteTujuan || !bolehWilayah(ruteTujuan.wilayahId)) return alert("Rute tujuan harus di wilayah kerjamu.");
+      if (!ruteTujuan || !bolehWilayah(ruteTujuan.wilayahId)) return alert(L("Rute tujuan harus di wilayah kerjamu."));
       patch.ruteId = m.ruteBaru;
     }
     if (!Object.keys(patch).length) { setSalesModal(null); return; }
     const namaAkhir = patch.nama ?? m.nama, ruteAkhir = patch.ruteId ?? m.ruteId;
     const isDup = (db.toko||[]).some(t => normTxt(t.nama) === normTxt(namaAkhir) && t.ruteId === ruteAkhir && t.id !== m.id);
-    if (isDup) return alert(`Toko "${namaAkhir}" sudah terdaftar di rute tujuan. Data TIDAK tersimpan.`);
+    if (isDup) return alert(L`Toko "${namaAkhir}" sudah terdaftar di rute tujuan. Data TIDAK tersimpan.`);
     if (patch.ruteId) {
       const namaRute = (db.rute||[]).find(r => r.id === patch.ruteId)?.nama || "";
-      if (!window.confirm(`Pindahkan toko "${namaAkhir}" ke rute "${namaRute}"?`)) return;
+      if (!window.confirm(L`Pindahkan toko "${namaAkhir}" ke rute "${namaRute}"?`)) return;
     }
     updateRecord("toko", m.id, patch);
     setSalesModal(null);
@@ -104,18 +104,18 @@ function TabTokoImpl({ db, addRecord, updateRecord, deleteRecord, save, salesWil
   function auditStokAwal() {
     const { aman, tinjau, dilewati } = auditStokAwalToko(db, produkAktif);
     if (aman.length === 0 && tinjau.length === 0 && dilewati.length === 0) {
-      alert("Audit Stok Awal: tidak ada toko yang perlu dicatat atau ditinjau.");
+      alert(L("Audit Stok Awal: tidak ada toko yang perlu dicatat atau ditinjau."));
       return;
     }
     const daftar = (arr) => arr.slice(0, 15).map(x => `• ${x.toko.nama} (${x.toko.kode || x.toko.id})`).join("\n")
       + (arr.length > 15 ? `\n… dan ${arr.length - 15} lainnya` : "");
-    let pesan = "AUDIT STOK AWAL TOKO\n\n";
-    pesan += `• ${aman.length} toko AMAN dicatat (belum pernah dikontrol & belum ada penyesuaian) — angka stok TIDAK berubah.\n`;
-    pesan += `• ${tinjau.length} toko PERLU DITINJAU (belum pernah dikontrol tapi sudah ada penyesuaian — stok mungkin sudah salah hitung).\n`;
-    if (dilewati.length) pesan += `• ${dilewati.length} toko dilewati (riwayat kontrol mungkin ada di tahun yang belum dimuat).\n`;
+    let pesan = L("AUDIT STOK AWAL TOKO\n\n");
+    pesan += L`• ${aman.length} toko AMAN dicatat (belum pernah dikontrol & belum ada penyesuaian) — angka stok TIDAK berubah.\n`;
+    pesan += L`• ${tinjau.length} toko PERLU DITINJAU (belum pernah dikontrol tapi sudah ada penyesuaian — stok mungkin sudah salah hitung).\n`;
+    if (dilewati.length) pesan += L`• ${dilewati.length} toko dilewati (riwayat kontrol mungkin ada di tahun yang belum dimuat).\n`;
     if (tinjau.length) pesan += `\nPerlu ditinjau (cek lewat "Update Stok Awal"):\n${daftar(tinjau)}\n`;
     if (aman.length === 0) { alert(pesan); return; }
-    if (!confirm(`${pesan}\nCatat stok awal untuk ${aman.length} toko yang aman sekarang?`)) return;
+    if (!confirm(L`${pesan}\nCatat stok awal untuk ${aman.length} toko yang aman sekarang?`)) return;
     aman.forEach(({ toko, stok }) => {
       const e = buatEntriStokAwalToko({
         tokoId: toko.id, tanggal: toko.tanggalMasuk || tglLokal(), stok, produkAktif, sales: false,
@@ -124,14 +124,14 @@ function TabTokoImpl({ db, addRecord, updateRecord, deleteRecord, save, salesWil
       });
       if (e) addRecord("penyesuaian", e);
     });
-    alert(`${aman.length} toko berhasil dicatat stok awalnya.`);
+    alert(L`${aman.length} toko berhasil dicatat stok awalnya.`);
   }
 
   function scanDuplicateKode() {
     const byKode = {};
     (db.toko||[]).forEach(t => { const k = t.kode || ""; if (k) (byKode[k] = byKode[k]||[]).push(t); });
     const dupGroups = Object.entries(byKode).filter(([,list]) => list.length > 1);
-    if (dupGroups.length === 0) { alert("Tidak ditemukan toko dengan kode duplikat. Data sudah bersih."); return; }
+    if (dupGroups.length === 0) { alert(L("Tidak ditemukan toko dengan kode duplikat. Data sudah bersih.")); return; }
     // Dalam tiap grup yang kodenya sama, toko yang PALING DULU didaftarkan
     // (tanggalMasuk paling awal) kodenya DIPERTAHANKAN apa adanya — cuma
     // toko ke-2, ke-3, dst dalam grup yang sama yang diberi kode baru.
@@ -158,7 +158,7 @@ function TabTokoImpl({ db, addRecord, updateRecord, deleteRecord, save, salesWil
     if (!fixKodeModal) return;
     fixKodeModal.fixList.forEach(f => updateRecord("toko", f.id, { kode: f.kodeBaru }));
     setFixKodeModal(null);
-    alert(`Selesai — ${fixKodeModal.fixList.length} toko sudah diberi kode baru yang unik.`);
+    alert(L`Selesai — ${fixKodeModal.fixList.length} toko sudah diberi kode baru yang unik.`);
   }
   const f = (k,v) => setForm(p=>({...p,[k]:v}));
 
@@ -170,7 +170,7 @@ function TabTokoImpl({ db, addRecord, updateRecord, deleteRecord, save, salesWil
     else setSelectedIds(prev => [...new Set([...prev, ...rows.map(r=>r.id)])]);
   }
   function deleteSelected() {
-    if (!confirm(`Hapus ${selectedIds.length} toko terpilih? Tindakan ini permanen.`)) return;
+    if (!confirm(L`Hapus ${selectedIds.length} toko terpilih? Tindakan ini permanen.`)) return;
     selectedIds.forEach(id => deleteRecord("toko", id));
     setSelectedIds([]);
   }
@@ -180,9 +180,9 @@ function TabTokoImpl({ db, addRecord, updateRecord, deleteRecord, save, salesWil
     setPindahRuteModal(true);
   }
   function submitPindahRuteMassal() {
-    if (!pindahRuteTarget) return alert("Pilih rute tujuan terlebih dahulu");
+    if (!pindahRuteTarget) return alert(L("Pilih rute tujuan terlebih dahulu"));
     const ruteTujuan = (db.rute||[]).find(r=>r.id===pindahRuteTarget);
-    if (!confirm(`Pindahkan ${selectedIds.length} toko terpilih ke rute "${ruteTujuan?.nama||""}"?`)) return;
+    if (!confirm(L`Pindahkan ${selectedIds.length} toko terpilih ke rute "${ruteTujuan?.nama||""}"?`)) return;
     // ✅ FIX: sebelumnya baris ini memakai save({ ...db, toko: newToko }),
     // yang menulis ULANG SELURUH tabel toko sebagai satu set() raksasa —
     // rawan gagal total kalau ada SATU SAJA toko (di luar yang dipindah)
@@ -264,14 +264,14 @@ function TabTokoImpl({ db, addRecord, updateRecord, deleteRecord, save, salesWil
     setModal("edit");
   }
   function submit() {
-    if (!form.nama || !form.ruteId) return alert("Nama & Rute wajib diisi");
+    if (!form.nama || !form.ruteId) return alert(L("Nama & Rute wajib diisi"));
     if (isSalesRestricted) {
       // Sales: hanya boleh MENAMBAH (bukan edit penuh) dan hanya ke rute di wilayah tugasnya.
       // Server (rules v23) menolak selain itu; cek ini supaya pesannya jelas, bukan "tidak ada izin".
-      if (modal !== "add" || !bolehTambahToko) return alert("Kamu tidak punya izin menambah toko. Hubungi Admin.");
+      if (modal !== "add" || !bolehTambahToko) return alert(L("Kamu tidak punya izin menambah toko. Hubungi Admin."));
       const ruteSales = (db.rute||[]).find(r=>r.id===form.ruteId);
-      if (!ruteSales || !bolehWilayah(ruteSales.wilayahId)) return alert("Sebagai Sales, kamu hanya boleh menambahkan toko di rute wilayahmu sendiri.");
-      if (form.status !== "Aktif" && form.status !== "Baru") return alert("Status awal toko harus Aktif atau Baru.");
+      if (!ruteSales || !bolehWilayah(ruteSales.wilayahId)) return alert(L("Sebagai Sales, kamu hanya boleh menambahkan toko di rute wilayahmu sendiri."));
+      if (form.status !== "Aktif" && form.status !== "Baru") return alert(L("Status awal toko harus Aktif atau Baru."));
     }
     // Validasi duplikat toko: nama toko yang sama (tidak case-sensitive) DI
     // DALAM rute yang sama dengan data yang sudah ada tidak boleh disimpan.
@@ -279,7 +279,7 @@ function TabTokoImpl({ db, addRecord, updateRecord, deleteRecord, save, salesWil
       normTxt(t.nama) === normTxt(form.nama) && t.ruteId === form.ruteId && t.id !== form.id
     );
     if (isDup) {
-      alert(`Nama toko "${form.nama}" sudah terdaftar di rute ini pada data sebelumnya.\n\nData TIDAK tersimpan. Mohon isi ulang dengan nama toko yang berbeda (atau periksa kembali apakah ini toko duplikat).`);
+      alert(L`Nama toko "${form.nama}" sudah terdaftar di rute ini pada data sebelumnya.\n\nData TIDAK tersimpan. Mohon isi ulang dengan nama toko yang berbeda (atau periksa kembali apakah ini toko duplikat).`);
       return;
     }
     const ruteObj = (db.rute||[]).find(r=>r.id===form.ruteId);
@@ -337,7 +337,7 @@ function TabTokoImpl({ db, addRecord, updateRecord, deleteRecord, save, salesWil
       // kalau foto gagal disiapkan, data toko tetap aman dan foto bisa ditambah lewat kolom "Foto".
       if (fotoTokoBaru && bisaUbahFoto && fotoAktif()) {
         tambahFotoTokoAntrean({ tokoId:newId, file:fotoTokoBaru })
-          .catch(e => alert(`Toko tersimpan, tetapi foto gagal disiapkan: ${e?.message || e}\nTambahkan lewat kolom "Foto" di Master Toko.`));
+          .catch(e => alert(L`Toko tersimpan, tetapi foto gagal disiapkan: ${e?.message || e}\nTambahkan lewat kolom "Foto" di Master Toko.`));
       }
     } else {
       // Jika status diubah ke Baru dan belum ada tanggalMasuk, isi sekarang
@@ -416,11 +416,11 @@ function TabTokoImpl({ db, addRecord, updateRecord, deleteRecord, save, salesWil
   // menuliskan stok final ke Master Toko — sama seperti 2 fitur lain itu.
   function submitStok() {
     const t = (db.toko||[]).find(x => x.id === stokForm.tokoId);
-    if (!t) { setStokModal(false); alert("Toko tidak ditemukan — mungkin sudah dihapus. Silakan tutup dan coba lagi."); return; }
+    if (!t) { setStokModal(false); alert(L("Toko tidak ditemukan — mungkin sudah dihapus. Silakan tutup dan coba lagi.")); return; }
     if (isSalesRestricted) {
       const ruteObj = (db.rute||[]).find(r=>r.id===t.ruteId);
       if (!bolehWilayah(ruteObj?.wilayahId)) {
-        alert("Sebagai Sales, kamu hanya boleh mengoreksi stok toko di wilayahmu sendiri.");
+        alert(L("Sebagai Sales, kamu hanya boleh mengoreksi stok toko di wilayahmu sendiri."));
         return;
       }
     }
@@ -453,7 +453,7 @@ function TabTokoImpl({ db, addRecord, updateRecord, deleteRecord, save, salesWil
     // angka yang berubah dari nilai sebelumnya, katakan itu secara eksplisit.
     if (!adaNaik && !adaTurun) {
       setStokModal(false);
-      alert(`Tidak ada perubahan — angka stok yang diisi sama dengan stok toko "${t.nama}" saat ini.`);
+      alert(L`Tidak ada perubahan — angka stok yang diisi sama dengan stok toko "${t.nama}" saat ini.`);
       return;
     }
 
@@ -485,9 +485,9 @@ function TabTokoImpl({ db, addRecord, updateRecord, deleteRecord, save, salesWil
     // Admin/Manajer juga dapat konfirmasi eksplisit bahwa perubahan
     // tersimpan, supaya tidak ambigu dengan kasus "tidak ada perubahan" di atas.
     if (butuhPersetujuan) {
-      alert(`Pengajuan koreksi stok toko "${t.nama}" terkirim. Menunggu persetujuan Admin/Manajer (otomatis disetujui dalam 24 jam kalau tidak ditinjau) — stok toko masih seperti semula sampai disetujui.`);
+      alert(L`Pengajuan koreksi stok toko "${t.nama}" terkirim. Menunggu persetujuan Admin/Manajer (otomatis disetujui dalam 24 jam kalau tidak ditinjau) — stok toko masih seperti semula sampai disetujui.`);
     } else {
-      alert(`Stok toko "${t.nama}" berhasil diupdate.`);
+      alert(L`Stok toko "${t.nama}" berhasil diupdate.`);
     }
   }
 
@@ -528,11 +528,11 @@ function TabTokoImpl({ db, addRecord, updateRecord, deleteRecord, save, salesWil
 
     rows.forEach((row, i) => {
       const rowNum = i + 2; // header = baris 1
-      const nama = String(row["Nama Toko*"] ?? row["Nama Toko"] ?? "").trim();
-      const ruteNama = String(row["Rute*"] ?? row["Rute"] ?? "").trim();
-      if (!nama || !ruteNama) { errors.push(`Baris ${rowNum}: Nama Toko & Rute wajib diisi`); skipped++; return; }
+      const nama = String(row[L("Nama Toko*")] ?? row["Nama Toko*"] ?? row[L("Nama Toko")] ?? row["Nama Toko"] ?? "").trim();
+      const ruteNama = String(row[L("Rute*")] ?? row["Rute*"] ?? row[L("Rute")] ?? row["Rute"] ?? "").trim();
+      if (!nama || !ruteNama) { errors.push(L`Baris ${rowNum}: Nama Toko & Rute wajib diisi`); skipped++; return; }
       const ruteObj = (db.rute||[]).find(r => r.nama.toLowerCase() === ruteNama.toLowerCase());
-      if (!ruteObj) { errors.push(`Baris ${rowNum}: Rute "${ruteNama}" tidak ditemukan di Master Rute`); skipped++; return; }
+      if (!ruteObj) { errors.push(L`Baris ${rowNum}: Rute "${ruteNama}" tidak ditemukan di Master Rute`); skipped++; return; }
       // Cek duplikat nama toko dalam rute yang sama (baik sudah ada di data
       // sebelumnya, maupun duplikat antar baris lain dalam file import ini).
       // TIDAK langsung dilewati — dikumpulkan dulu, lalu user ditanya apakah
@@ -579,7 +579,7 @@ function TabTokoImpl({ db, addRecord, updateRecord, deleteRecord, save, salesWil
       });
       const tokoObj = { id:newId, nama, ruteId:ruteObj.id, status, catatan, kode:prefix+counter, tanggalMasuk:tanggalMasukImport, produkIds: produkIdsFromImport, ...produkFlags, ...stokFromExcel };
       if (isDup) {
-        dupCandidates.push({ tokoObj, label: `Toko "${nama}" di rute "${ruteObj.nama}" (baris ${rowNum})` });
+        dupCandidates.push({ tokoObj, label: L`Toko "${nama}" di rute "${ruteObj.nama}" (baris ${rowNum})` });
       } else {
         toAdd.push(tokoObj);
       }
@@ -620,8 +620,8 @@ function TabTokoImpl({ db, addRecord, updateRecord, deleteRecord, save, salesWil
     if (dupCandidates.length > 0) {
       return {
         needsConfirm: true,
-        title: <><Icon.warning size={16} style={{verticalAlign:"-3px", marginRight:6}}/>Toko Duplikat Ditemukan</>,
-        message: `Ditemukan ${dupCandidates.length} toko dengan nama yang sama pada rute yang sama:`,
+        title: <><Icon.warning size={16} style={{verticalAlign:"-3px", marginRight:6}}/>{L("Toko Duplikat Ditemukan")}</>,
+        message: L`Ditemukan ${dupCandidates.length} toko dengan nama yang sama pada rute yang sama:`,
         dupList: dupCandidates.map(d => d.label),
         onConfirm: commit, // onConfirm(true) = tetap tambahkan semua, onConfirm(false) = lewati yang duplikat
       };
@@ -631,14 +631,14 @@ function TabTokoImpl({ db, addRecord, updateRecord, deleteRecord, save, salesWil
 
   const cols = [
     { key:"kode",       label:"Kode",    render:v=><code style={{ fontSize:11, color:T.blue }}>{v}</code> },
-    { key:"nama",       label:"Nama Toko", render:v=><b>{v}</b> },
-    { key:"ruteNama",   label:"Rute",    render:v=><Badge color={T.teal}>{v}</Badge> },
-    { key:"wilayahNama",label:"Wilayah" },
+    { key:"nama",       label:L("Nama Toko"), render:v=><b>{v}</b> },
+    { key:"ruteNama",   label:L("Rute"),    render:v=><Badge color={T.teal}>{v}</Badge> },
+    { key:"wilayahNama",label:L("Wilayah") },
     { key:"status",     label:"Status",  render:v=><Badge color={v==="Aktif"?T.green:v==="Baru"?T.blue:T.red}>{v}</Badge> },
-    { key:"id", label:"Riwayat Kontrol", render:(v)=>{
+    { key:"id", label:L("Riwayat Kontrol"), render:(v)=>{
         const m = masalahByToko.get(v);
         return m
-          ? <span title={`Tercatat Bermasalah ${m.n}× pada kontrol${m.terakhir ? " — terakhir " + m.terakhir : ""}`}>
+          ? <span title={L`Tercatat Bermasalah ${m.n}× pada kontrol${m.terakhir ? " — terakhir " + m.terakhir : ""}`}>
               <Badge color={CATATAN_STATUS.masalah.color}>Pernah Bermasalah · {m.n}×</Badge>
             </span>
           : <span style={{ color:T.gray400 }}>—</span>;
@@ -649,7 +649,7 @@ function TabTokoImpl({ db, addRecord, updateRecord, deleteRecord, save, salesWil
     ...(fotoAktif() ? [{ key:"fotoToko", label:"Foto", render:(v,row)=>(
       <button type="button" onClick={()=>setFotoModalId(row.id)}
         style={{ border:"none", background:"none", cursor:"pointer", padding:0, fontSize:12, color: v ? T.green : T.gray400 }}
-        title={v ? "Lihat / ganti foto toko" : (bisaUbahFoto ? "Tambah foto toko" : "Belum ada foto")}>
+        title={v ? L("Lihat / ganti foto toko") : (bisaUbahFoto ? L("Tambah foto toko") : "Belum ada foto")}>
         {v ? <span style={{ display:"inline-flex", alignItems:"center", gap:4 }}><Icon.camera size={14} strokeWidth={2} />Ada</span> : (bisaUbahFoto ? <span style={{ display:"inline-flex", alignItems:"center", gap:4 }}><Icon.add size={13} strokeWidth={2.2} />Foto</span> : "—")}
       </button>) }] : []),
     ...produkAktif.map(p=>({ key:`produk_${p.id}`, label:p.nama, render:v=><span>{v?<Icon.checkCircle size={14} strokeWidth={2} color={T.green}/>:"—"}</span> })),
@@ -659,31 +659,29 @@ function TabTokoImpl({ db, addRecord, updateRecord, deleteRecord, save, salesWil
     <div>
       <div style={{ display:"flex", justifyContent:"space-between", alignItems:"center", marginBottom:16, flexWrap:"wrap", gap:12 }}>
         <div>
-          <div style={{ fontSize:18, fontWeight:700, color:T.gray800, display:"flex", alignItems:"center", gap:7 }}><Icon.toko size={19} strokeWidth={2} /> Master Toko</div>
-          <div style={{ fontSize:12, color:T.gray400 }}>{sorted.length} toko · {sorted.filter(t=>t.status==="Aktif").length} aktif · terurut abjad</div>
+          <div style={{ fontSize:18, fontWeight:700, color:T.gray800, display:"flex", alignItems:"center", gap:7 }}><Icon.toko size={19} strokeWidth={2} />{L(" Master Toko")}</div>
+          <div style={{ fontSize:12, color:T.gray400 }}>{sorted.length}{L(" toko · ")}{sorted.filter(t=>t.status==="Aktif").length} aktif · terurut abjad</div>
         </div>
         <div style={{ display:"flex", gap:8, flexWrap:"wrap" }}>
-          {!isSalesRestricted && <ImportMenu label="Import Toko" onTemplate={()=>downloadTokoTemplate(db)} onParseRows={importTokoFromRows} />}
-          <ExportMenu data={data} columns={cols} title="Data Toko" filename="toko" />
-          {!isSalesRestricted && <Btn variant="secondary" onClick={scanDuplicateKode} icon={Icon.refresh} title="Alat sekali-pakai: cari & perbaiki toko yang kebagian kode tampilan yang sama (bug lama, sudah diperbaiki untuk data baru)">Perbaiki Kode Duplikat</Btn>}
-          {!isSalesRestricted && <Btn variant="secondary" onClick={auditStokAwal} icon={Icon.refresh} title="Alat sekali-pakai: catat stok awal toko lama yang belum punya catatan, dan tampilkan toko yang stoknya perlu ditinjau">Audit Stok Awal</Btn>}
-          {bisaTambahToko && <Btn onClick={openAdd} icon={Icon.add}>Tambah Toko</Btn>}
+          {!isSalesRestricted && <ImportMenu label={L("Import Toko")} onTemplate={()=>downloadTokoTemplate(db)} onParseRows={importTokoFromRows} />}
+          <ExportMenu data={data} columns={cols} title={L("Data Toko")} filename="toko" />
+          {!isSalesRestricted && <Btn variant="secondary" onClick={scanDuplicateKode} icon={Icon.refresh} title={L("Alat sekali-pakai: cari & perbaiki toko yang kebagian kode tampilan yang sama (bug lama, sudah diperbaiki untuk data baru)")}>Perbaiki Kode Duplikat</Btn>}
+          {!isSalesRestricted && <Btn variant="secondary" onClick={auditStokAwal} icon={Icon.refresh} title={L("Alat sekali-pakai: catat stok awal toko lama yang belum punya catatan, dan tampilkan toko yang stoknya perlu ditinjau")}>Audit Stok Awal</Btn>}
+          {bisaTambahToko && <Btn onClick={openAdd} icon={Icon.add}>{L("Tambah Toko")}</Btn>}
         </div>
       </div>
       {isSalesRestricted && (
         <div style={{ background:T.greenLt, border:`1px solid ${T.greenMid}44`, borderRadius:8,
           padding:"8px 14px", fontSize:12, color:T.green, marginBottom:12 }}>
-          <Icon.lock size={13} strokeWidth={2} style={{verticalAlign:"-2px", marginRight:5}} /> {salesWilayahIds.length ? <>Menampilkan toko di wilayah kamu saja (<b>{namaWilayah(salesWilayahIds, db.wilayah)}</b>).</> : <>Akunmu belum diberi wilayah tugas — hubungi Admin.</>} Kamu bisa {[bolehUbahNamaToko && "mengubah nama toko", bolehPindahRuteToko && "memindah toko ke rute lain di wilayahmu", bolehTambahToko && "menambah toko baru di wilayahmu", bisaUbahFoto && "mengelola foto toko"].filter(Boolean).join(", ") || "melihat data toko"}; perubahan
-          status/produk perlu Admin atau Manajer, dan koreksi stok lewat pengajuan.
-        </div>
+          <Icon.lock size={13} strokeWidth={2} style={{verticalAlign:"-2px", marginRight:5}} /> {salesWilayahIds.length ? <>{L("Menampilkan toko di wilayah kamu saja (")}<b>{namaWilayah(salesWilayahIds, db.wilayah)}</b>).</> : <>{L("Akunmu belum diberi wilayah tugas — hubungi Admin.")}</>} Kamu bisa {[bolehUbahNamaToko && L("mengubah nama toko"), bolehPindahRuteToko && L("memindah toko ke rute lain di wilayahmu"), bolehTambahToko && L("menambah toko baru di wilayahmu"), bisaUbahFoto && L("mengelola foto toko")].filter(Boolean).join(", ") || L("melihat data toko")}{L("; perubahan status/produk perlu Admin atau Manajer, dan koreksi stok lewat pengajuan.")}</div>
       )}
       <FilterBar filters={[
-        { key:"q",        label:"Cari Nama Toko / Kode", value:filter.q, placeholder:"Ketik untuk mencari..." },
-        { key:"wilayahId",label:"Wilayah",          value:filter.wilayahId, options:wilayahOpts },
-        { key:"ruteId",   label:"Rute",             value:filter.ruteId,    options:ruteOptsForFilter },
+        { key:"q",        label:L("Cari Nama Toko / Kode"), value:filter.q, placeholder:"Ketik untuk mencari..." },
+        { key:"wilayahId",label:L("Wilayah"),          value:filter.wilayahId, options:wilayahOpts },
+        { key:"ruteId",   label:L("Rute"),             value:filter.ruteId,    options:ruteOptsForFilter },
         { key:"status",   label:"Status",           value:filter.status,    options:[{value:"Aktif",label:"Aktif"},{value:"Baru",label:"Baru"},{value:"Non-Aktif",label:"Non-Aktif"}] },
         { key:"produkId", label:`${PRODUK_LBL} Dititip`,   value:filter.produkId,  options:produkOptsForFilter },
-        { key:"riwayat",  label:"Riwayat Kontrol",  value:filter.riwayat||"", options:[{value:"bermasalah",label:"Pernah Bermasalah"},{value:"aman",label:"Tidak Pernah Bermasalah"}] },
+        { key:"riwayat",  label:L("Riwayat Kontrol"),  value:filter.riwayat||"", options:[{value:"bermasalah",label:"Pernah Bermasalah"},{value:"aman",label:"Tidak Pernah Bermasalah"}] },
       ]} onChange={(k,v)=>setFilter(p=>{
         const next = {...p,[k]:v};
         // Reset rute yang dipilih kalau wilayah diganti, supaya tidak
@@ -695,11 +693,9 @@ function TabTokoImpl({ db, addRecord, updateRecord, deleteRecord, save, salesWil
         selectedIds={selectedIds} total={data.length}
         onSelectAll={()=>toggleSelectAll(data, false)}
         onClearAll={()=>setSelectedIds([])}
-        onDeleteSelected={deleteSelected} label="toko"
+        onDeleteSelected={deleteSelected} label={L("toko")}
         extraActions={!isSalesRestricted && (
-          <Btn variant="secondary" size="sm" icon={Icon.shuffle} onClick={openPindahRuteMassal}>
-            Pindah Rute {selectedIds.length} Toko
-          </Btn>
+          <Btn variant="secondary" size="sm" icon={Icon.shuffle} onClick={openPindahRuteMassal}>{L("Pindah Rute ")}{selectedIds.length}{L(" Toko")}</Btn>
         )} />
       <Card padding={0}>
         {/* ✅ FIX SINKRONISASI/HAK AKSES: sebelumnya onEdit di sini TIDAK
@@ -713,7 +709,7 @@ function TabTokoImpl({ db, addRecord, updateRecord, deleteRecord, save, salesWil
             "Produk yang Dijual" (melewati alur approval Penyesuaian Stok
             sepenuhnya). Dikunci sama seperti onDelete. */}
         <Table columns={cols} data={data} onEdit={isSalesRestricted ? (bisaEditSales ? openUbahSales : undefined) : openEdit}
-          onDelete={isSalesRestricted ? undefined : (id=>{ if(confirm("Hapus toko ini?")) deleteRecord("toko",id); })}
+          onDelete={isSalesRestricted ? undefined : (id=>{ if(confirm(L("Hapus toko ini?"))) deleteRecord("toko",id); })}
           selectedIds={selectedIds}
           onToggleSelect={isSalesRestricted ? undefined : toggleSelect} onToggleSelectAll={isSalesRestricted ? undefined : toggleSelectAll} />
       </Card>
@@ -722,8 +718,8 @@ function TabTokoImpl({ db, addRecord, updateRecord, deleteRecord, save, salesWil
         <div style={{ display:"flex", justifyContent:"space-between", alignItems:"center",
           marginBottom: showStokPanel ? 12 : 0 }}>
           <div style={{ display:"flex", alignItems:"center", gap:10 }}>
-            <div style={{ fontSize:14, fontWeight:700, color:T.gray800, display:"flex", alignItems:"center", gap:6 }}><Icon.package size={16} strokeWidth={2} /> Daftar Stok {PRODUK_LBL} per Toko</div>
-            <Badge color={T.teal}>{data.length} toko</Badge>
+            <div style={{ fontSize:14, fontWeight:700, color:T.gray800, display:"flex", alignItems:"center", gap:6 }}><Icon.package size={16} strokeWidth={2} /> Daftar Stok {PRODUK_LBL}{L(" per Toko")}</div>
+            <Badge color={T.teal}>{data.length}{L(" toko")}</Badge>
           </div>
           <Btn variant="secondary" size="sm"
             onClick={()=>setShowStokPanel(v=>!v)}>
@@ -747,14 +743,14 @@ function TabTokoImpl({ db, addRecord, updateRecord, deleteRecord, save, salesWil
               <div style={{ display:"flex", gap:10, flexWrap:"wrap", alignItems:"flex-end",
                 background:T.white, border:`1px solid ${T.gray200}`, borderRadius:10, padding:"12px 16px", marginBottom:12 }}>
                 <div style={{ minWidth:180, flex:1 }}>
-                  <div style={{ fontSize:11, fontWeight:600, color:T.gray600, marginBottom:4, display:"flex", alignItems:"center", gap:4 }}><Icon.search size={12} strokeWidth={2} /> Cari Toko</div>
+                  <div style={{ fontSize:11, fontWeight:600, color:T.gray600, marginBottom:4, display:"flex", alignItems:"center", gap:4 }}><Icon.search size={12} strokeWidth={2} />{L(" Cari Toko")}</div>
                   <input value={stokFilter.q} onChange={e=>setStokFilter(p=>({...p,q:e.target.value}))}
-                    placeholder="Nama toko / kode..."
+                    placeholder={L("Nama toko / kode...")}
                     style={{ width:"100%", padding:"7px 10px", border:`1.5px solid ${T.gray200}`,
                       borderRadius:7, fontSize:12, fontFamily:"inherit", background:T.white, boxSizing:"border-box" }} />
                 </div>
                 <div style={{ minWidth:140, flex:1 }}>
-                  <div style={{ fontSize:11, fontWeight:600, color:T.gray600, marginBottom:4 }}>Wilayah</div>
+                  <div style={{ fontSize:11, fontWeight:600, color:T.gray600, marginBottom:4 }}>{L("Wilayah")}</div>
                   <select value={stokFilter.wilayahId}
                     onChange={e=>setStokFilter(p=>({...p, wilayahId:e.target.value, ruteId:""}))}
                     style={{ width:"100%", padding:"7px 10px", border:`1.5px solid ${T.gray200}`,
@@ -764,7 +760,7 @@ function TabTokoImpl({ db, addRecord, updateRecord, deleteRecord, save, salesWil
                   </select>
                 </div>
                 <div style={{ minWidth:140, flex:1 }}>
-                  <div style={{ fontSize:11, fontWeight:600, color:T.gray600, marginBottom:4 }}>Rute</div>
+                  <div style={{ fontSize:11, fontWeight:600, color:T.gray600, marginBottom:4 }}>{L("Rute")}</div>
                   <select value={stokFilter.ruteId}
                     onChange={e=>setStokFilter(p=>({...p, ruteId:e.target.value}))}
                     style={{ width:"100%", padding:"7px 10px", border:`1.5px solid ${T.gray200}`,
@@ -796,16 +792,14 @@ function TabTokoImpl({ db, addRecord, updateRecord, deleteRecord, save, salesWil
               </div>
 
               {stokData.length === 0 ? (
-                <div style={{ textAlign:"center", color:T.gray400, padding:24, fontSize:13 }}>
-                  Tidak ada toko dengan stok yang sesuai filter.
-                </div>
+                <div style={{ textAlign:"center", color:T.gray400, padding:24, fontSize:13 }}>{L("Tidak ada toko dengan stok yang sesuai filter.")}</div>
               ) : (
                 <div style={{ overflowX:"auto" }}>
                   <table style={{ width:"100%", borderCollapse:"collapse", fontSize:12 }}>
                     <thead>
                       <tr style={{ background:T.gray50, borderBottom:`2px solid ${T.gray200}` }}>
-                        <th style={{ padding:"8px 12px", textAlign:"left", fontWeight:700, color:T.gray600, fontSize:11, textTransform:"uppercase" }}>Toko</th>
-                        <th style={{ padding:"8px 12px", textAlign:"left", fontWeight:700, color:T.gray600, fontSize:11, textTransform:"uppercase" }}>Rute</th>
+                        <th style={{ padding:"8px 12px", textAlign:"left", fontWeight:700, color:T.gray600, fontSize:11, textTransform:"uppercase" }}>{L("Toko")}</th>
+                        <th style={{ padding:"8px 12px", textAlign:"left", fontWeight:700, color:T.gray600, fontSize:11, textTransform:"uppercase" }}>{L("Rute")}</th>
                         {produkAktif.map(p=>(
                           <th key={p.id} style={{ padding:"8px 12px", textAlign:"center", fontWeight:700,
                             color: stokFilter.produkId === p.id ? T.green : T.gray600,
@@ -845,8 +839,7 @@ function TabTokoImpl({ db, addRecord, updateRecord, deleteRecord, save, salesWil
                     </tbody>
                   </table>
                   <div style={{ fontSize:11, color:T.gray400, marginTop:8, textAlign:"right" }}>
-                    Menampilkan {stokData.length} dari {data.length} toko
-                  </div>
+                    Menampilkan {stokData.length} dari {data.length}{L(" toko")}</div>
                 </div>
               )}
             </div>
@@ -855,22 +848,22 @@ function TabTokoImpl({ db, addRecord, updateRecord, deleteRecord, save, salesWil
       </div>
 
       {modal && (
-        <Modal title={modal==="add"?"Tambah Toko":"Edit Toko"} onClose={()=>setModal(null)}>
+        <Modal title={modal==="add"?L("Tambah Toko"):L("Edit Toko")} onClose={()=>setModal(null)}>
           {isSalesRestricted && (
             <div style={{ background:T.greenLt, border:`1px solid ${T.greenMid}44`, borderRadius:8,
               padding:"8px 12px", fontSize:12, color:T.green, marginBottom:12 }}>
               <Icon.lock size={13} strokeWidth={2} style={{verticalAlign:"-2px", marginRight:5}} /> {modal==="add"
-                ? <>Toko baru hanya bisa ditambahkan ke <b>rute di wilayah tugasmu</b>, dengan status Aktif atau Baru. Mengubah toko yang sudah ada perlu izin lain atau Admin/Manajer.</>
-                : <>Sebagai Sales, kamu cuma bisa memperbaiki <b>Nama Toko</b> dan <b>Rute</b>. Perubahan lain (status, {produkLbl}, stok) perlu dilakukan Admin/Manajer.</>}
+                ? <>{L("Toko baru hanya bisa ditambahkan ke ")}<b>{L("rute di wilayah tugasmu")}</b>{L(", dengan status Aktif atau Baru. Mengubah toko yang sudah ada perlu izin lain atau Admin/Manajer.")}</>
+                : <>{L("Sebagai Sales, kamu cuma bisa memperbaiki ")}<b>{L("Nama Toko")}</b> dan <b>{L("Rute")}</b>. Perubahan lain (status, {produkLbl}, stok) perlu dilakukan Admin/Manajer.</>}
             </div>
           )}
-          <Input label="Nama Toko" value={form.nama} onChange={v=>f("nama",v)} required placeholder="cth: Toko Barokah" />
+          <Input label={L("Nama Toko")} value={form.nama} onChange={v=>f("nama",v)} required placeholder={L("cth: Toko Barokah")} />
           {!isSalesRestricted && (
-            <SearchableSelect label="Filter Wilayah (opsional)" value={formWilayahId}
+            <SearchableSelect label={L("Filter Wilayah (opsional)")} value={formWilayahId}
               onChange={v=>{ setFormWilayahId(v); f("ruteId",""); }}
-              options={wilayahOpts} placeholder="Pilih wilayah untuk filter rute..." />
+              options={wilayahOpts} placeholder={L("Pilih wilayah untuk filter rute...")} />
           )}
-          <SearchableSelect label="Rute" value={form.ruteId} onChange={v=>f("ruteId",v)} options={isSalesRestricted ? ruteOpts : ruteOptsFiltered} required placeholder={isSalesRestricted ? "Pilih rute di wilayahmu..." : (formWilayahId ? "Pilih rute..." : "Cari rute / wilayah...")} />
+          <SearchableSelect label={L("Rute")} value={form.ruteId} onChange={v=>f("ruteId",v)} options={isSalesRestricted ? ruteOpts : ruteOptsFiltered} required placeholder={isSalesRestricted ? L("Pilih rute di wilayahmu...") : (formWilayahId ? L("Pilih rute...") : L("Cari rute / wilayah..."))} />
           {modal==="add" && <FotoTokoBaruInput file={fotoTokoBaru} setFile={setFotoTokoBaru} bisaUbah={bisaUbahFoto} />}
           {(!isSalesRestricted || modal==="add") && (
             <>
@@ -884,8 +877,7 @@ function TabTokoImpl({ db, addRecord, updateRecord, deleteRecord, save, salesWil
                   hint="Dipakai untuk auto-upgrade ke Aktif setelah 30 hari" />
               )}
               <div style={{ marginBottom:14 }}>
-                <div style={{ fontSize:12, fontWeight:600, color:T.gray600, marginBottom:8 }}>
-                  Produk yang Dijual{modal==="add" ? " & Stok Awal" : ""}:
+                <div style={{ fontSize:12, fontWeight:600, color:T.gray600, marginBottom:8 }}>{L("Produk yang Dijual")}{modal==="add" ? " & Stok Awal" : ""}:
                 </div>
                 <div className="gw-grid2" style={{ display:"grid", gridTemplateColumns: modal==="add" ? "1fr" : "1fr 1fr", gap:6 }}>
                   {produkAktif.map(p => {
@@ -929,18 +921,11 @@ function TabTokoImpl({ db, addRecord, updateRecord, deleteRecord, save, salesWil
       {stokModal && (
         <Modal title={<><Icon.package size={16} style={{verticalAlign:"-3px", marginRight:6}}/>Update Stok Awal — {stokForm.tokoNama}</>} onClose={()=>setStokModal(false)}>
           <div style={{ fontSize:13, color:T.gray600, marginBottom:16 }}>
-            Stok ini otomatis ter-update setiap kali ada entri <b>Kontrol Bulanan</b> baru untuk toko ini
-            — nilai "Stok Awal" pada kontrol terakhir dibawa apa adanya (sudah termasuk hasil
-            restock etalase saat kunjungan itu). Gunakan form ini hanya untuk <b>koreksi manual</b>
-            (misal: stok opname, retur, atau setup awal sebelum ada kontrol).
-          </div>
+            Stok ini otomatis ter-update setiap kali ada entri <b>{L("Kontrol Bulanan")}</b>{L(" baru untuk toko ini — nilai \"Stok Awal\" pada kontrol terakhir dibawa apa adanya (sudah termasuk hasil restock etalase saat kunjungan itu). Gunakan form ini hanya untuk ")}<b>koreksi manual</b>{L("(misal: stok opname, retur, atau setup awal sebelum ada kontrol).")}</div>
           {butuhPersetujuan && (
             <div style={{ background:T.greenLt, border:`1px solid ${T.greenMid}44`, borderRadius:8,
               padding:"8px 12px", fontSize:12, color:T.green, marginBottom:16 }}>
-              <Icon.lock size={13} strokeWidth={2} style={{verticalAlign:"-2px", marginRight:5}} /> Sebagai Sales, koreksi ini akan
-              tercatat sebagai <b>pengajuan Penyesuaian Stok</b> berstatus menunggu — stok toko baru berubah
-              setelah disetujui Admin/Manajer (atau otomatis disetujui dalam 24 jam kalau tidak ditinjau).
-            </div>
+              <Icon.lock size={13} strokeWidth={2} style={{verticalAlign:"-2px", marginRight:5}} />{L(" Sebagai Sales, koreksi ini akan tercatat sebagai ")}<b>pengajuan Penyesuaian Stok</b>{L(" berstatus menunggu — stok toko baru berubah setelah disetujui Admin/Manajer (atau otomatis disetujui dalam 24 jam kalau tidak ditinjau).")}</div>
           )}
           {produkAktif.map(p => (
             <Input key={p.id} label={`Stok ${p.nama} (${p.id})`}
@@ -956,18 +941,14 @@ function TabTokoImpl({ db, addRecord, updateRecord, deleteRecord, save, salesWil
       )}
 
       {fixKodeModal && (
-        <Modal title={<><Icon.refresh size={16} style={{verticalAlign:"-3px", marginRight:6}}/>Perbaiki Kode Duplikat — {fixKodeModal.fixList.length} Toko</>} onClose={()=>setFixKodeModal(null)}>
+        <Modal title={<><Icon.refresh size={16} style={{verticalAlign:"-3px", marginRight:6}}/>Perbaiki Kode Duplikat — {fixKodeModal.fixList.length}{L(" Toko")}</>} onClose={()=>setFixKodeModal(null)}>
           <div style={{ fontSize:13, color:T.gray600, marginBottom:14 }}>
-            Ditemukan <b>{fixKodeModal.totalGrup}</b> kode yang dipakai lebih dari satu toko (bug lama
-            saat pembuatan kode — sudah diperbaiki untuk toko baru). Untuk tiap kode yang bentrok, toko
-            yang paling <b>duluan didaftarkan</b> kodenya dibiarkan seperti semula; toko lain di grup yang
-            sama akan diberi kode baru yang unik seperti daftar di bawah:
-          </div>
+            Ditemukan <b>{fixKodeModal.totalGrup}</b>{L(" kode yang dipakai lebih dari satu toko (bug lama saat pembuatan kode — sudah diperbaiki untuk toko baru). Untuk tiap kode yang bentrok, toko yang paling ")}<b>duluan didaftarkan</b>{L(" kodenya dibiarkan seperti semula; toko lain di grup yang sama akan diberi kode baru yang unik seperti daftar di bawah:")}</div>
           <div style={{ maxHeight:320, overflowY:"auto", border:`1px solid ${T.gray200}`, borderRadius:8 }}>
             <table style={{ width:"100%", borderCollapse:"collapse", fontSize:12.5 }}>
               <thead><tr style={{ background:T.gray50, textAlign:"left" }}>
-                <th style={{ padding:"7px 10px" }}>Toko</th>
-                <th style={{ padding:"7px 10px" }}>Rute</th>
+                <th style={{ padding:"7px 10px" }}>{L("Toko")}</th>
+                <th style={{ padding:"7px 10px" }}>{L("Rute")}</th>
                 <th style={{ padding:"7px 10px" }}>Kode Lama</th>
                 <th style={{ padding:"7px 10px" }}>Kode Baru</th>
               </tr></thead>
@@ -991,43 +972,36 @@ function TabTokoImpl({ db, addRecord, updateRecord, deleteRecord, save, salesWil
       )}
 
       {pindahRuteModal && (
-        <Modal title={<><Icon.shuffle size={16} style={{verticalAlign:"-3px", marginRight:6}}/>Pindah Rute Massal — {selectedIds.length} Toko Terpilih</>} onClose={()=>setPindahRuteModal(false)}>
-          <div style={{ fontSize:13, color:T.gray600, marginBottom:16 }}>
-            Semua toko yang dicentang akan dipindahkan ke rute tujuan yang dipilih di bawah ini.
-            Berguna untuk migrasi banyak toko sekaligus (mis. rute dipecah/digabung, atau
-            toko-toko dialihkan ke sales/rute baru).
-          </div>
-          <SearchableSelect label="Filter Wilayah (opsional)" value={pindahRuteWilayahId}
+        <Modal title={<><Icon.shuffle size={16} style={{verticalAlign:"-3px", marginRight:6}}/>{L("Pindah Rute Massal — ")}{selectedIds.length}{L(" Toko Terpilih")}</>} onClose={()=>setPindahRuteModal(false)}>
+          <div style={{ fontSize:13, color:T.gray600, marginBottom:16 }}>{L("Semua toko yang dicentang akan dipindahkan ke rute tujuan yang dipilih di bawah ini. Berguna untuk migrasi banyak toko sekaligus (mis. rute dipecah/digabung, atau toko-toko dialihkan ke sales/rute baru).")}</div>
+          <SearchableSelect label={L("Filter Wilayah (opsional)")} value={pindahRuteWilayahId}
             onChange={v=>{ setPindahRuteWilayahId(v); setPindahRuteTarget(""); }}
-            options={wilayahOpts} placeholder="Pilih wilayah untuk mempersempit daftar rute..." />
-          <SearchableSelect label="Rute Tujuan" value={pindahRuteTarget}
+            options={wilayahOpts} placeholder={L("Pilih wilayah untuk mempersempit daftar rute...")} />
+          <SearchableSelect label={L("Rute Tujuan")} value={pindahRuteTarget}
             onChange={setPindahRuteTarget}
             options={pindahRuteWilayahId ? ruteOpts.filter(r=>r.wilayahId===pindahRuteWilayahId) : ruteOpts}
-            required placeholder="Cari rute / wilayah..." />
-          <div style={{ background:T.gray50, borderRadius:8, padding:"10px 14px", marginTop:4, marginBottom:8, fontSize:12, color:T.gray600 }}>
-            Toko terpilih: <b>{selectedIds.length}</b>
+            required placeholder={L("Cari rute / wilayah...")} />
+          <div style={{ background:T.gray50, borderRadius:8, padding:"10px 14px", marginTop:4, marginBottom:8, fontSize:12, color:T.gray600 }}>{L("Toko terpilih: ")}<b>{selectedIds.length}</b>
           </div>
           <div style={{ display:"flex", gap:10, justifyContent:"flex-end", marginTop:8 }}>
             <Btn variant="secondary" onClick={()=>setPindahRuteModal(false)}>Batal</Btn>
-            <Btn onClick={submitPindahRuteMassal}>Pindahkan {selectedIds.length} Toko</Btn>
+            <Btn onClick={submitPindahRuteMassal}>Pindahkan {selectedIds.length}{L(" Toko")}</Btn>
           </div>
         </Modal>
       )}
       {salesModal && (
-        <Modal title="Ubah Data Toko" onClose={()=>setSalesModal(null)} width={440}>
+        <Modal title={L("Ubah Data Toko")} onClose={()=>setSalesModal(null)} width={440}>
           {bolehUbahNamaToko
-            ? <Input label="Nama Toko" value={salesModal.namaBaru} required
-                onChange={v=>setSalesModal(m=>({ ...m, namaBaru: v }))} placeholder="cth: Toko Barokah" />
+            ? <Input label={L("Nama Toko")} value={salesModal.namaBaru} required
+                onChange={v=>setSalesModal(m=>({ ...m, namaBaru: v }))} placeholder={L("cth: Toko Barokah")} />
             : <div style={{ fontSize:13, marginBottom:12 }}><b>{salesModal.nama}</b></div>}
           {bolehPindahRuteToko && (
-            <SearchableSelect label="Rute" value={salesModal.ruteBaru}
+            <SearchableSelect label={L("Rute")} value={salesModal.ruteBaru}
               onChange={v=>setSalesModal(m=>({ ...m, ruteBaru: v }))}
-              options={ruteOpts} placeholder="Pilih rute di wilayahmu..." />
+              options={ruteOpts} placeholder={L("Pilih rute di wilayahmu...")} />
           )}
           <div style={{ fontSize:11.5, color:T.gray600, marginBottom:12 }}>
-            Hanya {[bolehUbahNamaToko && "nama", bolehPindahRuteToko && "rute (di wilayah kerjamu)"].filter(Boolean).join(" dan ")} yang berubah.
-            Kode, status, produk, dan stok toko tetap.
-          </div>
+            Hanya {[bolehUbahNamaToko && "nama", bolehPindahRuteToko && L("rute (di wilayah kerjamu)")].filter(Boolean).join(" dan ")}{L(" yang berubah. Kode, status, produk, dan stok toko tetap.")}</div>
           <div style={{ display:"flex", gap:10, justifyContent:"flex-end" }}>
             <Btn variant="secondary" onClick={()=>setSalesModal(null)}>Batal</Btn>
             <Btn onClick={submitUbahSales}>Simpan</Btn>
