@@ -1,4 +1,5 @@
 import React, { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
+import { produkDititip } from "../../lib/produkDititip";
 import { ambilLokasi, urlPeta } from "../../lib/lokasi";
 import { Badge, Btn, BulkActionBar, Card, ConfirmDelete, ExportMenu, FilterBar, ImportMenu, Input, Modal, SearchableSelect, StatCard, Table } from "../../components/ui";
 import { TabToko } from "../../features/toko/TabToko";
@@ -83,6 +84,8 @@ function TabKontrolImpl({ db, addRecord, updateRecord, deleteRecord, save, sales
   // Sales Pelapor di modal Tambah Kontrol terisi OTOMATIS sesuai wilayah toko yang
   // dipilih (lihat salesPerWilayah). Ref ini menandai kalau admin sudah mengetik/
   // mengubah nama itu sendiri, supaya pindah toko/wilayah tidak menimpa ketikannya.
+  const [produkTambahan, setProdukTambahan] = useState([]);
+  useEffect(() => { setProdukTambahan([]); }, [form.tokoId, modal]);
   const salesManualRef = useRef(false);
   // Tag lokasi: GPS diambil saat Simpan, lalu submit versi TERBARU (lewat ref) dipanggil,
   // supaya tidak memakai db/form lama yang tertangkap sebelum menunggu GPS.
@@ -841,7 +844,7 @@ function TabKontrolImpl({ db, addRecord, updateRecord, deleteRecord, save, sales
     // Konsekuensi: pindah rute LINTAS WILAYAH menggeser angka wilayah bulan lampau.
     const rute = toko ? (ruteByIdKontrol.get(toko.ruteId) || null) : null;
     const wilayah = rute ? (wilayahByIdKontrol.get(rute.wilayahId) || null) : null;
-    let totalRev = 0, totalBonus = 0, totalTerjual = 0;
+    let totalRev = 0, totalBonus = 0, totalTerjual = 0, totalRusak = 0;
     produkAktif.forEach(p => {
       const terjual = k[`terjual_${p.id}`]||0;
       totalRev += terjual * (p.harga||0);
@@ -849,10 +852,11 @@ function TabKontrolImpl({ db, addRecord, updateRecord, deleteRecord, save, sales
       // bonus per kontrol = jumlah pcs bonus produk (bukan uang)
       const bonusPcs = k[`bonusInput_${p.id}`] !== undefined ? Number(k[`bonusInput_${p.id}`]) : (p.bonus||0);
       totalBonus += bonusPcs;
+      totalRusak += Number(k[`rusak_${p.id}`]||0);
     });
     return { ...k, tokoNama:toko?.nama||"?", ruteNama:rute?.nama||"?",
       wilayahNama:wilayah?.nama||"?", ruteId:rute?.id||"", wilayahId:wilayah?.id||"",
-      totalRev, totalBonus, totalTerjual, toko, rute, wilayah };
+      totalRev, totalBonus, totalTerjual, totalRusak, toko, rute, wilayah };
   }), [db.kontrol, tokoByIdKontrol, ruteByIdKontrol, wilayahByIdKontrol, produkAktif]);
   const enriched = useMemo(
     () => isSalesRestricted ? enrichedSemua.filter(k => bolehWilayah(k.wilayahId)) : enrichedSemua,
@@ -1521,7 +1525,10 @@ function TabKontrolImpl({ db, addRecord, updateRecord, deleteRecord, save, sales
 
   function handleTokoChange(tokoId) {
     const updates = { tokoId };
-    produkAktif.forEach(p => { updates[`stok_${p.id}`] = getInitialStok(tokoId, p.id); });
+    produkAktif.forEach(p => {
+      Object.assign(updates, { [`stok_${p.id}`]: getInitialStok(tokoId, p.id), [`terjual_${p.id}`]: 0,
+        [`rusak_${p.id}`]: 0, [`bonusInput_${p.id}`]: p.bonus||0, [`ditarik_${p.id}`]: false });
+    });
     // Sales Pelapor otomatis mengikuti wilayah toko yang dipilih (kecuali sudah diubah manual).
     const wid = wilayahIdDariToko(tokoId);
     if (wid && !salesManualRef.current) updates.salesPelapor = salesPerWilayah[wid]?.utama || "";
@@ -1641,12 +1648,18 @@ function TabKontrolImpl({ db, addRecord, updateRecord, deleteRecord, save, sales
     // catatanStatus tetap disimpan apa adanya (boleh ada catatan meski ada penjualan)
     // Jika user tidak pilih status apapun → biarkan kosong (= Terjual normal)
     produkAktif.forEach(p => {
+      if (!produkModal.includes(p)) {
+        // Produk tidak dititipkan: jangan sampai bonus bawaan ikut terhitung.
+        Object.assign(payload, { [`stok_${p.id}`]: 0, [`terjual_${p.id}`]: 0, [`rusak_${p.id}`]: 0, [`bonusInput_${p.id}`]: 0, [`ditarik_${p.id}`]: false });
+        return;
+      }
       const ditarik = !!form[`ditarik_${p.id}`];
       // ✅ Kalau ditandai "Ditarik", paksa Stok Awal ke 0 apapun yang keisi di input
       // (mencegah sales lupa mengosongkan angka stok saat menandai produk ditarik)
       payload[`stok_${p.id}`] = ditarik ? 0 : Number(form[`stok_${p.id}`]||0);
       payload[`terjual_${p.id}`] = Number(form[`terjual_${p.id}`]||0);
       payload[`bonusInput_${p.id}`] = Number(form[`bonusInput_${p.id}`]||0);
+      payload[`rusak_${p.id}`] = Math.max(0, Number(form[`rusak_${p.id}`]||0));
       payload[`ditarik_${p.id}`] = ditarik;
     });
     // ✅ WORKFLOW PERSETUJUAN (disamakan dengan Penyesuaian Stok): "Stok Awal"
@@ -2165,10 +2178,11 @@ function TabKontrolImpl({ db, addRecord, updateRecord, deleteRecord, save, sales
       produkAktif.forEach(p => {
         const stok = Number(row[`Stok Awal: ${p.nama}`] ?? 0) || 0;
         const terjual = Number(row[`Terjual: ${p.nama}`] ?? 0) || 0;
-        const bonus = Number(row[`Bonus: ${p.nama}`] ?? p.bonus ?? 0) || 0;
+        const bonus = Number(row[`Bonus: ${p.nama}`] ?? (stok || terjual ? p.bonus : 0) ?? 0) || 0;
         payload[`stok_${p.id}`] = stok;
         payload[`terjual_${p.id}`] = terjual;
         payload[`bonusInput_${p.id}`] = bonus;
+        payload[`rusak_${p.id}`] = Math.max(0, Number(row[`Rusak: ${p.nama}`])||0);
         if (terjual > 0) adaTerjualRow = true;
       });
 
@@ -2233,6 +2247,10 @@ function TabKontrolImpl({ db, addRecord, updateRecord, deleteRecord, save, sales
   }
 
   const selToko = (db.toko||[]).find(t=>t.id===form.tokoId);
+  // Hanya produk yang dititipkan di toko ini (plus yang ditambahkan manual) yang diisi.
+  const recEdit = modal==="edit" ? (db.kontrol||[]).find(k=>k.id===form.id) : null;
+  const produkModal = produkDititip(produkAktif, selToko, recEdit, produkTambahan);
+  const produkBelumDititip = selToko ? produkAktif.filter(p=>!produkModal.includes(p)) : [];
   // ✅ Total Revenue & Bonus di header kini ikut menjumlahkan Penjualan Luar
   // Rute yang cocok dengan filter aktif — sebelumnya hanya menghitung entri
   // Kontrol Bulanan, jadi tidak konsisten dengan Rekap yang sudah menyertakan
@@ -2296,6 +2314,7 @@ function TabKontrolImpl({ db, addRecord, updateRecord, deleteRecord, save, sales
       { key:`stok_${p.id}`,        label:`Stok ${p.id}`, render:v=>fmtDash(v) },
       { key:`terjual_${p.id}`,     label:`Jual ${p.id}`, render:v=>fmtDash(v) },
       { key:`bonusInput_${p.id}`,  label:L`Bonus ${p.id} (pcs)`, render:(v,row)=>Number(v)>0 ? <span style={{ color:T.gold }}>{v}{L(" pcs")}</span> : "-" },
+      { key:`rusak_${p.id}`, label:`Rusak ${p.id}`, render:v=>fmtDash(v) },
     ]),
     { key:"totalRev",    label:"Revenue",    render:v=>Number(v)>0 ? <b style={{ color:T.green }}>{fmtRp(v)}</b> : "-" },
     { key:"totalBonus",  label:"Ttl Bonus",  render:v=>Number(v)>0 ? <b style={{ color:T.gold }}>{fmt(v)}{L(" pcs")}</b> : "-" },
@@ -2433,11 +2452,12 @@ function TabKontrolImpl({ db, addRecord, updateRecord, deleteRecord, save, sales
                     const stok = Number(k[`stok_${p.id}`]||0);
                     const jual = Number(k[`terjual_${p.id}`]||0);
                     const bonus = Number(k[`bonusInput_${p.id}`]||0);
+                    const rusak = Number(k[`rusak_${p.id}`]||0);
                     const ditarik = !!k[`ditarik_${p.id}`];
                     const stokSistem = Number(tk?.[`stok_${p.id}`]||0);
-                    return { p, stok, jual, bonus, ditarik, stokSistem, rev: jual*(p.harga||0) };
+                    return { p, stok, jual, bonus, rusak, ditarik, stokSistem, rev: jual*(p.harga||0) };
                   });
-                  const baris = semuaBaris.filter(r => r.stok>0 || r.jual>0 || r.bonus>0 || r.ditarik || r.stokSistem>0);
+                  const baris = semuaBaris.filter(r => r.stok>0 || r.jual>0 || r.bonus>0 || r.rusak>0 || r.ditarik || r.stokSistem>0);
                   const totalJual = semuaBaris.reduce((a,r)=>a+r.jual,0);
                   const totalBonus = semuaBaris.reduce((a,r)=>a+r.bonus,0);
                   const totalRev = semuaBaris.reduce((a,r)=>a+r.rev,0);
@@ -2506,6 +2526,7 @@ function TabKontrolImpl({ db, addRecord, updateRecord, deleteRecord, save, sales
                                 <th style={{ padding:"6px 8px" }}>Stok awal</th>
                                 <th style={{ padding:"6px 8px" }}>Terjual</th>
                                 <th style={{ padding:"6px 8px" }}>Bonus</th>
+                                <th style={{ padding:"6px 8px" }}>Rusak</th>
                                 <th style={{ padding:"6px 8px" }}>Revenue</th>
                               </tr>
                             </thead>
@@ -2521,6 +2542,7 @@ function TabKontrolImpl({ db, addRecord, updateRecord, deleteRecord, save, sales
                                     <td style={{ padding:"6px 8px", fontWeight:700, color: beda ? "#B45309" : T.gray800, background: beda ? "#FFFBEB" : "transparent" }}>{fmt(r.stok)}</td>
                                     <td style={{ padding:"6px 8px", fontWeight:700, color: r.jual>0 ? "#15803D" : T.gray400 }}>{fmt(r.jual)}</td>
                                     <td style={{ padding:"6px 8px", color: r.bonus>0 ? T.gold : T.gray400 }}>{fmt(r.bonus)}</td>
+                                    <td style={{ padding:"6px 8px" }}>{fmt(r.rusak)}</td>
                                     <td style={{ padding:"6px 8px" }}>{fmtRp(r.rev)}</td>
                                   </tr>
                                 );
@@ -2531,6 +2553,7 @@ function TabKontrolImpl({ db, addRecord, updateRecord, deleteRecord, save, sales
                                 <td style={{ textAlign:"left", padding:"6px 8px" }} colSpan={3}>Total</td>
                                 <td style={{ padding:"6px 8px" }}>{fmt(totalJual)}</td>
                                 <td style={{ padding:"6px 8px" }}>{fmt(totalBonus)}</td>
+                                <td style={{ padding:"6px 8px" }}>{fmt(baris.reduce((a,r)=>a+r.rusak,0))}</td>
                                 <td style={{ padding:"6px 8px" }}>{fmtRp(totalRev)}</td>
                               </tr>
                             </tfoot>
@@ -3073,6 +3096,7 @@ function TabKontrolImpl({ db, addRecord, updateRecord, deleteRecord, save, sales
                 { key:`stok_${p.id}`,       label:`Stok ${p.nama||p.id}` },
                 { key:`terjual_${p.id}`,    label:`Jual ${p.nama||p.id}` },
                 { key:`bonusInput_${p.id}`, label:L`Bonus ${p.nama||p.id} (pcs)` },
+                { key:`rusak_${p.id}`, label:`Rusak ${p.nama||p.id} (pcs)` },
               ]),
               { key:"totalRevFmt",  label:"Revenue (Rp)" },
               { key:"totalBonus",   label:L("Total Bonus (pcs)") },
@@ -3547,7 +3571,7 @@ function TabKontrolImpl({ db, addRecord, updateRecord, deleteRecord, save, sales
               <StatCard key={p.id}
                 label={p.nama}
                 value={L`${fmt(totalTerjual)} pcs`}
-                sub={L`Bonus: ${fmt(bonusTotal)} pcs`}
+                sub={L`Bonus: ${fmt(bonusTotal)} pcs · Rusak: ${fmt(data.reduce((a,k)=>a+Number(k[`rusak_${p.id}`]||0),0))}`}
                 icon={Icon.produk} color={T.gold} />
             );
           })}
@@ -3718,6 +3742,7 @@ function TabKontrolImpl({ db, addRecord, updateRecord, deleteRecord, save, sales
                                     <td key={p.id} style={{ padding:"6px 10px", textAlign:"center" }}>
                                       <div style={{ color:T.gray600, display:"flex", alignItems:"center", gap:3 }}><Icon.package size={11} strokeWidth={2}/>{fmtDash(e[`stok_${p.id}`])}</div>
                                       <div style={{ color:T.green, fontWeight:700, display:"flex", alignItems:"center", gap:3 }}><Icon.check size={12} strokeWidth={2.5}/>{fmtDash(e[`terjual_${p.id}`])}</div>
+                                      {Number(e[`rusak_${p.id}`])>0 && <div style={{ color:T.red, fontSize:11 }}>Rusak {e[`rusak_${p.id}`]}</div>}
                                     </td>
                                   ))}
                                   <td style={{ padding:"6px 10px", textAlign:"right", fontWeight:700, color:T.green }}>{fmtRp(e.totalRev)}</td>
@@ -4140,7 +4165,7 @@ function TabKontrolImpl({ db, addRecord, updateRecord, deleteRecord, save, sales
           {selToko && (
             <div style={{ background:T.greenLt, borderRadius:8, padding:"10px 14px", marginBottom:14, fontSize:12 }}>
               <b style={{ color:T.green }}>{PRODUK_LBL}{L(" toko ini:")}</b>
-              {" "}{produkAktif.filter(p=>selToko[`produk_${p.id}`]).map(p=>p.nama).join(", ")||`Semua ${produkLbl}`}
+              {" "}{produkModal.map(p=>p.nama).join(", ")||"Belum ada"}`}
             </div>
           )}
 
@@ -4175,7 +4200,7 @@ function TabKontrolImpl({ db, addRecord, updateRecord, deleteRecord, save, sales
                   Produk yang belum pernah diatur urutannya (data lama)
                   fallback ke urutan aslinya di array db.produk, supaya
                   tampilan yang sudah ada tidak tiba-tiba berubah. */}
-              {produkAktif.map(p => {
+              {produkModal.map(p => {
                 const terjual = Number(form[`terjual_${p.id}`]||0);
                 const bonusPcs = Number(form[`bonusInput_${p.id}`]||0);
                 const ditarik = !!form[`ditarik_${p.id}`];
@@ -4212,6 +4237,13 @@ function TabKontrolImpl({ db, addRecord, updateRecord, deleteRecord, save, sales
                         style={{ width:"100%", padding:"6px 10px", border:`1.5px solid ${terjual>0?T.green:T.gray200}`,
                           borderRadius:7, fontSize:13, fontFamily:"inherit", boxSizing:"border-box" }} />
                     </div>
+                    <div style={{ marginBottom:8 }}>
+                      <div style={{ fontSize:11, color:T.red, marginBottom:3 }}>Produk Rusak (pcs)</div>
+                      <input type="number" value={nilaiInput(form[`rusak_${p.id}`])} placeholder="-"
+                        onChange={e=>f(`rusak_${p.id}`,e.target.value)} min={0}
+                        style={{ width:"100%", padding:"6px 10px", border:`1.5px solid ${T.gray200}`,
+                          borderRadius:7, fontSize:13, fontFamily:"inherit", boxSizing:"border-box" }} />
+                    </div>
                     <div style={{ marginBottom:4 }}>
                       <div style={{ fontSize:11, color:T.gold, marginBottom:3, display:"flex", alignItems:"center", gap:4 }}><Icon.gift size={12} strokeWidth={2}/> Bonus {PRODUK_LBL}{L(" (pcs)")}</div>
                       <input type="number" value={nilaiInput(form[`bonusInput_${p.id}`])} placeholder="-"
@@ -4227,6 +4259,15 @@ function TabKontrolImpl({ db, addRecord, updateRecord, deleteRecord, save, sales
                 );
               })}
             </div>
+            {!selToko && <div style={{ fontSize:12, color:T.gray400 }}>Pilih toko dulu untuk menampilkan produknya.</div>}
+            {produkBelumDititip.length > 0 && (
+              <div style={{ display:"flex", flexWrap:"wrap", gap:6, alignItems:"center", marginTop:10 }}>
+                <span style={{ fontSize:11, color:T.gray500 }}>Tambah produk yang baru dititip:</span>
+                {produkBelumDititip.map(p => (
+                  <Btn key={p.id} size="sm" variant="secondary" onClick={()=>setProdukTambahan(x=>[...x, p.id])}>+ {p.nama}</Btn>
+                ))}
+              </div>
+            )}
           </div>
 
           {/* Revenue & Bonus estimasi */}
@@ -4240,7 +4281,7 @@ function TabKontrolImpl({ db, addRecord, updateRecord, deleteRecord, save, sales
             <div style={{ display:"flex", justifyContent:"space-between", marginTop:4 }}>
               <span><b style={{ color:T.orange }}>Total Bonus {PRODUK_LBL}:</b></span>
               <span style={{ fontWeight:800, color:T.orange }}>
-                {fmt(produkAktif.reduce((s,p)=>s+(Number(form[`bonusInput_${p.id}`])||0),0))}{L(" pcs")}</span>
+                {fmt(produkModal.reduce((s,p)=>s+(Number(form[`bonusInput_${p.id}`])||0),0))}{L(" pcs")}</span>
             </div>
           </div>
 
