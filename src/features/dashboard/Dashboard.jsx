@@ -10,6 +10,7 @@ import { loadAppConfig, getBusinessProfile } from "../../config/appConfig";
 
 const PR = getBusinessProfile(loadAppConfig().brand).produk;
 import { PerhatianToko } from "./PerhatianToko.jsx";
+import { L } from "../../config/istilah";
 
 export function MiniBar({ value, max, color }) {
   const pct = max>0 ? Math.round((value/max)*100) : 0;
@@ -133,19 +134,19 @@ function DashboardImpl({ db, analytics, salesWilayahIds, dataStillSyncing, boleh
     { kategori:"💰 KEUANGAN",      metrik:"Total Revenue",          nilai:fmtRp(totalRev) },
     // Opsi C: Sales tidak melihat laba (setelan HPP/margin hanya bisa dibaca Admin/Manajer)
     ...(isSalesRestricted ? [] : [
-      { kategori:"",                  metrik:metodeHppGlobal === "otomatis" ? "Laba Bersih Est. (HPP Produk Riil)" : `Laba Bersih Est. (${marginPctGlobal}% margin)`, nilai:fmtRp(labaBersih) },
+      { kategori:"",                  metrik:metodeHppGlobal === "otomatis" ? L("Laba Bersih Est. (HPP Produk Riil)") : `Laba Bersih Est. (${marginPctGlobal}% margin)`, nilai:fmtRp(labaBersih) },
     ]),
     { kategori:"",                  metrik:"",                       nilai:"" },
     // ── Master Data ──
-    { kategori:"🏪 MASTER DATA",   metrik:"Toko Aktif",             nilai:`${tokoAktif} dari ${tokoTotalScoped}` },
-    { kategori:"",                  metrik:"Total Wilayah",          nilai:isSalesRestricted ? 1 : (db.wilayah||[]).length },
-    { kategori:"",                  metrik:"Total Rute",             nilai:ruteTotalScoped },
+    { kategori:"🏪 MASTER DATA",   metrik:L("Toko Aktif"),             nilai:`${tokoAktif} dari ${tokoTotalScoped}` },
+    { kategori:"",                  metrik:L("Total Wilayah"),          nilai:isSalesRestricted ? 1 : (db.wilayah||[]).length },
+    { kategori:"",                  metrik:L("Total Rute"),             nilai:ruteTotalScoped },
     { kategori:"",                  metrik:`Total ${PR} Aktif`,     nilai:(db.produk||[]).filter(p=>p.aktif!==false).length },
     { kategori:"",                  metrik:"Pengguna Terdaftar",     nilai:(db.pengguna||[]).length },
     { kategori:"",                  metrik:"",                       nilai:"" },
     // ── Aktivitas ──
-    { kategori:"📋 AKTIVITAS",     metrik:"Entri Kontrol",          nilai:kontrolUntukRentang.length },
-    { kategori:"",                  metrik:"Total Bonus (pcs)",      nilai:fmt(_totalBonus) },
+    { kategori:"📋 AKTIVITAS",     metrik:L("Entri Kontrol"),          nilai:kontrolUntukRentang.length },
+    { kategori:"",                  metrik:L("Total Bonus (pcs)"),      nilai:fmt(_totalBonus) },
     { kategori:"",                  metrik:"",                       nilai:"" },
     // ── Revenue per Wilayah ──
     { kategori:"📍 REVENUE / WILAYAH", metrik:"",                   nilai:"" },
@@ -164,30 +165,30 @@ function DashboardImpl({ db, analytics, salesWilayahIds, dataStillSyncing, boleh
       {isSalesRestricted && (
         <div style={{ background:T.greenLt, border:`1px solid ${T.greenMid}44`, borderRadius:10,
           padding:"10px 16px", marginBottom:14, fontSize:12, color:T.green, display:"flex", alignItems:"center", gap:8, fontWeight:600 }}>
-          <Icon.lock size={14} strokeWidth={2} /> Dashboard ini menampilkan data wilayah: <b>{namaWilayah(salesWilayahIds, db.wilayah) || "belum diatur — hubungi Admin"}</b>
+          <Icon.lock size={14} strokeWidth={2} />{L(" Dashboard ini menampilkan data wilayah: ")}<b>{namaWilayah(salesWilayahIds, db.wilayah) || "belum diatur — hubungi Admin"}</b>
         </div>
       )}
       <div style={{ display:"flex", justifyContent:"space-between", alignItems:"center", marginBottom:4 }}>
         <div style={{ fontSize:18, fontWeight:700, color:T.gray800, display:"flex", alignItems:"center", gap:7 }}><Icon.dashboard size={19} strokeWidth={2} /> Dashboard</div>
         <ExportMenu data={dashboardExportRows} columns={dashboardExportCols} title="Dashboard Ringkasan" filename="dashboard_summary" />
       </div>
-      <div style={{ fontSize:12, color:T.gray400, marginBottom:20 }}>Data real-time dari semua master data & kontrol bulanan</div>
+      <div style={{ fontSize:12, color:T.gray400, marginBottom:20 }}>{L("Data real-time dari semua master data & kontrol bulanan")}</div>
 
       <div className="gw-stat-grid gw-dash-stats" style={{ marginBottom:20 }}>
-        <StatCard label="Toko Aktif"      value={tokoAktif}            sub={`dari ${tokoTotalScoped} total`} icon={Icon.toko} color={T.green} />
-        <StatCard label="Total Wilayah"   value={isSalesRestricted ? 1 : (db.wilayah||[]).length} sub={`${ruteTotalScoped} rute`}   icon={Icon.wilayah} color={T.teal} />
+        <StatCard label={L("Toko Aktif")}      value={tokoAktif}            sub={`dari ${tokoTotalScoped} total`} icon={Icon.toko} color={T.green} />
+        <StatCard label={L("Total Wilayah")}   value={isSalesRestricted ? 1 : (db.wilayah||[]).length} sub={L`${ruteTotalScoped} rute`}   icon={Icon.wilayah} color={T.teal} />
         <StatCard label="Total Pendapatan" value={fmtRp(totalRev)}      sub={totalPendapatanSub}                 icon={Icon.wallet} color={T.gold}
-          pending={dataStillSyncing} pendingTitle="Data kontrol masih disinkronkan di latar belakang — Total Pendapatan bisa masih bertambah" />
+          pending={dataStillSyncing} pendingTitle={L("Data kontrol masih disinkronkan di latar belakang — Total Pendapatan bisa masih bertambah")} />
         {/* Opsi C: laba disembunyikan dari Sales */}
         {!isSalesRestricted && (
-          <StatCard label="Laba Bersih Est." value={fmtRp(labaBersih)}    sub={metodeHppGlobal === "otomatis" ? `HPP Produk Riil · ${totalPendapatanSub}` : `${marginPctGlobal}% margin · ${totalPendapatanSub}`} icon={Icon.rekap} color={T.green}
+          <StatCard label="Laba Bersih Est." value={fmtRp(labaBersih)}    sub={metodeHppGlobal === "otomatis" ? L`HPP Produk Riil · ${totalPendapatanSub}` : `${marginPctGlobal}% margin · ${totalPendapatanSub}`} icon={Icon.rekap} color={T.green}
             pending={dataStillSyncing} pendingTitle="Dihitung dari Total Pendapatan yang masih disinkronkan" />
         )}
         <StatCard label={`Total ${PR}`} value={(db.produk||[]).filter(p=>p.aktif!==false).length+" "+PR.toLowerCase()} sub="aktif" icon={Icon.produk} color={T.purple} />
-        <StatCard label="Entri Kontrol"   value={kontrolUntukRentang.length} sub="total transaksi"                  icon={Icon.kontrol} color={T.blue}
-          pending={dataStillSyncing} pendingTitle="Jumlah entri kontrol masih bertambah, data sedang disinkronkan" />
-        <StatCard label="Total Bonus"     value={`${fmt(_totalBonus)} pcs`} sub="diberikan ke toko" icon={Icon.gift} color={T.orange}
-          pending={dataStillSyncing} pendingTitle="Dihitung dari data kontrol yang masih disinkronkan" />
+        <StatCard label={L("Entri Kontrol")}   value={kontrolUntukRentang.length} sub="total transaksi"                  icon={Icon.kontrol} color={T.blue}
+          pending={dataStillSyncing} pendingTitle={L("Jumlah entri kontrol masih bertambah, data sedang disinkronkan")} />
+        <StatCard label="Total Bonus"     value={L`${fmt(_totalBonus)} pcs`} sub={L("diberikan ke toko")} icon={Icon.gift} color={T.orange}
+          pending={dataStillSyncing} pendingTitle={L("Dihitung dari data kontrol yang masih disinkronkan")} />
         <StatCard label="Pengguna"        value={(db.pengguna||[]).length} sub="terdaftar"                       icon={Icon.user} color={T.gray600} />
       </div>
 
@@ -196,13 +197,12 @@ function DashboardImpl({ db, analytics, salesWilayahIds, dataStillSyncing, boleh
       <div className="gw-grid2" style={{ display:"grid", gridTemplateColumns:"1fr 1fr", gap:16, marginBottom:16 }}>
         <Card>
           <div style={{ fontSize:14, fontWeight:700, color:T.gray800, marginBottom:14, display:"flex", alignItems:"center", gap:6 }}>
-            <Icon.wilayah size={16} strokeWidth={2} style={{display:"inline", verticalAlign:"-3px"}}/>Revenue per Wilayah
-            {/* ✅ FIX (audit): StatCard "Total Pendapatan" di atas sudah
+            <Icon.wilayah size={16} strokeWidth={2} style={{display:"inline", verticalAlign:"-3px"}}/>{L("Revenue per Wilayah")}{/* ✅ FIX (audit): StatCard "Total Pendapatan" di atas sudah
                 menandai dataStillSyncing, tapi rincian per-wilayah di kartu
                 ini (sumbernya sama persis) belum — disamakan supaya tidak
                 kelihatan seperti angka final saat masih disinkronkan. */}
             {dataStillSyncing && (
-              <span title="Data kontrol masih disinkronkan di latar belakang — revenue per wilayah bisa masih bertambah"
+              <span title={L("Data kontrol masih disinkronkan di latar belakang — revenue per wilayah bisa masih bertambah")}
                 style={{ fontSize:11, color:T.gold, fontWeight:700 }}>
                 <Icon.refresh size={11} strokeWidth={2} style={{verticalAlign:"-2px", marginRight:3}}/>masih memuat…
               </span>
@@ -217,7 +217,7 @@ function DashboardImpl({ db, analytics, salesWilayahIds, dataStillSyncing, boleh
               </div>
               <div style={{ display:"flex", alignItems:"center", gap:8 }}>
                 <MiniBar value={w.rev} max={maxRev} color={T.green} />
-                <span style={{ fontSize:11, color:T.gray400, minWidth:60, textAlign:"right" }}>{w.tokoCount} toko</span>
+                <span style={{ fontSize:11, color:T.gray400, minWidth:60, textAlign:"right" }}>{w.tokoCount}{L(" toko")}</span>
               </div>
             </div>
           ))}
@@ -227,13 +227,13 @@ function DashboardImpl({ db, analytics, salesWilayahIds, dataStillSyncing, boleh
           <div style={{ fontSize:14, fontWeight:700, color:T.gray800, marginBottom:14, display:"flex", alignItems:"center", gap:6 }}>
             <Icon.produk size={16} strokeWidth={2} style={{display:"inline", verticalAlign:"-3px"}}/>Performa {PR}
             {dataStillSyncing && (
-              <span title="Data kontrol masih disinkronkan di latar belakang — angka per produk bisa masih bertambah"
+              <span title={L("Data kontrol masih disinkronkan di latar belakang — angka per produk bisa masih bertambah")}
                 style={{ fontSize:11, color:T.gold, fontWeight:700 }}>
                 <Icon.refresh size={11} strokeWidth={2} style={{verticalAlign:"-2px", marginRight:3}}/>masih memuat…
               </span>
             )}
           </div>
-          {produkStatsScoped.length===0 && <div style={{ color:T.gray400, fontSize:12 }}>Belum ada data produk</div>}
+          {produkStatsScoped.length===0 && <div style={{ color:T.gray400, fontSize:12 }}>{L("Belum ada data produk")}</div>}
           {produkStatsScoped.map((p, i) => {
             const maxP = Math.max(...produkStatsScoped.map(x=>x.terjual),1);
             const COLORS = [T.green,T.blue,T.orange,T.purple,T.teal,T.red,T.gold];
@@ -242,7 +242,7 @@ function DashboardImpl({ db, analytics, salesWilayahIds, dataStillSyncing, boleh
               <div key={p.id} style={{ marginBottom:14 }}>
                 <div style={{ display:"flex", justifyContent:"space-between", marginBottom:4 }}>
                   <span style={{ fontSize:13, fontWeight:600 }}>{p.nama}</span>
-                  <span style={{ fontSize:12, fontWeight:700, color }}>{fmt(p.terjual)} pcs</span>
+                  <span style={{ fontSize:12, fontWeight:700, color }}>{fmt(p.terjual)}{L(" pcs")}</span>
                 </div>
                 <div style={{ display:"flex", alignItems:"center", gap:8 }}>
                   <MiniBar value={p.terjual} max={maxP} color={color} />
@@ -250,8 +250,7 @@ function DashboardImpl({ db, analytics, salesWilayahIds, dataStillSyncing, boleh
                 </div>
                 {p.bonus>0 && (
                   <div style={{ fontSize:11, color:T.gold, marginTop:2 }}>
-                    Bonus default: {p.bonus} pcs/kunjungan
-                  </div>
+                    Bonus default: {p.bonus}{L(" pcs/kunjungan")}</div>
                 )}
               </div>
             );
@@ -262,9 +261,8 @@ function DashboardImpl({ db, analytics, salesWilayahIds, dataStillSyncing, boleh
       <div className="gw-grid2" style={{ display:"grid", gridTemplateColumns:"1fr 1fr", gap:16, marginBottom:16 }}>
         <Card>
           <div style={{ fontSize:14, fontWeight:700, color:T.gray800, marginBottom:14, display:"flex", alignItems:"center", gap:6 }}>
-            <Icon.rute size={16} strokeWidth={2} style={{display:"inline", verticalAlign:"-3px"}}/>Rute Aktif
-            {dataStillSyncing && (
-              <span title="Data kontrol masih disinkronkan di latar belakang — kolom Pcs Terjual/Revenue bisa masih bertambah"
+            <Icon.rute size={16} strokeWidth={2} style={{display:"inline", verticalAlign:"-3px"}}/>{L("Rute Aktif")}{dataStillSyncing && (
+              <span title={L("Data kontrol masih disinkronkan di latar belakang — kolom Pcs Terjual/Revenue bisa masih bertambah")}
                 style={{ fontSize:11, color:T.gold, fontWeight:700 }}>
                 <Icon.refresh size={11} strokeWidth={2} style={{verticalAlign:"-2px", marginRight:3}}/>masih memuat…
               </span>
@@ -273,20 +271,20 @@ function DashboardImpl({ db, analytics, salesWilayahIds, dataStillSyncing, boleh
           <table style={{ width:"100%", borderCollapse:"collapse", fontSize:12 }}>
             <thead>
               <tr style={{ borderBottom:`2px solid ${T.gray200}` }}>
-                {["Rute","Wilayah","Toko","Pcs Terjual","Revenue"].map(h=>(
+                {[L("Rute"),L("Wilayah"),L("Toko"),L("Pcs Terjual"),"Revenue"].map(h=>(
                   <th key={h} style={{ padding:"6px 8px", textAlign:"left", color:T.gray600, fontWeight:700, fontSize:11 }}>{h}</th>
                 ))}
               </tr>
             </thead>
             <tbody>
               {perRute.length===0 ? (
-                <tr><td colSpan={5} style={{ padding:16, textAlign:"center", color:T.gray400 }}>Belum ada rute</td></tr>
+                <tr><td colSpan={5} style={{ padding:16, textAlign:"center", color:T.gray400 }}>{L("Belum ada rute")}</td></tr>
               ) : perRute.map((r,i)=>(
                 <tr key={r.id} style={{ borderBottom:`1px solid ${T.gray100}`, background:i%2===0?T.white:T.gray50 }}>
                   <td style={{ padding:"7px 8px", fontWeight:600 }}>
                     {r.nama}
                     {r.luarRuteCount>0 && (
-                      <span title={`${r.luarRuteCount} penjualan luar rute ikut dihitung di rute ini`}
+                      <span title={L`${r.luarRuteCount} penjualan luar rute ikut dihitung di rute ini`}
                         style={{ marginLeft:5, fontSize:10, color:T.purple, display:"inline-flex", alignItems:"center", gap:2 }}><Icon.rute size={10} strokeWidth={2.5} />×{r.luarRuteCount}</span>
                     )}
                   </td>
@@ -302,8 +300,8 @@ function DashboardImpl({ db, analytics, salesWilayahIds, dataStillSyncing, boleh
 
         {!isSalesRestricted && (
           <Card>
-            <div style={{ fontSize:14, fontWeight:700, color:T.gray800, marginBottom:4 }}><Icon.wallet size={16} strokeWidth={2} style={{display:"inline", verticalAlign:"-3px", marginRight:6}}/>Simulasi Bagi Hasil</div>
-            <div style={{ fontSize:11, color:T.gray400, marginBottom:14 }}>{metodeHppGlobal === "otomatis" ? "Dihitung dari HPP Produk Riil (Harga Modal)" : `Asumsi margin laba bersih ${marginPctGlobal}% dari pendapatan`} · ikut konfigurasi Tab Bagi Hasil</div>
+            <div style={{ fontSize:14, fontWeight:700, color:T.gray800, marginBottom:4 }}><Icon.wallet size={16} strokeWidth={2} style={{display:"inline", verticalAlign:"-3px", marginRight:6}}/>{L("Simulasi Bagi Hasil")}</div>
+            <div style={{ fontSize:11, color:T.gray400, marginBottom:14 }}>{metodeHppGlobal === "otomatis" ? L("Dihitung dari HPP Produk Riil (Harga Modal)") : `Asumsi margin laba bersih ${marginPctGlobal}% dari pendapatan`}{L(" · ikut konfigurasi Tab Bagi Hasil")}</div>
             {bagiHasil.map((b,i)=>(
               <div key={i} style={{ display:"flex", justifyContent:"space-between", alignItems:"center",
                 padding:"10px 12px", borderRadius:8, marginBottom:8, background:i===0?T.greenLt:T.gray50 }}>
@@ -325,9 +323,8 @@ function DashboardImpl({ db, analytics, salesWilayahIds, dataStillSyncing, boleh
       {/* Kontrol Terbaru */}
       <Card>
         <div style={{ fontSize:14, fontWeight:700, color:T.gray800, marginBottom:14, display:"flex", alignItems:"center", gap:6 }}>
-          <Icon.kontrol size={16} strokeWidth={2} style={{display:"inline", verticalAlign:"-3px"}}/>Data Kontrol Terbaru
-          {dataStillSyncing && (
-            <span title="Data kontrol masih disinkronkan di latar belakang — daftar di bawah bisa belum lengkap"
+          <Icon.kontrol size={16} strokeWidth={2} style={{display:"inline", verticalAlign:"-3px"}}/>{L("Data Kontrol Terbaru")}{dataStillSyncing && (
+            <span title={L("Data kontrol masih disinkronkan di latar belakang — daftar di bawah bisa belum lengkap")}
               style={{ fontSize:11, color:T.gold, fontWeight:700 }}>
               <Icon.refresh size={11} strokeWidth={2} style={{verticalAlign:"-2px", marginRight:3}}/>masih memuat…
             </span>
@@ -340,13 +337,13 @@ function DashboardImpl({ db, analytics, salesWilayahIds, dataStillSyncing, boleh
             ? analytics.kontrol.filter(k=>bolehWilayah(k.wilayahId))
             : analytics.kontrol;
           return kontrolScoped.length===0 ? (
-          <div style={{ textAlign:"center", color:T.gray400, padding:20 }}>Belum ada data kontrol</div>
+          <div style={{ textAlign:"center", color:T.gray400, padding:20 }}>{L("Belum ada data kontrol")}</div>
         ) : (
           <div style={{ overflowX:"auto" }}>
             <table style={{ width:"100%", borderCollapse:"collapse", fontSize:13 }}>
               <thead>
                 <tr style={{ background:T.gray50, borderBottom:`2px solid ${T.gray200}` }}>
-                  {["Toko","Wilayah","Tanggal","Revenue","Status"].map(h=>(
+                  {[L("Toko"),L("Wilayah"),"Tanggal","Revenue","Status"].map(h=>(
                     <th key={h} style={{ padding:"10px 14px", textAlign:"left", fontWeight:700, color:T.gray600, fontSize:11, textTransform:"uppercase" }}>{h}</th>
                   ))}
                 </tr>

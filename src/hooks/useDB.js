@@ -15,6 +15,7 @@ import { downloadJSON } from "../lib/fileSave";
 import { ambilSnapshotServer, simpanBackupCloud, daftarBackupMeta, ambilIsiBackup, jalankanReset, jalankanRestore, snapshotKosong } from "../lib/backupRestore";
 import { tglLokal } from "../lib/format";
 import { pisahRecordProduk, polosProduk, bersihkanProdukHpp, gabungkanHppKeProduk, bangunMigrasiHpp } from "../lib/hppRahasia";
+import { L } from "../config/istilah";
 
 // [TB-DIAG] Logging sementara untuk melacak kenapa record tutupBuku hilang. Filter Console dengan "[TB]".
 const TB = (...a) => { try { console.log("[TB]", new Date().toISOString().slice(11, 23), ...a); } catch { /* noop */ } };
@@ -1734,7 +1735,7 @@ export function useDB(user) {
       const snap = await get(ref(rtdb, `consiq_data/shared/kontrol/${year}`));
       const yearData = snap.val();
       if (!yearData || Object.keys(yearData).length === 0) {
-        return { ok: false, message: `Tidak ada data kontrol tahun ${year} untuk diarsipkan.` };
+        return { ok: false, message: L`Tidak ada data kontrol tahun ${year} untuk diarsipkan.` };
       }
       const recordCount = Object.keys(yearData).length;
 
@@ -1754,7 +1755,7 @@ export function useDB(user) {
       const fileData = await gdriveUploadJSON(
         `consiq_arsip_kontrol_${year}.json`,
         { year, archivedAt, recordCount, data: yearData },
-        `${loadAppConfig().brand.appName || "App"} - Arsip Kontrol Bulanan tahun ${year}`
+        L`${loadAppConfig().brand.appName || "App"} - Arsip Kontrol Bulanan tahun ${year}`
       );
       if (!fileData?.id) {
         return { ok: false, message: "Upload arsip tampak gagal (tidak dapat file ID) — data ASLI di database tidak diubah, aman untuk dicoba lagi." };
@@ -1817,7 +1818,7 @@ export function useDB(user) {
       });
       await refreshArchivedYears();
 
-      const baseMsg = `${recordCount} data kontrol tahun ${year} berhasil diarsipkan ke Google Drive dan dihapus dari database aktif.`;
+      const baseMsg = L`${recordCount} data kontrol tahun ${year} berhasil diarsipkan ke Google Drive dan dihapus dari database aktif.`;
       const message = cleanupWarnings.length > 0
         ? `${baseMsg} Namun ada langkah pembersihan tambahan yang gagal: ${cleanupWarnings.join(" ")}`
         : baseMsg;
@@ -1828,7 +1829,7 @@ export function useDB(user) {
         // Data live SUDAH terhapus (dan sudah tersimpan aman di Drive) —
         // jangan lagi bilang "data ASLI tidak diubah", supaya admin tidak
         // salah kira proses belum jalan sama sekali dan mengulang upload.
-        return { ok: false, partiallyDone: true, message: `Data kontrol tahun ${year} sudah terlanjur terhapus dari database aktif dan sudah tersimpan di Google Drive, tapi ada masalah lanjutan (${e.message}). Cek menu "Riwayat Arsip" — kalau file Drive-nya ada, data AMAN, tidak perlu upload ulang.` };
+        return { ok: false, partiallyDone: true, message: L`Data kontrol tahun ${year} sudah terlanjur terhapus dari database aktif dan sudah tersimpan di Google Drive, tapi ada masalah lanjutan (${e.message}). Cek menu "Riwayat Arsip" — kalau file Drive-nya ada, data AMAN, tidak perlu upload ulang.` };
       }
       return { ok: false, message: `Gagal mengarsipkan: ${e.message}. Data ASLI tidak diubah — aman untuk dicoba lagi.` };
     }

@@ -5,7 +5,7 @@ import { loadAppConfig } from "../../config/appConfig";
 import { fmtRp } from "../../lib/format";
 import { T } from "../../theme/tokens";
 import { Icon } from "../../theme/icons.jsx";
-import { produkLbl } from "../../config/istilah";
+import { L, produkLbl } from "../../config/istilah";
 
 // Referensi tarif (per pengetahuan terkini, HARUS dicek ulang di pajak.go.id
 // karena aturan pajak bisa berubah sewaktu-waktu — lihat disclaimer di UI):
@@ -174,7 +174,7 @@ export function LaporanPajak({ akuntansi, revPeriode, periodeMode, PERIODE_LABEL
       <Card style={{ marginTop: 16 }}>
         <div style={{ fontSize: 13, fontWeight: 700, color: T.gray700, marginBottom: 10 }}>Kewajiban lain yang perlu dicek terpisah</div>
         <ul style={{ margin: 0, paddingLeft: 18, fontSize: 12, color: T.gray600, lineHeight: 1.9 }}>
-          <li><b>PPh 21</b> — jika ada karyawan/sales bergaji tetap, potong & setor PPh 21 masing-masing (belum dihitung di sini, butuh data payroll).</li>
+          <li><b>PPh 21</b>{L(" — jika ada karyawan/sales bergaji tetap, potong & setor PPh 21 masing-masing (belum dihitung di sini, butuh data payroll).")}</li>
           <li><b>PPh 23</b> — jika ada jasa/sewa dari pihak lain yang dibayar perusahaan.</li>
           <li><b>Pajak Daerah</b> — retribusi/pajak reklame, pajak restoran, dsb., tergantung jenis usaha & lokasi.</li>
         </ul>

@@ -5,7 +5,7 @@ import { useAnalitikConfig } from "../../lib/analitikConfig";
 import { fmt } from "../../lib/format";
 import { T } from "../../theme/tokens";
 import { Icon } from "../../theme/icons.jsx";
-import { produkLbl } from "../../config/istilah";
+import { L, produkLbl } from "../../config/istilah";
 
 const BULAN = ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"];
 const tglPendek = (s) => (s && s.length >= 10 ? `${+s.slice(8, 10)} ${BULAN[+s.slice(5, 7) - 1]}` : "—");
@@ -134,9 +134,7 @@ function PerhatianTokoImpl({ db, salesWilayahIds, dataStillSyncing, bolehAtur })
       )}
 
       {dataStillSyncing && (
-        <div style={{ fontSize: 11, color: T.gold, fontWeight: 700, marginBottom: 8 }}>
-          Data kontrol masih disinkronkan — daftar bisa berubah.
-        </div>
+        <div style={{ fontSize: 11, color: T.gold, fontWeight: 700, marginBottom: 8 }}>{L("Data kontrol masih disinkronkan — daftar bisa berubah.")}</div>
       )}
       <div style={{ display: "flex", gap: 8, marginBottom: 12, flexWrap: "wrap" }}>
         {tabBtn("restok", "Perkiraan stok habis", hasil.restok.length)}
@@ -145,7 +143,7 @@ function PerhatianTokoImpl({ db, salesWilayahIds, dataStillSyncing, bolehAtur })
 
       {daftar.length === 0 && (
         <div style={{ color: T.gray400, fontSize: 12 }}>
-          {tab === "restok" ? "Tidak ada toko yang diperkirakan kehabisan stok sebelum kunjungan berikutnya." : `Tidak ada toko yang lebih dari ${hasil.opsi.terlambatHari} hari belum dikontrol.`}
+          {tab === "restok" ? L("Tidak ada toko yang diperkirakan kehabisan stok sebelum kunjungan berikutnya.") : L`Tidak ada toko yang lebih dari ${hasil.opsi.terlambatHari} hari belum dikontrol.`}
         </div>
       )}
 
@@ -158,7 +156,7 @@ function PerhatianTokoImpl({ db, salesWilayahIds, dataStillSyncing, bolehAtur })
               : <Badge color={x.hari > 2 * hasil.opsi.terlambatHari ? T.red : T.orange}>{x.hari} hari</Badge>}
           </div>
           <div style={{ fontSize: 11, color: T.gray400, marginTop: 2 }}>
-            {lokasi(x) || "—"} · kontrol terakhir {tglPendek(x.terakhir)}{x.bermasalah ? " · terakhir berstatus Bermasalah" : ""}
+            {lokasi(x) || "—"}{L(" · kontrol terakhir ")}{tglPendek(x.terakhir)}{x.bermasalah ? " · terakhir berstatus Bermasalah" : ""}
           </div>
           {tab === "restok" && x.produk.slice(0, 3).map((p) => (
             <div key={p.produkId} style={{ fontSize: 11, color: T.gray600, marginTop: 2 }}>
@@ -166,7 +164,7 @@ function PerhatianTokoImpl({ db, salesWilayahIds, dataStillSyncing, bolehAtur })
             </div>
           ))}
           {tab === "restok" && x.produk.length > 3 && (
-            <div style={{ fontSize: 11, color: T.gray400, marginTop: 2 }}>+{x.produk.length - 3} produk lain</div>
+            <div style={{ fontSize: 11, color: T.gray400, marginTop: 2 }}>+{x.produk.length - 3}{L(" produk lain")}</div>
           )}
         </div>
       ))}
@@ -179,10 +177,9 @@ function PerhatianTokoImpl({ db, salesWilayahIds, dataStillSyncing, bolehAtur })
       )}
 
       <div style={{ fontSize: 10.5, color: T.gray400, marginTop: 12, lineHeight: 1.5 }}>
-        Perkiraan dari penjualan antar-kunjungan yang tercatat (jendela ±{hasil.opsi.jendelaTargetHari} hari), bukan kepastian.
-        Produk dengan data kurang dari {hasil.opsi.jendelaMinHari} hari tidak ditandai
+        Perkiraan dari penjualan antar-kunjungan yang tercatat (jendela ±{hasil.opsi.jendelaTargetHari}{L(" hari), bukan kepastian. Produk dengan data kurang dari ")}{hasil.opsi.jendelaMinHari} hari tidak ditandai
         {hasil.produkDataKurang ? ` (${hasil.produkDataKurang} ${produkLbl})` : ""}.
-        {hasil.tanpaRiwayat ? ` ${hasil.tanpaRiwayat} toko Aktif belum punya riwayat kontrol terlihat (baru, atau tahun lama belum dimuat).` : ""}
+        {hasil.tanpaRiwayat ? L` ${hasil.tanpaRiwayat} toko Aktif belum punya riwayat kontrol terlihat (baru, atau tahun lama belum dimuat).` : ""}
       </div>
     </Card>
   );

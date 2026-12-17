@@ -1,3 +1,4 @@
+import { L } from "../config/istilah";
 // Logika murni (tanpa React/Firebase) untuk peringatan "Perlu Perhatian" di Dashboard.
 //
 // Dua peringatan:
@@ -180,10 +181,10 @@ export function hitungPeringatanToko({ toko, kontrol, rute, produk, hariIni, wil
 // BATAS dipakai oleh form, validasi, DAN Firebase Rules v18 (nilai di sana harus sama;
 // ada tes yang menjaga keselarasannya).
 export const BATAS = {
-  jarakKunjunganHari: { min: 7,  max: 120, label: "Jarak kunjungan normal",      satuan: "hari", info: "Seberapa sering tiap toko biasanya dikunjungi." },
-  terlambatHari:      { min: 7,  max: 180, label: "Dianggap terlambat setelah",   satuan: "hari", info: "Harus ≥ jarak kunjungan normal, kalau tidak toko yang sesuai jadwal ikut ditandai." },
+  jarakKunjunganHari: { min: 7,  max: 120, label: "Jarak kunjungan normal",      satuan: "hari", info: L("Seberapa sering tiap toko biasanya dikunjungi.") },
+  terlambatHari:      { min: 7,  max: 180, label: "Dianggap terlambat setelah",   satuan: "hari", info: L("Harus ≥ jarak kunjungan normal, kalau tidak toko yang sesuai jadwal ikut ditandai.") },
   segeraHari:         { min: 1,  max: 30,  label: "\"Segera habis\" bila sisa",   satuan: "hari", info: "Harus < jarak kunjungan normal." },
-  jendelaMinHari:     { min: 7,  max: 60,  label: "Data minimum agar dipercaya",  satuan: "hari", lanjutan: true, info: "Di bawah ini produk tidak ditandai sama sekali." },
+  jendelaMinHari:     { min: 7,  max: 60,  label: "Data minimum agar dipercaya",  satuan: "hari", lanjutan: true, info: L("Di bawah ini produk tidak ditandai sama sekali.") },
   jendelaTargetHari:  { min: 14, max: 180, label: "Jendela perhitungan laju",     satuan: "hari", lanjutan: true, info: "Berapa hari ke belakang penjualan dijumlahkan. Pendek = peka tapi berisik." },
   jendelaMaksHari:    { min: 30, max: 365, label: "Data tertua yang dipakai",     satuan: "hari", lanjutan: true, info: "Penjualan lebih lama dari ini diabaikan." },
 };

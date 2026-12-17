@@ -1,3 +1,4 @@
+import { L } from "../config/istilah";
 // ─────────────────────────────────────────────
 //  FOTO KUNJUNGAN (Toko / Produk / Etalase) → Cloudinary
 // ─────────────────────────────────────────────
@@ -20,8 +21,8 @@ export const UPLOAD_PRESET = ENV.VITE_CLOUDINARY_UPLOAD_PRESET || "";
 export const FOLDER = (ENV.VITE_CLOUDINARY_FOLDER || "consiq").replace(/[^A-Za-z0-9_\-/]/g, "");
 
 export const SLOT_FOTO = [
-  { key: "toko",    label: "Foto Toko",    hint: "Tampak depan toko" },
-  { key: "produk",  label: "Foto Produk",  hint: "Produk / stok di rak" },
+  { key: "toko",    label: L("Foto Toko"),    hint: L("Tampak depan toko") },
+  { key: "produk",  label: L("Foto Produk"),  hint: L("Produk / stok di rak") },
   { key: "etalase", label: "Foto Etalase", hint: "Etalase / display" },
 ];
 export const SLOT_KEYS = SLOT_FOTO.map(s => s.key);

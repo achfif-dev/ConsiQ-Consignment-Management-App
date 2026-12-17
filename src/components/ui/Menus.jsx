@@ -5,6 +5,7 @@ import { Btn, Modal, Badge } from "./Primitives";
 import { exportCSV, exportExcel, exportHTML, exportJSON, exportPDF, exportJPG, exportWhatsApp, buildWhatsAppParts, WA_BANYAK_BAGIAN, WA_UKURAN_PILIHAN, WA_AMAN_KIRIM, getWaUkuran, setWaUkuran } from "../../lib/exportUtils";
 import { shareTextWhatsApp, salinTeks } from "../../lib/fileSave";
 import { Icon } from "../../theme/icons.jsx";
+import { L } from "../../config/istilah";
 
 export function useClampedMenuPosition(open, anchorRef, menuWidth = 230) {
   const [style, setStyle] = useState(null);
@@ -156,10 +157,7 @@ export function ImportMenu({ label="Import", onTemplate, onParseRows }) {
             borderRadius:8, padding:"10px 12px", lineHeight:1.7, marginBottom:14 }}>
             {pending.dupList.map((d,i) => <div key={i}>• {d}</div>)}
           </div>
-          <div style={{ fontSize:12, color:T.gray400, marginBottom:14 }}>
-            Pilih "Lewati Duplikat" (disarankan) agar tidak ada nama toko yang sama dalam satu rute,
-            atau "Tetap Tambahkan Semua" jika duplikat ini memang disengaja.
-          </div>
+          <div style={{ fontSize:12, color:T.gray400, marginBottom:14 }}>{L("Pilih \"Lewati Duplikat\" (disarankan) agar tidak ada nama toko yang sama dalam satu rute, atau \"Tetap Tambahkan Semua\" jika duplikat ini memang disengaja.")}</div>
           <div style={{ display:"flex", gap:8, justifyContent:"flex-end", flexWrap:"wrap" }}>
             <Btn variant="secondary" onClick={()=>setPending(null)}>Batalkan Impor</Btn>
             <Btn variant="danger" onClick={()=>resolvePending(true)}>Tetap Tambahkan Semua</Btn>
@@ -259,8 +257,7 @@ export function ExportMenu({ data, columns, title, filename, exportData, exportC
           </div>
           {waBagian.bagian.length > WA_BANYAK_BAGIAN && (
             <div style={{ fontSize:12, color:T.red, background:T.gray50, border:`1px solid ${T.gray200}`, borderRadius:8, padding:"8px 10px", marginBottom:10, lineHeight:1.6 }}>
-              Ini {waBagian.bagian.length} bagian — terlalu banyak untuk dikirim lewat teks. Lebih baik pakai
-              filter (bulan/rute) supaya datanya lebih sedikit, atau ekspor <b>Excel / PDF</b> lalu bagikan filenya.
+              Ini {waBagian.bagian.length}{L(" bagian — terlalu banyak untuk dikirim lewat teks. Lebih baik pakai filter (bulan/rute) supaya datanya lebih sedikit, atau ekspor ")}<b>Excel / PDF</b> lalu bagikan filenya.
             </div>
           )}
           <div style={{ fontSize:12, color:T.gray600, marginBottom:10, lineHeight:1.6 }}>

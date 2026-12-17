@@ -1,5 +1,6 @@
 import { loadAppConfig, lighten } from "../config/appConfig";
 import { getFontStack, ensureFontLoaded, DEFAULT_FONT_VALUE } from "./fonts";
+import { L } from "../config/istilah";
 
 // ✅ WHITE LABEL: warna utama (green) & aksen (gold) dipetakan dari
 // konfigurasi brand yang diisi lewat Setup Wizard (localStorage) — kalau
@@ -60,7 +61,7 @@ export const T = {
 
 // Warna status catatan kontrol
 export const CATATAN_STATUS = {
-  tutup:    { label: "Toko Tutup",    bg: "#DBEAFE", color: "#1D4ED8", border: "#93C5FD" },
+  tutup:    { label: L("Toko Tutup"),    bg: "#DBEAFE", color: "#1D4ED8", border: "#93C5FD" },
   terjual:  { label: "Tidak Terjual", bg: "#FEF9C3", color: "#CA8A04", border: "#FDE047" },
   masalah:  { label: "Bermasalah",    bg: "#FEE2E2", color: "#DC2626", border: "#FCA5A5" },
   manual:   { label: "Isi Manual",    bg: "#F9FAFB", color: "#4B5563", border: "#E5E7EB" },

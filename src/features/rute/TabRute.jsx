@@ -4,6 +4,7 @@ import { genUniqueId, naturalCompare, normTxt, sortByNama } from "../../lib/form
 import { T } from "../../theme/tokens";
 import { usePersistedState } from "../../hooks/usePersistedState";
 import { Icon } from "../../theme/icons.jsx";
+import { L } from "../../config/istilah";
 
 function TabRuteImpl({ db, addRecord, updateRecord, deleteRecord }) {
   const [modal, setModal] = useState(null);
@@ -33,10 +34,10 @@ function TabRuteImpl({ db, addRecord, updateRecord, deleteRecord }) {
     const ruteDipakai = selectedIds.filter(id => (db.toko||[]).some(t=>t.ruteId===id));
     if (ruteDipakai.length > 0) {
       const nama = ruteDipakai.map(id => (db.rute||[]).find(r=>r.id===id)?.nama || id).join(", ");
-      alert(`Tidak bisa menghapus ${ruteDipakai.length} rute karena masih dipakai toko: ${nama}.\n\nPindahkan atau hapus toko-toko di rute itu dulu, atau lewati rute ini dari pilihan.`);
+      alert(L`Tidak bisa menghapus ${ruteDipakai.length} rute karena masih dipakai toko: ${nama}.\n\nPindahkan atau hapus toko-toko di rute itu dulu, atau lewati rute ini dari pilihan.`);
       return;
     }
-    if (!confirm(`Hapus ${selectedIds.length} rute terpilih? Tindakan ini permanen.`)) return;
+    if (!confirm(L`Hapus ${selectedIds.length} rute terpilih? Tindakan ini permanen.`)) return;
     selectedIds.forEach(id => deleteRecord("rute", id));
     setSelectedIds([]);
   }
@@ -65,14 +66,14 @@ function TabRuteImpl({ db, addRecord, updateRecord, deleteRecord }) {
   function openAdd() { setForm({ nama:"", wilayahId:"", keterangan:"" }); setModal("add"); }
   function openEdit(row) { setForm({ ...row }); setModal("edit"); }
   function submit() {
-    if (!form.nama || !form.wilayahId) return alert("Nama & Wilayah wajib diisi");
+    if (!form.nama || !form.wilayahId) return alert(L("Nama & Wilayah wajib diisi"));
     // Validasi duplikat: nama rute yang sama (tidak case-sensitive) DI DALAM
     // wilayah yang sama dengan data yang sudah ada tidak boleh disimpan.
     const isDup = (db.rute||[]).some(r =>
       normTxt(r.nama) === normTxt(form.nama) && r.wilayahId === form.wilayahId && r.id !== form.id
     );
     if (isDup) {
-      alert(`Nama rute "${form.nama}" sudah ada di wilayah ini pada data sebelumnya.\n\nData TIDAK tersimpan. Mohon isi ulang dengan nama rute yang berbeda.`);
+      alert(L`Nama rute "${form.nama}" sudah ada di wilayah ini pada data sebelumnya.\n\nData TIDAK tersimpan. Mohon isi ulang dengan nama rute yang berbeda.`);
       return;
     }
     // ✅ FIX ID-COLLISION (audit): dulu id rute baru = genId("RTE-", db.rute)
@@ -96,9 +97,9 @@ function TabRuteImpl({ db, addRecord, updateRecord, deleteRecord }) {
 
   const cols = [
     { key:"id",          label:"ID",         render:v=><Badge color={T.teal}>{v}</Badge> },
-    { key:"nama",        label:"Nama Rute",  render:v=><b>{v}</b> },
-    { key:"wilayahNama", label:"Wilayah",    render:v=><Badge color={T.green}>{v}</Badge> },
-    { key:"jumlahToko",  label:"Toko",       render:v=><span style={{ fontWeight:700, color:T.blue }}>{v}</span> },
+    { key:"nama",        label:L("Nama Rute"),  render:v=><b>{v}</b> },
+    { key:"wilayahNama", label:L("Wilayah"),    render:v=><Badge color={T.green}>{v}</Badge> },
+    { key:"jumlahToko",  label:L("Toko"),       render:v=><span style={{ fontWeight:700, color:T.blue }}>{v}</span> },
     { key:"keterangan",  label:"Keterangan" },
   ];
 
@@ -107,10 +108,10 @@ function TabRuteImpl({ db, addRecord, updateRecord, deleteRecord }) {
     const namaRute = r?.nama || id;
     const tokoTerdampak = (db.toko||[]).filter(t=>t.ruteId===id).length;
     if (tokoTerdampak > 0) {
-      alert(`Rute "${namaRute}" masih dipakai oleh ${tokoTerdampak} toko. Pindahkan atau hapus toko-toko itu dulu — kalau tidak, penjualan mereka akan diam-diam hilang dari rekap per-Rute/per-Wilayah walau tetap tercatat di Total Pendapatan keseluruhan.`);
+      alert(L`Rute "${namaRute}" masih dipakai oleh ${tokoTerdampak} toko. Pindahkan atau hapus toko-toko itu dulu — kalau tidak, penjualan mereka akan diam-diam hilang dari rekap per-Rute/per-Wilayah walau tetap tercatat di Total Pendapatan keseluruhan.`);
       return;
     }
-    if (!confirm(`Hapus rute "${namaRute}"?`)) return;
+    if (!confirm(L`Hapus rute "${namaRute}"?`)) return;
     deleteRecord("rute", id);
   }
 
@@ -136,8 +137,8 @@ function TabRuteImpl({ db, addRecord, updateRecord, deleteRecord }) {
   // sendiri secara eksplisit (karena tidak terikat toko tertentu), jadi
   // record-recordnya harus ikut dipindah manual di sini.
   function submitGabungRute() {
-    if (!gabungSumberId || !gabungTujuanId) return alert("Pilih rute sumber & rute tujuan");
-    if (gabungSumberId === gabungTujuanId) return alert("Rute sumber & tujuan tidak boleh sama");
+    if (!gabungSumberId || !gabungTujuanId) return alert(L("Pilih rute sumber & rute tujuan"));
+    if (gabungSumberId === gabungTujuanId) return alert(L("Rute sumber & tujuan tidak boleh sama"));
     const ruteSumber = (db.rute||[]).find(r=>r.id===gabungSumberId);
     const ruteTujuan = (db.rute||[]).find(r=>r.id===gabungTujuanId);
     if (!ruteSumber || !ruteTujuan) return;
@@ -151,13 +152,13 @@ function TabRuteImpl({ db, addRecord, updateRecord, deleteRecord }) {
     const tokoTujuanNama = new Set((db.toko||[]).filter(t=>t.ruteId===gabungTujuanId).map(t=>normTxt(t.nama)));
     const dup = tokoTerdampak.filter(t=>tokoTujuanNama.has(normTxt(t.nama)));
 
-    let pesan = `Gabungkan rute "${ruteSumber.nama}" ke "${ruteTujuan.nama}"?\n\n`
-      + `• ${tokoTerdampak.length} toko akan dipindah ke rute tujuan.\n`
-      + (luarTerdampak.length ? `• ${luarTerdampak.length} catatan Penjualan Luar Rute ikut dipindah.\n` : "")
-      + `• Rute "${ruteSumber.nama}" akan DIHAPUS setelah semua data dipindah.\n`
-      + `• Riwayat Kontrol Bulanan & semua laporan otomatis mengikuti (tidak perlu diedit manual).`;
+    let pesan = L`Gabungkan rute "${ruteSumber.nama}" ke "${ruteTujuan.nama}"?\n\n`
+      + L`• ${tokoTerdampak.length} toko akan dipindah ke rute tujuan.\n`
+      + (luarTerdampak.length ? L`• ${luarTerdampak.length} catatan Penjualan Luar Rute ikut dipindah.\n` : "")
+      + L`• Rute "${ruteSumber.nama}" akan DIHAPUS setelah semua data dipindah.\n`
+      + L`• Riwayat Kontrol Bulanan & semua laporan otomatis mengikuti (tidak perlu diedit manual).`;
     if (dup.length > 0) {
-      pesan += `\n\n⚠️ ${dup.length} nama toko bentrok dengan toko yang sudah ada di rute tujuan: ${dup.map(t=>t.nama).join(", ")}. Toko-toko ini tetap akan dipindah (dianggap toko berbeda) — periksa manual sesudahnya kalau perlu digabung juga.`;
+      pesan += L`\n\n⚠️ ${dup.length} nama toko bentrok dengan toko yang sudah ada di rute tujuan: ${dup.map(t=>t.nama).join(", ")}. Toko-toko ini tetap akan dipindah (dianggap toko berbeda) — periksa manual sesudahnya kalau perlu digabung juga.`;
     }
     if (!confirm(pesan)) return;
 
@@ -167,40 +168,40 @@ function TabRuteImpl({ db, addRecord, updateRecord, deleteRecord }) {
     luarTerdampak.forEach(pl => updateRecord("penjualanLuar", pl.id, { ruteId: gabungTujuanId, wilayahId: ruteTujuan.wilayahId }));
     deleteRecord("rute", gabungSumberId);
     setGabungModal(false);
-    alert(`Selesai. ${tokoTerdampak.length} toko${luarTerdampak.length ? ` & ${luarTerdampak.length} penjualan luar rute` : ""} dipindah ke "${ruteTujuan.nama}".`);
+    alert(L`Selesai. ${tokoTerdampak.length} toko${luarTerdampak.length ? L` & ${luarTerdampak.length} penjualan luar rute` : ""} dipindah ke "${ruteTujuan.nama}".`);
   }
 
   return (
     <div>
       <div style={{ display:"flex", justifyContent:"space-between", alignItems:"center", marginBottom:16, flexWrap:"wrap", gap:12 }}>
         <div>
-          <div style={{ fontSize:18, fontWeight:700, color:T.gray800, display:"flex", alignItems:"center", gap:7 }}><Icon.rute size={19} strokeWidth={2} /> Master Rute</div>
-          <div style={{ fontSize:12, color:T.gray400 }}>{(db.rute||[]).length} rute aktif · terurut per wilayah & abjad</div>
+          <div style={{ fontSize:18, fontWeight:700, color:T.gray800, display:"flex", alignItems:"center", gap:7 }}><Icon.rute size={19} strokeWidth={2} />{L(" Master Rute")}</div>
+          <div style={{ fontSize:12, color:T.gray400 }}>{(db.rute||[]).length}{L(" rute aktif · terurut per wilayah & abjad")}</div>
         </div>
         <div style={{ display:"flex", gap:8, flexWrap:"wrap" }}>
-          <ExportMenu data={data} columns={cols} title="Data Rute" filename="rute" />
-          <Btn variant="secondary" onClick={openGabungRute} icon={Icon.shuffle}>Gabungkan Rute</Btn>
-          <Btn onClick={openAdd} icon={Icon.add}>Tambah Rute</Btn>
+          <ExportMenu data={data} columns={cols} title={L("Data Rute")} filename="rute" />
+          <Btn variant="secondary" onClick={openGabungRute} icon={Icon.shuffle}>{L("Gabungkan Rute")}</Btn>
+          <Btn onClick={openAdd} icon={Icon.add}>{L("Tambah Rute")}</Btn>
         </div>
       </div>
       <FilterBar filters={[
-        { key:"q", label:"Cari Rute", value:filter.q },
-        { key:"wilayahId", label:"Filter Wilayah", value:filter.wilayahId, options:wilayahOpts },
+        { key:"q", label:L("Cari Rute"), value:filter.q },
+        { key:"wilayahId", label:L("Filter Wilayah"), value:filter.wilayahId, options:wilayahOpts },
       ]} onChange={(k,v)=>setFilter(p=>({...p,[k]:v}))} onReset={()=>setFilter({q:"",wilayahId:""})} />
       <BulkActionBar
         selectedIds={selectedIds} total={data.length}
         onSelectAll={()=>toggleSelectAll(data, false)}
         onClearAll={()=>setSelectedIds([])}
-        onDeleteSelected={deleteSelected} label="rute" />
+        onDeleteSelected={deleteSelected} label={L("rute")} />
       <Card padding={0}>
         <Table columns={cols} data={data} onEdit={openEdit}
           onDelete={hapusRute}
           selectedIds={selectedIds} onToggleSelect={toggleSelect} onToggleSelectAll={toggleSelectAll} />
       </Card>
       {modal && (
-        <Modal title={modal==="add"?"Tambah Rute":"Edit Rute"} onClose={()=>setModal(null)}>
-          <Input label="Nama Rute" value={form.nama} onChange={v=>f("nama",v)} required placeholder="cth: Rute Utara A" />
-          <SearchableSelect label="Wilayah" value={form.wilayahId} onChange={v=>f("wilayahId",v)} options={wilayahOpts} required placeholder="Cari wilayah..." />
+        <Modal title={modal==="add"?L("Tambah Rute"):L("Edit Rute")} onClose={()=>setModal(null)}>
+          <Input label={L("Nama Rute")} value={form.nama} onChange={v=>f("nama",v)} required placeholder={L("cth: Rute Utara A")} />
+          <SearchableSelect label={L("Wilayah")} value={form.wilayahId} onChange={v=>f("wilayahId",v)} options={wilayahOpts} required placeholder={L("Cari wilayah...")} />
           <Input label="Keterangan" value={form.keterangan} onChange={v=>f("keterangan",v)} type="textarea" />
           <div style={{ display:"flex", gap:10, justifyContent:"flex-end", marginTop:8 }}>
             <Btn variant="secondary" onClick={()=>setModal(null)}>Batal</Btn>
@@ -209,14 +210,12 @@ function TabRuteImpl({ db, addRecord, updateRecord, deleteRecord }) {
         </Modal>
       )}
       {gabungModal && (
-        <Modal title={<><Icon.shuffle size={16} style={{verticalAlign:"-3px", marginRight:6}}/>Gabungkan Rute</>} onClose={()=>setGabungModal(false)}>
-          <div style={{ fontSize:12, color:T.gray500, marginBottom:12 }}>
-            Semua toko & Penjualan Luar Rute di rute sumber dipindah ke rute tujuan, lalu rute sumber dihapus. Riwayat Kontrol Bulanan otomatis ikut — tidak perlu diedit manual.
-          </div>
-          <SearchableSelect label="Rute Sumber (akan dihapus)" value={gabungSumberId} onChange={setGabungSumberId}
-            options={ruteOptsGabung} required placeholder="Pilih rute yang mau digabungkan..." />
-          <SearchableSelect label="Rute Tujuan (tetap ada)" value={gabungTujuanId} onChange={setGabungTujuanId}
-            options={ruteOptsGabung.filter(o=>o.value!==gabungSumberId)} required placeholder="Pilih rute tujuan..." />
+        <Modal title={<><Icon.shuffle size={16} style={{verticalAlign:"-3px", marginRight:6}}/>{L("Gabungkan Rute")}</>} onClose={()=>setGabungModal(false)}>
+          <div style={{ fontSize:12, color:T.gray500, marginBottom:12 }}>{L("Semua toko & Penjualan Luar Rute di rute sumber dipindah ke rute tujuan, lalu rute sumber dihapus. Riwayat Kontrol Bulanan otomatis ikut — tidak perlu diedit manual.")}</div>
+          <SearchableSelect label={L("Rute Sumber (akan dihapus)")} value={gabungSumberId} onChange={setGabungSumberId}
+            options={ruteOptsGabung} required placeholder={L("Pilih rute yang mau digabungkan...")} />
+          <SearchableSelect label={L("Rute Tujuan (tetap ada)")} value={gabungTujuanId} onChange={setGabungTujuanId}
+            options={ruteOptsGabung.filter(o=>o.value!==gabungSumberId)} required placeholder={L("Pilih rute tujuan...")} />
           <div style={{ display:"flex", gap:10, justifyContent:"flex-end", marginTop:8 }}>
             <Btn variant="secondary" onClick={()=>setGabungModal(false)}>Batal</Btn>
             <Btn onClick={submitGabungRute}>Gabungkan</Btn>

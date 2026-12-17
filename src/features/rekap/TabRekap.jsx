@@ -11,7 +11,7 @@ import { usePersistedState } from "../../hooks/usePersistedState";
 import { Icon, StatusDot } from "../../theme/icons.jsx";
 import { ringkasanUangKontrol } from "../../lib/tagihanLamaHelpers";
 import { hitungRankingToko, batasPeriodeRanking, labelPeriodeRanking } from "../../lib/rankingToko";
-import { PRODUK_LBL } from "../../config/istilah";
+import { L, PRODUK_LBL } from "../../config/istilah";
 
 function TabRekapImpl({ db, analytics, salesWilayahIds, addRecord, updateRecord, deleteRecord, save, isManajer, dataStillSyncing, archivedKontrolYears }) {
   const isSalesRestricted = Array.isArray(salesWilayahIds); // null = Admin/Manajer (semua wilayah)
@@ -283,7 +283,7 @@ function TabRekapImpl({ db, analytics, salesWilayahIds, addRecord, updateRecord,
     const sp = sumProduk(luarRows);
     return {
       wilayahId: "LUAR_RUTE", ruteId: "LUAR_RUTE",
-      wilayahNama: "Penjualan Luar Rute", ruteNama: "Penjualan Luar Rute",
+      wilayahNama: L("Penjualan Luar Rute"), ruteNama: L("Penjualan Luar Rute"),
       jumlahKunjungan: luarRows.length, jumlahToko: luarRows.length,
       totalRev: luarRows.reduce((s,k)=>s+k.totalRev,0),
       totalBonus: luarRows.reduce((s,k)=>s+(k.totalBonus||0),0),
@@ -329,7 +329,7 @@ function TabRekapImpl({ db, analytics, salesWilayahIds, addRecord, updateRecord,
       );
       return {
         ...g,
-        ruteNama: jumlahLuarRute>0 ? `${g.ruteNama} (+${jumlahLuarRute} luar rute)` : g.ruteNama,
+        ruteNama: jumlahLuarRute>0 ? L`${g.ruteNama} (+${jumlahLuarRute} luar rute)` : g.ruteNama,
         jumlahToko: g.rows.filter(r=>r.tokoId).length,
         totalRev: g.rows.reduce((s,k)=>s+k.totalRev,0),
         totalBonus: g.rows.reduce((s,k)=>s+(k.totalBonus||0),0),
@@ -359,8 +359,8 @@ function TabRekapImpl({ db, analytics, salesWilayahIds, addRecord, updateRecord,
       const sp = sumProduk(luarSisa);
       hasil.push({
         ruteId: "LUAR_RUTE",
-        ruteNama: "Penjualan Luar Rute",
-        wilayahNama: luarSisa[0].wilayahNama ? `${luarSisa[0].wilayahNama} (Luar Rute)` : "Tidak terikat rute/wilayah",
+        ruteNama: L("Penjualan Luar Rute"),
+        wilayahNama: luarSisa[0].wilayahNama ? L`${luarSisa[0].wilayahNama} (Luar Rute)` : L("Tidak terikat rute/wilayah"),
         jumlahToko: luarSisa.length,
         totalRev: luarSisa.reduce((s,k)=>s+k.totalRev,0),
         totalBonus: luarSisa.reduce((s,k)=>s+(k.totalBonus||0),0),
@@ -415,7 +415,7 @@ function TabRekapImpl({ db, analytics, salesWilayahIds, addRecord, updateRecord,
       const jumlahLuarRute = g.rows.filter(r=>!r.tokoId).length;
       return {
         ...g,
-        ruteNama: jumlahLuarRute>0 ? `${g.ruteNama} (+${jumlahLuarRute} luar rute)` : g.ruteNama,
+        ruteNama: jumlahLuarRute>0 ? L`${g.ruteNama} (+${jumlahLuarRute} luar rute)` : g.ruteNama,
         jumlahToko: g.rows.filter(r=>r.tokoId).length,
         totalRev: g.rows.reduce((s,k)=>s+k.totalRev,0),
         totalBonus: g.rows.reduce((s,k)=>s+(k.totalBonus||0),0),
@@ -539,8 +539,8 @@ function TabRekapImpl({ db, analytics, salesWilayahIds, addRecord, updateRecord,
     // sudah di-scope per wilayah Sales).
     if (!isSalesRestricted && (terjualByRute.NORUTE || stokByRute.NORUTE)) {
       ruteRows.push({
-        ruteId: "NORUTE", ruteNama: "Tanpa Rute",
-        wilayahId: "NOWIL", wilayahNama: "— (Tanpa Wilayah)",
+        ruteId: "NORUTE", ruteNama: L("Tanpa Rute"),
+        wilayahId: "NOWIL", wilayahNama: L("— (Tanpa Wilayah)"),
         stok: stokByRute.NORUTE || {}, terjual: terjualByRute.NORUTE || {},
       });
     }
@@ -591,7 +591,7 @@ function TabRekapImpl({ db, analytics, salesWilayahIds, addRecord, updateRecord,
         const sp = sumProduk(g.rows);
         const jumlahLuarRute = g.rows.filter(r=>!r.tokoId).length;
         return { ...g,
-          ruteNama: jumlahLuarRute>0 ? `${g.ruteNama} (+${jumlahLuarRute} luar rute)` : g.ruteNama,
+          ruteNama: jumlahLuarRute>0 ? L`${g.ruteNama} (+${jumlahLuarRute} luar rute)` : g.ruteNama,
           jumlahKunjungan:g.rows.filter(r=>r.tokoId).length,
           totalRev:g.rows.reduce((s,k)=>s+k.totalRev,0), totalBonus:g.rows.reduce((s,k)=>s+(k.totalBonus||0),0), ...sp, ...hitungStatusKunjungan(g.rows) };
       });
@@ -648,7 +648,7 @@ function TabRekapImpl({ db, analytics, salesWilayahIds, addRecord, updateRecord,
           const sp = sumProduk(g.rows);
           const jumlahLuarRute = g.rows.filter(r=>!r.tokoId).length;
           return { ...g,
-            ruteNama: jumlahLuarRute>0 ? `${g.ruteNama} (+${jumlahLuarRute} luar rute)` : g.ruteNama,
+            ruteNama: jumlahLuarRute>0 ? L`${g.ruteNama} (+${jumlahLuarRute} luar rute)` : g.ruteNama,
             jumlahKunjungan:g.rows.filter(r=>r.tokoId).length,
             totalRev:g.rows.reduce((s,k)=>s+k.totalRev,0), totalBonus:g.rows.reduce((s,k)=>s+(k.totalBonus||0),0), ...sp, ...hitungStatusKunjungan(g.rows) };
         });
@@ -704,7 +704,7 @@ function TabRekapImpl({ db, analytics, salesWilayahIds, addRecord, updateRecord,
           const sp = sumProduk(g.rows);
           const jumlahLuarRute = g.rows.filter(r=>!r.tokoId).length;
           return { ...g,
-            ruteNama: jumlahLuarRute>0 ? `${g.ruteNama} (+${jumlahLuarRute} luar rute)` : g.ruteNama,
+            ruteNama: jumlahLuarRute>0 ? L`${g.ruteNama} (+${jumlahLuarRute} luar rute)` : g.ruteNama,
             jumlahKunjungan:g.rows.filter(r=>r.tokoId).length,
             totalRev:g.rows.reduce((s,k)=>s+k.totalRev,0), totalBonus:g.rows.reduce((s,k)=>s+(k.totalBonus||0),0), ...sp, ...hitungStatusKunjungan(g.rows) };
         });
@@ -803,73 +803,73 @@ function TabRekapImpl({ db, analytics, salesWilayahIds, addRecord, updateRecord,
   ]);
 
   const colsHarian = [
-    { key:"ruteNama",       label:"Rute",         render:v=><b>{v}</b> },
-    { key:"wilayahNama",    label:"Wilayah",      render:v=><Badge color={T.green}>{v}</Badge> },
-    { key:"jumlahToko",     label:"Jml Toko",     render:v=><span style={{ fontWeight:700,color:T.blue }}>{v}</span> },
-    { key:"jumlahTutup",        label:"Toko Tutup",      render:v=>v>0?<Badge color={T.blue} bg={"#DBEAFE"}>{v} tutup</Badge>:<span style={{ color:T.gray300 }}>-</span> },
-    { key:"jumlahTidakTerjual", label:"Tidak Terjual",   render:v=>v>0?<Badge color={"#CA8A04"} bg={"#FEF9C3"}>{v} toko</Badge>:<span style={{ color:T.gray300 }}>-</span> },
-    { key:"jumlahMasalah",      label:"Bermasalah",      render:v=>v>0?<Badge color={"#DC2626"} bg={"#FEE2E2"}>{v} toko</Badge>:<span style={{ color:T.gray300 }}>-</span> },
+    { key:"ruteNama",       label:L("Rute"),         render:v=><b>{v}</b> },
+    { key:"wilayahNama",    label:L("Wilayah"),      render:v=><Badge color={T.green}>{v}</Badge> },
+    { key:"jumlahToko",     label:L("Jml Toko"),     render:v=><span style={{ fontWeight:700,color:T.blue }}>{v}</span> },
+    { key:"jumlahTutup",        label:L("Toko Tutup"),      render:v=>v>0?<Badge color={T.blue} bg={"#DBEAFE"}>{v} tutup</Badge>:<span style={{ color:T.gray300 }}>-</span> },
+    { key:"jumlahTidakTerjual", label:"Tidak Terjual",   render:v=>v>0?<Badge color={"#CA8A04"} bg={"#FEF9C3"}>{v}{L(" toko")}</Badge>:<span style={{ color:T.gray300 }}>-</span> },
+    { key:"jumlahMasalah",      label:"Bermasalah",      render:v=>v>0?<Badge color={"#DC2626"} bg={"#FEE2E2"}>{v}{L(" toko")}</Badge>:<span style={{ color:T.gray300 }}>-</span> },
     ...produkCols,
     { key:"totalRev",       label:"Revenue",      render:v=><b style={{ color:T.green }}>{fmtRpDash(v)}</b> },
-    { key:"totalBonus",     label:"Total Bonus",  render:v=><span style={{ color:T.gold }}>{Number(v)>0 ? `${fmt(v)} pcs` : "-"}</span> },
+    { key:"totalBonus",     label:"Total Bonus",  render:v=><span style={{ color:T.gold }}>{Number(v)>0 ? L`${fmt(v)} pcs` : "-"}</span> },
   ];
   const colsBulananWil = [
-    { key:"wilayahNama",    label:"Wilayah",      render:v=><b>{v||"—"}</b> },
+    { key:"wilayahNama",    label:L("Wilayah"),      render:v=><b>{v||"—"}</b> },
     { key:"jumlahKunjungan",label:"Kunjungan",    render:v=><span style={{ fontWeight:700,color:T.blue }}>{v}</span> },
-    { key:"jumlahTutup",        label:"Toko Tutup",      render:v=>v>0?<Badge color={T.blue} bg={"#DBEAFE"}>{v} tutup</Badge>:<span style={{ color:T.gray300 }}>-</span> },
-    { key:"jumlahTidakTerjual", label:"Tidak Terjual",   render:v=>v>0?<Badge color={"#CA8A04"} bg={"#FEF9C3"}>{v} toko</Badge>:<span style={{ color:T.gray300 }}>-</span> },
-    { key:"jumlahMasalah",      label:"Bermasalah",      render:v=>v>0?<Badge color={"#DC2626"} bg={"#FEE2E2"}>{v} toko</Badge>:<span style={{ color:T.gray300 }}>-</span> },
+    { key:"jumlahTutup",        label:L("Toko Tutup"),      render:v=>v>0?<Badge color={T.blue} bg={"#DBEAFE"}>{v} tutup</Badge>:<span style={{ color:T.gray300 }}>-</span> },
+    { key:"jumlahTidakTerjual", label:"Tidak Terjual",   render:v=>v>0?<Badge color={"#CA8A04"} bg={"#FEF9C3"}>{v}{L(" toko")}</Badge>:<span style={{ color:T.gray300 }}>-</span> },
+    { key:"jumlahMasalah",      label:"Bermasalah",      render:v=>v>0?<Badge color={"#DC2626"} bg={"#FEE2E2"}>{v}{L(" toko")}</Badge>:<span style={{ color:T.gray300 }}>-</span> },
     ...produkCols,
     { key:"totalRev",       label:"Revenue",      render:v=><b style={{ color:T.green }}>{fmtRpDash(v)}</b> },
-    { key:"totalBonus",     label:"Total Bonus",  render:v=><span style={{ color:T.gold }}>{Number(v)>0 ? `${fmt(v)} pcs` : "-"}</span> },
+    { key:"totalBonus",     label:"Total Bonus",  render:v=><span style={{ color:T.gold }}>{Number(v)>0 ? L`${fmt(v)} pcs` : "-"}</span> },
   ];
   const colsBulananRute = [
-    { key:"ruteNama",       label:"Rute",         render:v=><b>{v}</b> },
-    { key:"wilayahNama",    label:"Wilayah",      render:v=><Badge color={T.green}>{v}</Badge> },
+    { key:"ruteNama",       label:L("Rute"),         render:v=><b>{v}</b> },
+    { key:"wilayahNama",    label:L("Wilayah"),      render:v=><Badge color={T.green}>{v}</Badge> },
     { key:"jumlahKunjungan",label:"Kunjungan",    render:v=><span style={{ fontWeight:700,color:T.blue }}>{v}</span> },
-    { key:"jumlahTutup",        label:"Toko Tutup",      render:v=>v>0?<Badge color={T.blue} bg={"#DBEAFE"}>{v} tutup</Badge>:<span style={{ color:T.gray300 }}>-</span> },
-    { key:"jumlahTidakTerjual", label:"Tidak Terjual",   render:v=>v>0?<Badge color={"#CA8A04"} bg={"#FEF9C3"}>{v} toko</Badge>:<span style={{ color:T.gray300 }}>-</span> },
-    { key:"jumlahMasalah",      label:"Bermasalah",      render:v=>v>0?<Badge color={"#DC2626"} bg={"#FEE2E2"}>{v} toko</Badge>:<span style={{ color:T.gray300 }}>-</span> },
+    { key:"jumlahTutup",        label:L("Toko Tutup"),      render:v=>v>0?<Badge color={T.blue} bg={"#DBEAFE"}>{v} tutup</Badge>:<span style={{ color:T.gray300 }}>-</span> },
+    { key:"jumlahTidakTerjual", label:"Tidak Terjual",   render:v=>v>0?<Badge color={"#CA8A04"} bg={"#FEF9C3"}>{v}{L(" toko")}</Badge>:<span style={{ color:T.gray300 }}>-</span> },
+    { key:"jumlahMasalah",      label:"Bermasalah",      render:v=>v>0?<Badge color={"#DC2626"} bg={"#FEE2E2"}>{v}{L(" toko")}</Badge>:<span style={{ color:T.gray300 }}>-</span> },
     ...produkCols,
     { key:"totalRev",       label:"Revenue",      render:v=><b style={{ color:T.green }}>{fmtRpDash(v)}</b> },
-    { key:"totalBonus",     label:"Total Bonus",  render:v=><span style={{ color:T.gold }}>{Number(v)>0 ? `${fmt(v)} pcs` : "-"}</span> },
+    { key:"totalBonus",     label:"Total Bonus",  render:v=><span style={{ color:T.gold }}>{Number(v)>0 ? L`${fmt(v)} pcs` : "-"}</span> },
   ];
   const colsKuartalWil = [
     { key:"bulan",          label:"Bulan",        render:v=><Badge color={T.blue}>{v}</Badge> },
-    { key:"wilayahNama",    label:"Wilayah",      render:v=><b>{v||"—"}</b> },
+    { key:"wilayahNama",    label:L("Wilayah"),      render:v=><b>{v||"—"}</b> },
     { key:"jumlahKunjungan",label:"Kunjungan",    render:v=><span style={{ fontWeight:700,color:T.teal }}>{v}</span> },
-    { key:"jumlahTutup",        label:"Toko Tutup",      render:v=>v>0?<Badge color={T.blue} bg={"#DBEAFE"}>{v} tutup</Badge>:<span style={{ color:T.gray300 }}>-</span> },
-    { key:"jumlahTidakTerjual", label:"Tidak Terjual",   render:v=>v>0?<Badge color={"#CA8A04"} bg={"#FEF9C3"}>{v} toko</Badge>:<span style={{ color:T.gray300 }}>-</span> },
-    { key:"jumlahMasalah",      label:"Bermasalah",      render:v=>v>0?<Badge color={"#DC2626"} bg={"#FEE2E2"}>{v} toko</Badge>:<span style={{ color:T.gray300 }}>-</span> },
+    { key:"jumlahTutup",        label:L("Toko Tutup"),      render:v=>v>0?<Badge color={T.blue} bg={"#DBEAFE"}>{v} tutup</Badge>:<span style={{ color:T.gray300 }}>-</span> },
+    { key:"jumlahTidakTerjual", label:"Tidak Terjual",   render:v=>v>0?<Badge color={"#CA8A04"} bg={"#FEF9C3"}>{v}{L(" toko")}</Badge>:<span style={{ color:T.gray300 }}>-</span> },
+    { key:"jumlahMasalah",      label:"Bermasalah",      render:v=>v>0?<Badge color={"#DC2626"} bg={"#FEE2E2"}>{v}{L(" toko")}</Badge>:<span style={{ color:T.gray300 }}>-</span> },
     ...produkCols,
     { key:"totalRev",       label:"Revenue",      render:v=><b style={{ color:T.green }}>{fmtRpDash(v)}</b> },
-    { key:"totalBonus",     label:"Total Bonus",  render:v=><span style={{ color:T.gold }}>{Number(v)>0 ? `${fmt(v)} pcs` : "-"}</span> },
+    { key:"totalBonus",     label:"Total Bonus",  render:v=><span style={{ color:T.gold }}>{Number(v)>0 ? L`${fmt(v)} pcs` : "-"}</span> },
   ];
   const colsKuartalRute = [
     { key:"bulan",          label:"Bulan",        render:v=><Badge color={T.blue}>{v}</Badge> },
-    { key:"ruteNama",       label:"Rute",         render:v=><b>{v}</b> },
-    { key:"wilayahNama",    label:"Wilayah",      render:v=><Badge color={T.green}>{v}</Badge> },
+    { key:"ruteNama",       label:L("Rute"),         render:v=><b>{v}</b> },
+    { key:"wilayahNama",    label:L("Wilayah"),      render:v=><Badge color={T.green}>{v}</Badge> },
     { key:"jumlahKunjungan",label:"Kunjungan",    render:v=><span style={{ fontWeight:700,color:T.teal }}>{v}</span> },
-    { key:"jumlahTutup",        label:"Toko Tutup",      render:v=>v>0?<Badge color={T.blue} bg={"#DBEAFE"}>{v} tutup</Badge>:<span style={{ color:T.gray300 }}>-</span> },
-    { key:"jumlahTidakTerjual", label:"Tidak Terjual",   render:v=>v>0?<Badge color={"#CA8A04"} bg={"#FEF9C3"}>{v} toko</Badge>:<span style={{ color:T.gray300 }}>-</span> },
-    { key:"jumlahMasalah",      label:"Bermasalah",      render:v=>v>0?<Badge color={"#DC2626"} bg={"#FEE2E2"}>{v} toko</Badge>:<span style={{ color:T.gray300 }}>-</span> },
+    { key:"jumlahTutup",        label:L("Toko Tutup"),      render:v=>v>0?<Badge color={T.blue} bg={"#DBEAFE"}>{v} tutup</Badge>:<span style={{ color:T.gray300 }}>-</span> },
+    { key:"jumlahTidakTerjual", label:"Tidak Terjual",   render:v=>v>0?<Badge color={"#CA8A04"} bg={"#FEF9C3"}>{v}{L(" toko")}</Badge>:<span style={{ color:T.gray300 }}>-</span> },
+    { key:"jumlahMasalah",      label:"Bermasalah",      render:v=>v>0?<Badge color={"#DC2626"} bg={"#FEE2E2"}>{v}{L(" toko")}</Badge>:<span style={{ color:T.gray300 }}>-</span> },
     ...produkCols,
     { key:"totalRev",       label:"Revenue",      render:v=><b style={{ color:T.green }}>{fmtRpDash(v)}</b> },
-    { key:"totalBonus",     label:"Total Bonus",  render:v=><span style={{ color:T.gold }}>{Number(v)>0 ? `${fmt(v)} pcs` : "-"}</span> },
+    { key:"totalBonus",     label:"Total Bonus",  render:v=><span style={{ color:T.gold }}>{Number(v)>0 ? L`${fmt(v)} pcs` : "-"}</span> },
   ];
 
   const rankingMenurun = rankingSortDir === "desc";
   const colsRanking = [
     // Piala/medali hanya untuk urutan "tertinggi" — kalau diurutkan terendah, #1 justru toko paling sepi.
     { key:"rank",           label:"#",            render:v=><b style={{ color: rankingMenurun ? (v===1?T.gold:v===2?T.gray500:v===3?"#B45309":T.gray400) : T.gray400, display:"inline-flex", alignItems:"center" }}>{rankingMenurun && v<=3 ? [<Icon.trophy key="t" size={15} strokeWidth={2}/>,<Icon.medal key="m" size={15} strokeWidth={2}/>,<Icon.award key="a" size={15} strokeWidth={2}/>][v-1] : v}</b> },
-    { key:"tokoNama",       label:"Toko",         render:v=><b>{v}</b> },
-    { key:"ruteNama",       label:"Rute",         render:v=><span>{v}</span> },
-    { key:"wilayahNama",    label:"Wilayah",      render:v=><Badge color={T.green}>{v}</Badge> },
+    { key:"tokoNama",       label:L("Toko"),         render:v=><b>{v}</b> },
+    { key:"ruteNama",       label:L("Rute"),         render:v=><span>{v}</span> },
+    { key:"wilayahNama",    label:L("Wilayah"),      render:v=><Badge color={T.green}>{v}</Badge> },
     { key:"jumlahKunjungan",label:"Kunjungan",    render:v=><span style={{ fontWeight:700,color:T.blue }}>{v}</span> },
     { key:"kunjunganTerjual", label:"Kunj. Ada Jual", render:v=>Number(v)>0?<span style={{ color:T.green, fontWeight:700 }}>{v}</span>:<span style={{ color:T.gray300 }}>-</span> },
     { key:"kunjunganNol",   label:"Kunj. Tanpa Jual", render:v=>Number(v)>0?<Badge color={"#CA8A04"} bg={"#FEF9C3"}>{v}</Badge>:<span style={{ color:T.gray300 }}>-</span> },
     { key:"nolBeruntun",    label:"Nol Beruntun (terbaru)", render:v=>Number(v)>=2?<Badge color={"#DC2626"} bg={"#FEE2E2"}>{v}x</Badge>:Number(v)===1?<span>1x</span>:<span style={{ color:T.gray300 }}>-</span> },
-    { key:"totalTerjual",   label:"Total Terjual",render:v=><b style={{ color:T.purple }}>{Number(v)>0 ? `${fmt(v)} pcs` : "-"}</b> },
+    { key:"totalTerjual",   label:"Total Terjual",render:v=><b style={{ color:T.purple }}>{Number(v)>0 ? L`${fmt(v)} pcs` : "-"}</b> },
     { key:"totalRev",       label:"Revenue",      render:v=><b style={{ color:T.green }}>{fmtRpDash(v)}</b> },
     { key:"terakhirTerjual",label:"Terakhir Terjual", render:v=>v?<span>{v}</span>:<span style={{ color:T.gray300 }}>-</span> },
     { key:"terakhirDikunjungi", label:"Terakhir Dikunjungi", render:v=>v?<span>{v}</span>:<span style={{ color:T.gray300 }}>-</span> },
@@ -880,17 +880,17 @@ function TabRekapImpl({ db, analytics, salesWilayahIds, addRecord, updateRecord,
   if (mode==="harian") {
     activeData = rekapHarian;
     activeCols = colsHarian;
-    activeTitle = `Rekap Harian ${filterTanggal}${filterWilayah?" – "+(db.wilayah||[]).find(w=>w.id===filterWilayah)?.nama||"":""}`;
+    activeTitle = L`Rekap Harian ${filterTanggal}${filterWilayah?" – "+(db.wilayah||[]).find(w=>w.id===filterWilayah)?.nama||"":""}`;
     activeFilename = `rekap_harian_${filterTanggal}`;
   } else if (mode==="bulanan") {
     activeData = rekapBulanan;
     activeCols = filterWilayah ? colsBulananRute : colsBulananWil;
-    activeTitle = `Rekap Bulanan ${filterBulan}${filterWilayah?" – "+(db.wilayah||[]).find(w=>w.id===filterWilayah)?.nama||"":"" }`;
+    activeTitle = L`Rekap Bulanan ${filterBulan}${filterWilayah?" – "+(db.wilayah||[]).find(w=>w.id===filterWilayah)?.nama||"":"" }`;
     activeFilename = `rekap_bulanan_${filterBulan}`;
   } else if (mode==="kuartal") {
     activeData = rekapKuartal;
     activeCols = filterWilayah ? colsKuartalRute : colsKuartalWil;
-    activeTitle = `Rekap Kuartal ${filterKuartal} Tahun ${filterTahun}${filterWilayah?" – "+(db.wilayah||[]).find(w=>w.id===filterWilayah)?.nama||"":""}`;
+    activeTitle = L`Rekap Kuartal ${filterKuartal} Tahun ${filterTahun}${filterWilayah?" – "+(db.wilayah||[]).find(w=>w.id===filterWilayah)?.nama||"":""}`;
     activeFilename = `rekap_kuartal${filterKuartal}_${filterTahun}`;
   } else if (mode==="ranking") {
     activeData = rankingByJumlah;
@@ -900,9 +900,9 @@ function TabRekapImpl({ db, analytics, salesWilayahIds, addRecord, updateRecord,
       rankingKunjunganOp !== "semua" && rankingKunjunganN !== "" ? `Kunjungan ${{ tepat:"=", min:"≥", maks:"≤" }[rankingKunjunganOp]} ${rankingKunjunganN}` : "",
       rankingPenjualanOp === "nol" ? "Tanpa Penjualan"
         : rankingPenjualanOp === "ada" ? "Ada Penjualan"
-        : (rankingPenjualanOp === "min" || rankingPenjualanOp === "maks") && rankingPenjualanN !== "" ? `Terjual ${rankingPenjualanOp==="min"?"≥":"≤"} ${rankingPenjualanN} pcs` : "",
+        : (rankingPenjualanOp === "min" || rankingPenjualanOp === "maks") && rankingPenjualanN !== "" ? L`Terjual ${rankingPenjualanOp==="min"?"≥":"≤"} ${rankingPenjualanN} pcs` : "",
     ].filter(Boolean).join(", ");
-    activeTitle = `Ranking Toko ${rankingMenurun ? "Terlaris" : "Terendah"} — ${scopeLabel}${filterLabel?` (${filterLabel})`:""}${filterWilayah?" – "+(db.wilayah||[]).find(w=>w.id===filterWilayah)?.nama||"":""}`;
+    activeTitle = L`Ranking Toko ${rankingMenurun ? "Terlaris" : "Terendah"} — ${scopeLabel}${filterLabel?` (${filterLabel})`:""}${filterWilayah?" – "+(db.wilayah||[]).find(w=>w.id===filterWilayah)?.nama||"":""}`;
     activeFilename = `ranking_toko_${rankingScope}${rankingPenjualanOp==="nol"?"_tanpa_penjualan":""}`;
   } else if (mode==="siklus") {
     activeData = rekapSiklus;
@@ -916,8 +916,8 @@ function TabRekapImpl({ db, analytics, salesWilayahIds, addRecord, updateRecord,
       return r ? `${nama} (${r.start} s/d ${r.end})` : `${nama} (?)`;
     });
     activeTitle = filterSiklusWilayahs.length
-      ? `Siklus Kontrol ${filterSiklusWilayahs.length>1 ? "Gabungan: " : ""}${wilRangeList.join(" + ")}`
-      : "Siklus Kontrol — pilih wilayah dulu";
+      ? L`Siklus Kontrol ${filterSiklusWilayahs.length>1 ? "Gabungan: " : ""}${wilRangeList.join(" + ")}`
+      : L("Siklus Kontrol — pilih wilayah dulu");
     activeFilename = `siklus_${filterSiklusWilayahs.join("-")||"wilayah"}_${siklusCombinedRange?.start||""}_${siklusCombinedRange?.end||""}`;
   } else if (mode==="perputaran") {
     // Tampilan layarnya "bespoke" (PerputaranDetail, 3 tabel bertingkat),
@@ -925,7 +925,7 @@ function TabRekapImpl({ db, analytics, salesWilayahIds, addRecord, updateRecord,
     // = 1 cakupan (Keseluruhan/Wilayah/Rute), kolom = Terjual, Stok Beredar,
     // dan Persentase per produk.
     const perpRows = [];
-    perpRows.push({ cakupan:"Keseluruhan", nama:"Semua Wilayah",
+    perpRows.push({ cakupan:"Keseluruhan", nama:L("Semua Wilayah"),
       ...Object.fromEntries(produkAktif.flatMap(p => [
         [`terjual_${p.id}`, perputaranStok.total.terjual[p.id]||0],
         [`stok_${p.id}`, perputaranStok.total.stok[p.id]||0],
@@ -960,7 +960,7 @@ function TabRekapImpl({ db, analytics, salesWilayahIds, addRecord, updateRecord,
   } else {
     activeData = rekapTahunan;
     activeCols = filterWilayah ? colsKuartalRute : colsKuartalWil;
-    activeTitle = `Rekap Tahunan ${filterTahun}${filterWilayah?" – "+(db.wilayah||[]).find(w=>w.id===filterWilayah)?.nama||"":""}`;
+    activeTitle = L`Rekap Tahunan ${filterTahun}${filterWilayah?" – "+(db.wilayah||[]).find(w=>w.id===filterWilayah)?.nama||"":""}`;
     activeFilename = `rekap_tahunan_${filterTahun}`;
   }
 
@@ -1138,7 +1138,7 @@ function TabRekapImpl({ db, analytics, salesWilayahIds, addRecord, updateRecord,
       if (!stok) {
         if (terjual) {
           return (
-            <span style={{ color:T.red, fontWeight:700, display:"inline-flex", alignItems:"center", gap:3 }} title="Stok beredar saat ini 0 (kemungkinan produk sudah ditarik dari rute ini), tapi ada histori terjual di periode ini.">
+            <span style={{ color:T.red, fontWeight:700, display:"inline-flex", alignItems:"center", gap:3 }} title={L("Stok beredar saat ini 0 (kemungkinan produk sudah ditarik dari rute ini), tapi ada histori terjual di periode ini.")}>
               {fmt(terjual)}<span style={{ color:T.gray400 }}>/0</span> <Icon.warning size={11} strokeWidth={2.5} />
             </span>
           );
@@ -1163,7 +1163,7 @@ function TabRekapImpl({ db, analytics, salesWilayahIds, addRecord, updateRecord,
             <table style={{ width:"100%", borderCollapse:"collapse", fontSize:12 }}>
               <thead>
                 <tr style={{ background:T.gray50, borderBottom:`2px solid ${T.gray200}` }}>
-                  <th style={{ padding:"8px 10px", textAlign:"left" }}>{labelNama}</th>
+                  <th style={{ padding:"8px 10px", textAlign:"left" }}>{L(labelNama)}</th>
                   {produkAktif.map(p=>(
                     <th key={p.id} style={{ padding:"8px 10px", textAlign:"left" }}>{p.nama}<br/><span style={{ fontWeight:400, color:T.gray400 }}>Terjual/Beredar</span></th>
                   ))}
@@ -1198,8 +1198,8 @@ function TabRekapImpl({ db, analytics, salesWilayahIds, addRecord, updateRecord,
             ))}
           </div>
         </Card>
-        {bisaPilihWilayah && <TabelPerputaran title={<><Icon.wilayah size={14} style={{verticalAlign:"-2px", marginRight:5}}/>Per Wilayah</>} rows={wilayahRows} labelKey="wilayahId" labelNama="Wilayah" />}
-        <TabelPerputaran title={<><Icon.rute size={14} style={{verticalAlign:"-2px", marginRight:5}}/>Per Rute</>} rows={ruteRows} labelKey="ruteId" labelNama="Rute" />
+        {bisaPilihWilayah && <TabelPerputaran title={<><Icon.wilayah size={14} style={{verticalAlign:"-2px", marginRight:5}}/>{L("Per Wilayah")}</>} rows={wilayahRows} labelKey="wilayahId" labelNama="Wilayah" />}
+        <TabelPerputaran title={<><Icon.rute size={14} style={{verticalAlign:"-2px", marginRight:5}}/>{L("Per Rute")}</>} rows={ruteRows} labelKey="ruteId" labelNama="Rute" />
       </div>
     );
   }
@@ -1210,8 +1210,8 @@ function TabRekapImpl({ db, analytics, salesWilayahIds, addRecord, updateRecord,
         {rekapHarian.length === 0 ? (
           <Card>
             <div style={{ textAlign:"center", color:T.gray400, padding:32, fontSize:14 }}>
-              <Icon.inbox size={22} strokeWidth={1.75} style={{display:"block", margin:"0 auto 8px"}} /> Tidak ada data kontrol untuk tanggal <b>{filterTanggal}</b>
-              {filterWilayah && <span> di wilayah terpilih</span>}.
+              <Icon.inbox size={22} strokeWidth={1.75} style={{display:"block", margin:"0 auto 8px"}} />{L(" Tidak ada data kontrol untuk tanggal ")}<b>{filterTanggal}</b>
+              {filterWilayah && <span>{L(" di wilayah terpilih")}</span>}.
             </div>
           </Card>
         ) : rekapHarian.map((ruteGrp, gi) => (
@@ -1220,11 +1220,11 @@ function TabRekapImpl({ db, analytics, salesWilayahIds, addRecord, updateRecord,
               marginBottom:14, paddingBottom:10, borderBottom:`2px solid ${T.gray200}` }}>
               <div>
                 <div style={{ fontSize:15, fontWeight:800, color:T.gray800, display:"flex", alignItems:"center", gap:6 }}><Icon.rute size={16} strokeWidth={2} /> {ruteGrp.ruteNama}</div>
-                <div style={{ fontSize:12, color:T.gray400 }}>{ruteGrp.wilayahNama} · {ruteGrp.jumlahToko} toko</div>
+                <div style={{ fontSize:12, color:T.gray400 }}>{ruteGrp.wilayahNama} · {ruteGrp.jumlahToko}{L(" toko")}</div>
               </div>
               <div style={{ textAlign:"right" }}>
                 <div style={{ fontSize:14, fontWeight:800, color:T.green }}>{fmtRpDash(ruteGrp.totalRev)}</div>
-                <div style={{ fontSize:12, color:T.gold }}>Bonus: {Number(ruteGrp.totalBonus)>0 ? `${fmt(ruteGrp.totalBonus)} pcs` : "-"}</div>
+                <div style={{ fontSize:12, color:T.gold }}>Bonus: {Number(ruteGrp.totalBonus)>0 ? L`${fmt(ruteGrp.totalBonus)} pcs` : "-"}</div>
               </div>
             </div>
             {/* Sub-tabel detail toko */}
@@ -1232,7 +1232,7 @@ function TabRekapImpl({ db, analytics, salesWilayahIds, addRecord, updateRecord,
               <table style={{ width:"100%", borderCollapse:"collapse", fontSize:12 }}>
                 <thead>
                   <tr style={{ background:T.gray50 }}>
-                    <th style={thS}>Toko</th>
+                    <th style={thS}>{L("Toko")}</th>
                     {produkAktif.map(p=>(
                       <th key={p.id} style={thS} colSpan={2}>{p.nama}</th>
                     ))}
@@ -1271,7 +1271,7 @@ function TabRekapImpl({ db, analytics, salesWilayahIds, addRecord, updateRecord,
                         ))}
                         <td style={{ ...tdS, fontWeight:700, color:T.green, whiteSpace:"nowrap" }}>{fmtRpDash(k.totalRev)}</td>
                         <td style={tdS}>
-                          {isLuarRute ? <Badge color={T.purple}><Icon.rute size={10} strokeWidth={2.5} style={{verticalAlign:"-1px", marginRight:2}}/>Luar Rute</Badge>
+                          {isLuarRute ? <Badge color={T.purple}><Icon.rute size={10} strokeWidth={2.5} style={{verticalAlign:"-1px", marginRight:2}}/>{L("Luar Rute")}</Badge>
                               : cs ? <Badge color={cs.color} bg={cs.bg}>{cs.label}</Badge>
                               : <Badge color={T.green}><Icon.checkCircle size={10} strokeWidth={2.5} style={{verticalAlign:"-1px", marginRight:2}}/>Terjual</Badge>}
                         </td>
@@ -1304,10 +1304,10 @@ function TabRekapImpl({ db, analytics, salesWilayahIds, addRecord, updateRecord,
               </div>
               <div style={{ textAlign:"right" }}>
                 <div style={{ fontSize:20, fontWeight:800, color:T.green }}>{fmtRpDash(totalRevAll)}</div>
-                <div style={{ fontSize:13, color:T.gold }}>Bonus: {Number(totalBonusAll)>0 ? `${fmt(totalBonusAll)} pcs` : "-"} · {totalKunjungan} toko</div>
+                <div style={{ fontSize:13, color:T.gold }}>Bonus: {Number(totalBonusAll)>0 ? L`${fmt(totalBonusAll)} pcs` : "-"} · {totalKunjungan}{L(" toko")}</div>
                 {(totalTutupAll>0 || totalTidakTerjualAll>0 || totalMasalahAll>0) && (
                   <div style={{ fontSize:12, color:T.gray500, marginTop:2 }}>
-                    {totalTutupAll>0 && <span style={{display:"inline-flex",alignItems:"center",gap:3}}><StatusDot color="#3B82F6"/> {totalTutupAll} toko tutup</span>}
+                    {totalTutupAll>0 && <span style={{display:"inline-flex",alignItems:"center",gap:3}}><StatusDot color="#3B82F6"/> {totalTutupAll}{L(" toko tutup")}</span>}
                     {totalTutupAll>0 && (totalTidakTerjualAll>0||totalMasalahAll>0) && <span> · </span>}
                     {totalTidakTerjualAll>0 && <span style={{display:"inline-flex",alignItems:"center",gap:3}}><StatusDot color="#EAB308"/> {totalTidakTerjualAll} tidak terjual</span>}
                     {totalTidakTerjualAll>0 && totalMasalahAll>0 && <span> · </span>}
@@ -1326,13 +1326,13 @@ function TabRekapImpl({ db, analytics, salesWilayahIds, addRecord, updateRecord,
   const tdS = { padding:"7px 10px", color:T.gray800, verticalAlign:"middle" };
 
   const MODE_TABS = [
-    { key:"harian",   label:"Harian/Rute", icon:Icon.calendar },
+    { key:"harian",   label:L("Harian/Rute"), icon:Icon.calendar },
     { key:"bulanan",  label:"Bulanan", icon:Icon.calendarDays },
     { key:"kuartal",  label:"Kuartal", icon:Icon.rekap },
     { key:"tahunan",  label:"Tahunan", icon:Icon.trendingUp },
-    { key:"siklus",   label:"Siklus Wilayah", icon:Icon.repeat },
+    { key:"siklus",   label:L("Siklus Wilayah"), icon:Icon.repeat },
     { key:"perputaran", label:"Perputaran Stok", icon:Icon.refresh },
-    { key:"ranking",  label:"Ranking Toko", icon:Icon.trophy },
+    { key:"ranking",  label:L("Ranking Toko"), icon:Icon.trophy },
   ];
 
   return (
@@ -1340,8 +1340,8 @@ function TabRekapImpl({ db, analytics, salesWilayahIds, addRecord, updateRecord,
       {/* Header */}
       <div style={{ display:"flex", justifyContent:"space-between", alignItems:"flex-start", marginBottom:16, flexWrap:"wrap", gap:12 }}>
         <div>
-          <div style={{ fontSize:18, fontWeight:700, color:T.gray800, display:"flex", alignItems:"center", gap:7 }}><Icon.rekap size={19} strokeWidth={2} /> Rekap Penjualan</div>
-          <div style={{ fontSize:12, color:T.gray400 }}>Rekap otomatis dari data kontrol bulanan</div>
+          <div style={{ fontSize:18, fontWeight:700, color:T.gray800, display:"flex", alignItems:"center", gap:7 }}><Icon.rekap size={19} strokeWidth={2} />{L(" Rekap Penjualan")}</div>
+          <div style={{ fontSize:12, color:T.gray400 }}>{L("Rekap otomatis dari data kontrol bulanan")}</div>
         </div>
         {(() => {
           // ── Kolom ekspor rekap (plain, tanpa React render) ──
@@ -1387,30 +1387,30 @@ function TabRekapImpl({ db, analytics, salesWilayahIds, addRecord, updateRecord,
             // Ringkasan
             { wilayahNama:"RINGKASAN",             ruteNama:"",                        totalRevFmt:"", totalBonus:"" },
             { wilayahNama:"Total Revenue",             ruteNama:fmtRp(totalRevAll),         totalRevFmt:"", totalBonus:"" },
-            { wilayahNama:"Total Bonus (pcs)",         ruteNama:String(totalBonusAll),      totalRevFmt:"", totalBonus:"" },
+            { wilayahNama:L("Total Bonus (pcs)"),         ruteNama:String(totalBonusAll),      totalRevFmt:"", totalBonus:"" },
             ...(ringkasanUang ? [
               { wilayahNama:"Diterima dari Penjualan",   ruteNama:fmtRp(ringkasanUang.diterima),    totalRevFmt:"", totalBonus:"" },
               { wilayahNama:"Piutang Baru",              ruteNama:fmtRp(ringkasanUang.piutangBaru), totalRevFmt:"", totalBonus:"" },
               { wilayahNama:"Tagihan Lama Diterima",     ruteNama:fmtRp(ringkasanUang.tagihanLama), totalRevFmt:"", totalBonus:"" },
-              { wilayahNama:"Total Harus Disetor Sales", ruteNama:fmtRp(ringkasanUang.total),       totalRevFmt:"", totalBonus:"" },
+              { wilayahNama:L("Total Harus Disetor Sales"), ruteNama:fmtRp(ringkasanUang.total),       totalRevFmt:"", totalBonus:"" },
             ] : []),
-            { wilayahNama:"Jumlah Kunjungan/Toko",    ruteNama:String(totalKunjungan),     totalRevFmt:"", totalBonus:"" },
-            { wilayahNama:"Toko Tutup",                ruteNama:String(totalTutupAll),       totalRevFmt:"", totalBonus:"" },
-            { wilayahNama:"Toko Tidak Terjual",        ruteNama:String(totalTidakTerjualAll),totalRevFmt:"", totalBonus:"" },
-            { wilayahNama:"Toko Bermasalah",           ruteNama:String(totalMasalahAll),     totalRevFmt:"", totalBonus:"" },
-            { wilayahNama:"Toko Ditarik/Non-Aktif",    ruteNama:String(totalTokoDitarik),    totalRevFmt:"", totalBonus:"" },
+            { wilayahNama:L("Jumlah Kunjungan/Toko"),    ruteNama:String(totalKunjungan),     totalRevFmt:"", totalBonus:"" },
+            { wilayahNama:L("Toko Tutup"),                ruteNama:String(totalTutupAll),       totalRevFmt:"", totalBonus:"" },
+            { wilayahNama:L("Toko Tidak Terjual"),        ruteNama:String(totalTidakTerjualAll),totalRevFmt:"", totalBonus:"" },
+            { wilayahNama:L("Toko Bermasalah"),           ruteNama:String(totalMasalahAll),     totalRevFmt:"", totalBonus:"" },
+            { wilayahNama:L("Toko Ditarik/Non-Aktif"),    ruteNama:String(totalTokoDitarik),    totalRevFmt:"", totalBonus:"" },
             { wilayahNama:"Jumlah Baris Data",         ruteNama:String(activeData.length),  totalRevFmt:"", totalBonus:"" },
             // ✅ Khusus mode Siklus Wilayah: tambahan ringkasan status toko
             // selama siklus ini (lihat komentar siklusTokoSummary di atas).
             ...(mode==="siklus" ? [
               {},
-              { wilayahNama:"RINGKASAN TOKO — SIKLUS INI", ruteNama:"",  totalRevFmt:"", totalBonus:"" },
-              { wilayahNama:"Jumlah Data Toko Keseluruhan",              ruteNama:String(siklusTokoSummary.totalToko),            totalRevFmt:"", totalBonus:"" },
-              { wilayahNama:"Toko Aktif saat Siklus Kontrol Berlangsung",ruteNama:String(siklusTokoSummary.aktifSaatSiklus),      totalRevFmt:"", totalBonus:"" },
-              { wilayahNama:"Toko Ditarik/Non-Aktif saat Siklus Berlangsung", ruteNama:String(siklusTokoSummary.ditarikSaatSiklus), totalRevFmt:"", totalBonus:"" },
-              { wilayahNama:"Toko Aktif untuk Siklus Kontrol Berikutnya",ruteNama:String(siklusTokoSummary.aktifSiklusBerikutnya),totalRevFmt:"", totalBonus:"" },
+              { wilayahNama:L("RINGKASAN TOKO — SIKLUS INI"), ruteNama:"",  totalRevFmt:"", totalBonus:"" },
+              { wilayahNama:L("Jumlah Data Toko Keseluruhan"),              ruteNama:String(siklusTokoSummary.totalToko),            totalRevFmt:"", totalBonus:"" },
+              { wilayahNama:L("Toko Aktif saat Siklus Kontrol Berlangsung"),ruteNama:String(siklusTokoSummary.aktifSaatSiklus),      totalRevFmt:"", totalBonus:"" },
+              { wilayahNama:L("Toko Ditarik/Non-Aktif saat Siklus Berlangsung"), ruteNama:String(siklusTokoSummary.ditarikSaatSiklus), totalRevFmt:"", totalBonus:"" },
+              { wilayahNama:L("Toko Aktif untuk Siklus Kontrol Berikutnya"),ruteNama:String(siklusTokoSummary.aktifSiklusBerikutnya),totalRevFmt:"", totalBonus:"" },
               ...(siklusTokoSummary.adaTanpaRiwayat ? [
-                { wilayahNama:"Catatan", ruteNama:"Sebagian toko belum punya riwayat tanggal status (dibuat sebelum fitur ini ada) — memakai status terkini sebagai pendekatan untuk toko tsb.", totalRevFmt:"", totalBonus:"" },
+                { wilayahNama:"Catatan", ruteNama:L("Sebagian toko belum punya riwayat tanggal status (dibuat sebelum fitur ini ada) — memakai status terkini sebagai pendekatan untuk toko tsb."), totalRevFmt:"", totalBonus:"" },
               ] : []),
             ] : []),
           ];
@@ -1432,15 +1432,13 @@ function TabRekapImpl({ db, analytics, salesWilayahIds, addRecord, updateRecord,
           pindah tab. */}
       <div style={{ background:T.white, border:`1px solid ${T.gray200}`, borderRadius:10,
         padding:"14px 16px", marginBottom:16 }}>
-        <div style={{ fontSize:13, fontWeight:800, color:T.gray800, marginBottom:2, display:"flex", alignItems:"center", gap:6 }}><Icon.search size={14} strokeWidth={2} /> Cari Toko (cek & ubah entri kontrol)</div>
-        <div style={{ fontSize:11.5, color:T.gray400, marginBottom:10 }}>
-          Curiga ada salah input kontrol? Cari nama/kode tokonya di sini — daftar entrinya akan muncul di bawah dan bisa langsung diubah, sama seperti di Tab Kontrol.
-        </div>
+        <div style={{ fontSize:13, fontWeight:800, color:T.gray800, marginBottom:2, display:"flex", alignItems:"center", gap:6 }}><Icon.search size={14} strokeWidth={2} />{L(" Cari Toko (cek & ubah entri kontrol)")}</div>
+        <div style={{ fontSize:11.5, color:T.gray400, marginBottom:10 }}>{L("Curiga ada salah input kontrol? Cari nama/kode tokonya di sini — daftar entrinya akan muncul di bawah dan bisa langsung diubah, sama seperti di Tab Kontrol.")}</div>
         <div style={{ position:"relative" }}>
           <input
             value={cariTokoQuery}
             onChange={e=>setCariTokoQuery(e.target.value)}
-            placeholder="Ketik nama atau kode toko..."
+            placeholder={L("Ketik nama atau kode toko...")}
             style={{ width:"100%", padding:"9px 34px 9px 12px", border:`1.5px solid ${cariTokoQuery?T.green:T.gray200}`,
               borderRadius:8, fontSize:13, fontFamily:"inherit", boxSizing:"border-box" }} />
           {cariTokoQuery && (
@@ -1497,14 +1495,14 @@ function TabRekapImpl({ db, analytics, salesWilayahIds, addRecord, updateRecord,
         {mode==="siklus" ? null : !bisaPilihWilayah ? (
           <div style={{ background:T.greenLt, border:`1px solid ${T.greenMid}44`, borderRadius:8,
             padding:"8px 14px", fontSize:12, color:T.green, display:"flex", alignItems:"center", gap:8, flex:1, minWidth:160 }}>
-            <Icon.lock size={13} strokeWidth={2} style={{verticalAlign:"-2px", marginRight:5}} /> Wilayah: <b>{namaWilayah(salesWilayahIds, db.wilayah) || "Belum diatur — hubungi Admin"}</b>
+            <Icon.lock size={13} strokeWidth={2} style={{verticalAlign:"-2px", marginRight:5}} />{L(" Wilayah: ")}<b>{namaWilayah(salesWilayahIds, db.wilayah) || "Belum diatur — hubungi Admin"}</b>
           </div>
         ) : (
           <div style={{ minWidth:160, flex:1 }}>
-            <div style={{ fontSize:11, fontWeight:600, color:T.gray600, marginBottom:4 }}>Wilayah</div>
+            <div style={{ fontSize:11, fontWeight:600, color:T.gray600, marginBottom:4 }}>{L("Wilayah")}</div>
             <select value={filterWilayah} onChange={e=>{ setFilterWilayah(e.target.value); setFilterRute(""); }}
               style={{ width:"100%", padding:"7px 10px", border:`1.5px solid ${T.gray200}`, borderRadius:7, fontSize:12, fontFamily:"inherit", background:T.white }}>
-              <option value="">{isSalesRestricted ? "Semua wilayahku" : "Semua Wilayah"}</option>
+              <option value="">{isSalesRestricted ? "Semua wilayahku" : L("Semua Wilayah")}</option>
               {wilayahOpts.map(o=><option key={o.value} value={o.value}>{o.label}</option>)}
             </select>
           </div>
@@ -1522,12 +1520,11 @@ function TabRekapImpl({ db, analytics, salesWilayahIds, addRecord, updateRecord,
             {!bisaPilihWilayah ? (
               <div style={{ background:T.greenLt, border:`1px solid ${T.greenMid}44`, borderRadius:8,
                 padding:"8px 14px", fontSize:12, color:T.green, display:"flex", alignItems:"center", gap:8, flex:1, minWidth:160 }}>
-                <Icon.lock size={13} strokeWidth={2} style={{verticalAlign:"-2px", marginRight:5}} /> Wilayah: <b>{namaWilayah(salesWilayahIds, db.wilayah) || "Belum diatur — hubungi Admin"}</b>
+                <Icon.lock size={13} strokeWidth={2} style={{verticalAlign:"-2px", marginRight:5}} />{L(" Wilayah: ")}<b>{namaWilayah(salesWilayahIds, db.wilayah) || "Belum diatur — hubungi Admin"}</b>
               </div>
             ) : (
               <div style={{ minWidth:220, flex:2 }}>
-                <div style={{ fontSize:11, fontWeight:600, color:T.gray600, marginBottom:4 }}>
-                  Wilayah {filterSiklusWilayahs.length>1 && <span style={{ color:T.teal }}>({filterSiklusWilayahs.length} digabung)</span>}
+                <div style={{ fontSize:11, fontWeight:600, color:T.gray600, marginBottom:4 }}>{L("Wilayah ")}{filterSiklusWilayahs.length>1 && <span style={{ color:T.teal }}>({filterSiklusWilayahs.length} digabung)</span>}
                 </div>
                 <div style={{ display:"flex", flexWrap:"wrap", gap:6 }}>
                   {wilayahOpts.map(o => {
@@ -1611,10 +1608,10 @@ function TabRekapImpl({ db, analytics, salesWilayahIds, addRecord, updateRecord,
                 style={{ padding:"7px 10px", border:`1.5px solid ${T.gray200}`, borderRadius:7, fontSize:12, fontFamily:"inherit", background:T.white }} />
             </div>
             <div style={{ minWidth:160, flex:1 }}>
-              <div style={{ fontSize:11, fontWeight:600, color:T.gray600, marginBottom:4 }}>Rute</div>
+              <div style={{ fontSize:11, fontWeight:600, color:T.gray600, marginBottom:4 }}>{L("Rute")}</div>
               <select value={filterRute} onChange={e=>setFilterRute(e.target.value)}
                 style={{ width:"100%", padding:"7px 10px", border:`1.5px solid ${T.gray200}`, borderRadius:7, fontSize:12, fontFamily:"inherit", background:T.white }}>
-                <option value="">Semua Rute</option>
+                <option value="">{L("Semua Rute")}</option>
                 {ruteOpts.map(o=><option key={o.value} value={o.value}>{o.label}</option>)}
               </select>
             </div>
@@ -1757,7 +1754,7 @@ function TabRekapImpl({ db, analytics, salesWilayahIds, addRecord, updateRecord,
             </div>
 
             <div style={{ minWidth:170 }}>
-              <div style={lblS}>{PRODUK_LBL} Terjual (pcs)</div>
+              <div style={lblS}>{PRODUK_LBL}{L(" Terjual (pcs)")}</div>
               <div style={{ display:"flex", gap:6 }}>
                 <select value={rankingPenjualanOp} onChange={e=>setRankingPenjualanOp(e.target.value)} style={selS}>
                   <option value="semua">Semua</option>
@@ -1768,7 +1765,7 @@ function TabRekapImpl({ db, analytics, salesWilayahIds, addRecord, updateRecord,
                 </select>
                 {(rankingPenjualanOp==="min" || rankingPenjualanOp==="maks") && (
                   <input type="number" inputMode="numeric" min={0} step={1} value={rankingPenjualanN} onChange={e=>setRankingPenjualanN(e.target.value)}
-                    style={{ ...selS, width:72 }} aria-label="Jumlah pcs terjual" />
+                    style={{ ...selS, width:72 }} aria-label={L("Jumlah pcs terjual")} />
                 )}
               </div>
             </div>
@@ -1793,13 +1790,11 @@ function TabRekapImpl({ db, analytics, salesWilayahIds, addRecord, updateRecord,
               <div style={lblS}>Kunjungan yang Dihitung</div>
               <select value={rankingHitung} onChange={e=>setRankingHitung(e.target.value)} style={selS}>
                 <option value="semua">Semua kunjungan</option>
-                <option value="buka">Hanya toko buka (tanpa Tutup/Bermasalah)</option>
+                <option value="buka">{L("Hanya toko buka (tanpa Tutup/Bermasalah)")}</option>
               </select>
             </div>
             <label style={{ display:"flex", alignItems:"center", gap:6, fontSize:12, color:T.gray700, cursor:"pointer", alignSelf:"flex-end", paddingBottom:7 }}>
-              <input type="checkbox" checked={!!rankingSertakanNol} onChange={e=>setRankingSertakanNol(e.target.checked)} />
-              Sertakan toko aktif yang tidak dikunjungi (0 kunjungan)
-            </label>
+              <input type="checkbox" checked={!!rankingSertakanNol} onChange={e=>setRankingSertakanNol(e.target.checked)} />{L("Sertakan toko aktif yang tidak dikunjungi (0 kunjungan)")}</label>
           </>
           );
         })()}
@@ -1810,8 +1805,7 @@ function TabRekapImpl({ db, analytics, salesWilayahIds, addRecord, updateRecord,
           border:`1.5px solid ${T.orange}55`, borderRadius:10, marginBottom:16 }}>
           <Icon.warning size={18} strokeWidth={2} color={T.orange} style={{ flexShrink:0, marginTop:1 }} />
           <div style={{ fontSize:12.5, color:T.gray700, lineHeight:1.5 }}>
-            <b style={{ color:T.orange }}>Periode ini menyentuh tahun yang sudah diarsipkan ({periodeArsipOverlapRekap.join(", ")}).</b> Rekap
-            di bawah ini <b>tidak termasuk data tahun tersebut</b> — datanya sudah dipindahkan ke Google Drive, bukan berarti tidak ada
+            <b style={{ color:T.orange }}>Periode ini menyentuh tahun yang sudah diarsipkan ({periodeArsipOverlapRekap.join(", ")}).</b>{L(" Rekap di bawah ini ")}<b>tidak termasuk data tahun tersebut</b> — datanya sudah dipindahkan ke Google Drive, bukan berarti tidak ada
             kunjungan/penjualan. Buka menu <b>Backup & Restore</b> untuk melihat/mengekspor arsip tahun itu.
           </div>
         </div>
@@ -1820,20 +1814,20 @@ function TabRekapImpl({ db, analytics, salesWilayahIds, addRecord, updateRecord,
       {/* Summary Cards */}
       <div className="gw-stat-grid">
         <StatCard label="Total Revenue" value={fmtRp(totalRevAll)} icon={Icon.wallet} color={T.green}
-          pending={dataStillSyncing} pendingTitle="Data kontrol masih disinkronkan di latar belakang — Total Revenue bisa masih bertambah" />
+          pending={dataStillSyncing} pendingTitle={L("Data kontrol masih disinkronkan di latar belakang — Total Revenue bisa masih bertambah")} />
         {/* Opsi C: laba disembunyikan dari Sales */}
         {!isSalesRestricted && (
           <StatCard label={labaLabelRekap} value={fmtRp(labaBersihAll)} icon={Icon.rekap} color={T.gold}
             pending={dataStillSyncing} pendingTitle="Dihitung dari Total Revenue yang masih disinkronkan" />
         )}
-        <StatCard label={mode==="harian"?"Toko":"Kunjungan"} value={totalKunjungan} icon={Icon.toko} color={T.blue}
+        <StatCard label={mode==="harian"?L("Toko"):"Kunjungan"} value={totalKunjungan} icon={Icon.toko} color={T.blue}
           pending={dataStillSyncing} />
-        <StatCard label="Total Bonus" value={`${fmt(totalBonusAll)} pcs`} icon={Icon.gift} color={T.orange}
+        <StatCard label="Total Bonus" value={L`${fmt(totalBonusAll)} pcs`} icon={Icon.gift} color={T.orange}
           pending={dataStillSyncing} />
         {produkAktif.map(p => (
           <StatCard key={p.id}
             label={`Jual ${p.nama}`}
-            value={`${fmt(isPerputaran ? (perputaranStok.total.terjual[p.id]||0) : activeData.reduce((s,r)=>s+(r[`terjual_${p.id}`]||0),0))} pcs`}
+            value={L`${fmt(isPerputaran ? (perputaranStok.total.terjual[p.id]||0) : activeData.reduce((s,r)=>s+(r[`terjual_${p.id}`]||0),0))} pcs`}
             icon={Icon.produk} color={T.purple} />
         ))}
       </div>
@@ -1842,19 +1836,19 @@ function TabRekapImpl({ db, analytics, salesWilayahIds, addRecord, updateRecord,
         <>
           <div style={{ fontSize:12, fontWeight:700, color:T.gray600, margin:"2px 0 6px", display:"flex", alignItems:"center", gap:6, flexWrap:"wrap" }}>
             <Icon.wallet size={13} strokeWidth={2}/> Ringkasan Uang (sesuai periode & filter) · {ringkasanUang.n} kunjungan
-            <span style={{ color:T.gray400, fontWeight:600 }}>· termasuk Penjualan Luar Rute (dianggap diterima penuh) · entri menunggu/ditolak tidak dihitung</span>
+            <span style={{ color:T.gray400, fontWeight:600 }}>{L("· termasuk Penjualan Luar Rute (dianggap diterima penuh) · entri menunggu/ditolak tidak dihitung")}</span>
           </div>
           <div className="gw-stat-grid">
             <StatCard label="Diterima dari Penjualan" value={fmtRp(ringkasanUang.diterima)}
               sub="nominal setoran (pas bila kosong)" icon={Icon.wallet} color={T.green}
-              pending={dataStillSyncing} pendingTitle="Data kontrol masih disinkronkan di latar belakang — angka bisa masih bertambah" />
+              pending={dataStillSyncing} pendingTitle={L("Data kontrol masih disinkronkan di latar belakang — angka bisa masih bertambah")} />
             <StatCard label="Piutang Baru" value={fmtRp(ringkasanUang.piutangBaru)}
               sub="setoran kurang dari nilai penjualan" icon={Icon.warning} color={T.orange}
               pending={dataStillSyncing} />
             <StatCard label="Tagihan Lama Diterima" value={fmtRp(ringkasanUang.tagihanLama)}
               sub={`${ringkasanUang.nTagihan} kunjungan`} icon={Icon.checkCircle} color={T.blue}
               pending={dataStillSyncing} />
-            <StatCard label="Total Harus Disetor Sales" value={fmtRp(ringkasanUang.total)}
+            <StatCard label={L("Total Harus Disetor Sales")} value={fmtRp(ringkasanUang.total)}
               sub="diterima + tagihan lama" icon={Icon.wallet} color={T.green}
               pending={dataStillSyncing} />
           </div>
@@ -1865,16 +1859,15 @@ function TabRekapImpl({ db, analytics, salesWilayahIds, addRecord, updateRecord,
           Admin/Manajer bisa langsung lihat di layar tanpa harus ekspor dulu. */}
       {mode==="siklus" && filterSiklusWilayahs.length>0 && (
         <div className="gw-stat-grid">
-          <StatCard label="Jumlah Data Toko Keseluruhan" value={fmt(siklusTokoSummary.totalToko)} icon={Icon.package} color={T.gray600} />
-          <StatCard label="Toko Aktif saat Siklus Berlangsung" value={fmt(siklusTokoSummary.aktifSaatSiklus)} icon={Icon.checkCircle} color={T.green} />
-          <StatCard label="Toko Ditarik/Non-Aktif saat Siklus" value={fmt(siklusTokoSummary.ditarikSaatSiklus)} icon={Icon.arrowDown} color={T.red} />
-          <StatCard label="Toko Aktif utk Siklus Berikutnya" value={fmt(siklusTokoSummary.aktifSiklusBerikutnya)} icon={Icon.skip} color={T.blue} />
+          <StatCard label={L("Jumlah Data Toko Keseluruhan")} value={fmt(siklusTokoSummary.totalToko)} icon={Icon.package} color={T.gray600} />
+          <StatCard label={L("Toko Aktif saat Siklus Berlangsung")} value={fmt(siklusTokoSummary.aktifSaatSiklus)} icon={Icon.checkCircle} color={T.green} />
+          <StatCard label={L("Toko Ditarik/Non-Aktif saat Siklus")} value={fmt(siklusTokoSummary.ditarikSaatSiklus)} icon={Icon.arrowDown} color={T.red} />
+          <StatCard label={L("Toko Aktif utk Siklus Berikutnya")} value={fmt(siklusTokoSummary.aktifSiklusBerikutnya)} icon={Icon.skip} color={T.blue} />
         </div>
       )}
       {mode==="siklus" && filterSiklusWilayahs.length>0 && siklusTokoSummary.adaTanpaRiwayat && (
         <div style={{ fontSize:11, color:T.gray500, marginTop:-8, marginBottom:16 }}>
-          <Icon.idea size={13} strokeWidth={2} style={{verticalAlign:"-2px", marginRight:5}} /> Sebagian toko belum punya riwayat tanggal status (dibuat/diubah sebelum fitur ini ada) — untuk toko tsb dipakai status terkini sebagai pendekatan.
-        </div>
+          <Icon.idea size={13} strokeWidth={2} style={{verticalAlign:"-2px", marginRight:5}} />{L(" Sebagian toko belum punya riwayat tanggal status (dibuat/diubah sebelum fitur ini ada) — untuk toko tsb dipakai status terkini sebagai pendekatan.")}</div>
       )}
       {/* ℹ️ Ranking Toko dihitung per-toko, jadi Penjualan Luar Rute (toko
           tidak diketahui) tidak ikut masuk di sini — beda cakupan dengan
@@ -1882,13 +1875,11 @@ function TabRekapImpl({ db, analytics, salesWilayahIds, addRecord, updateRecord,
           data tidak sinkron, cuma beda cakupan; catatan ini supaya jelas. */}
       {mode==="ranking" && (
         <div style={{ fontSize:11, color:T.gray500, marginTop:-8, marginBottom:16 }}>
-          <Icon.idea size={13} strokeWidth={2} style={{verticalAlign:"-2px", marginRight:5}} /> Total di atas hanya mencakup penjualan yang terikat ke toko tertentu. Penjualan Luar Rute (toko tidak diketahui) tidak dihitung di sini, sehingga totalnya bisa lebih kecil dari badge "Rev" di header.
-        </div>
+          <Icon.idea size={13} strokeWidth={2} style={{verticalAlign:"-2px", marginRight:5}} />{L(" Total di atas hanya mencakup penjualan yang terikat ke toko tertentu. Penjualan Luar Rute (toko tidak diketahui) tidak dihitung di sini, sehingga totalnya bisa lebih kecil dari badge \"Rev\" di header.")}</div>
       )}
       {mode==="ranking" && (
         <div style={{ fontSize:11, color:T.gray500, marginTop:-8, marginBottom:16 }}>
-          <Icon.idea size={13} strokeWidth={2} style={{verticalAlign:"-2px", marginRight:5}} /> 1 kunjungan = 1 entri kontrol toko pada periode terpilih. Kontrol <b>pertama</b> sebuah toko
-          umumnya hanya mencatat stok awal (terjual 0), jadi toko baru dengan 1 kunjungan tanpa penjualan belum tentu "tidak laku". Kolom <b>Nol Beruntun</b> =
+          <Icon.idea size={13} strokeWidth={2} style={{verticalAlign:"-2px", marginRight:5}} />{L(" 1 kunjungan = 1 entri kontrol toko pada periode terpilih. Kontrol ")}<b>pertama</b>{L(" sebuah toko umumnya hanya mencatat stok awal (terjual 0), jadi toko baru dengan 1 kunjungan tanpa penjualan belum tentu \"tidak laku\". Kolom ")}<b>Nol Beruntun</b> =
           jumlah kunjungan terbaru berturut-turut yang tidak ada penjualan.
         </div>
       )}
@@ -1941,8 +1932,7 @@ function TabRekapImpl({ db, analytics, salesWilayahIds, addRecord, updateRecord,
                   <div key={p.id}>
                     <div style={{ fontSize:11, color:T.gray500 }}>Jual {p.nama}</div>
                     <div style={{ fontSize:16, fontWeight:700, color:T.purple }}>
-                      {fmt(activeData.reduce((s,r)=>s+(r[`terjual_${p.id}`]||0),0))} pcs
-                    </div>
+                      {fmt(activeData.reduce((s,r)=>s+(r[`terjual_${p.id}`]||0),0))}{L(" pcs")}</div>
                   </div>
                 ))}
               </div>
@@ -1955,16 +1945,13 @@ function TabRekapImpl({ db, analytics, salesWilayahIds, addRecord, updateRecord,
       {mode==="ranking" && (
         <Card style={{ marginTop:16 }}>
           <div style={{ fontSize:15, fontWeight:800, color:T.gray800, marginBottom:4 }}>
-            <Icon.flame size={15} strokeWidth={2} style={{verticalAlign:"-3px", marginRight:6}} /> Toko Konsisten Terjual ≥{KONSISTEN_MIN_BULAN} Bulan Berturut-turut
+            <Icon.flame size={15} strokeWidth={2} style={{verticalAlign:"-3px", marginRight:6}} />{L(" Toko Konsisten Terjual ≥")}{KONSISTEN_MIN_BULAN} Bulan Berturut-turut
           </div>
-          <div style={{ fontSize:12, color:T.gray400, marginBottom:14 }}>
-            Dihitung dari SELURUH data kontrol yang sudah dimuat (tidak terikat periode di atas) — toko dengan
-            deretan bulan tanpa jeda yang selalu ada penjualan (&gt;0 pcs terjual).
-          </div>
+          <div style={{ fontSize:12, color:T.gray400, marginBottom:14 }}>{L("Dihitung dari SELURUH data kontrol yang sudah dimuat (tidak terikat periode di atas) — toko dengan deretan bulan tanpa jeda yang selalu ada penjualan (>0 pcs terjual).")}</div>
           {rankingKonsisten.length === 0 ? (
             <div style={{ textAlign:"center", color:T.gray400, padding:24, fontSize:13 }}>
-              <Icon.inbox size={16} strokeWidth={1.75} style={{verticalAlign:"-3px", marginRight:6}} /> Belum ada toko dengan streak ≥{KONSISTEN_MIN_BULAN} bulan berturut-turut
-              {filterWilayah ? " di wilayah terpilih" : ""}.
+              <Icon.inbox size={16} strokeWidth={1.75} style={{verticalAlign:"-3px", marginRight:6}} />{L(" Belum ada toko dengan streak ≥")}{KONSISTEN_MIN_BULAN} bulan berturut-turut
+              {filterWilayah ? L(" di wilayah terpilih") : ""}.
             </div>
           ) : (
             <div style={{ overflowX:"auto" }}>
@@ -1972,9 +1959,9 @@ function TabRekapImpl({ db, analytics, salesWilayahIds, addRecord, updateRecord,
                 <thead>
                   <tr style={{ background:T.gray50 }}>
                     <th style={thS}>#</th>
-                    <th style={thS}>Toko</th>
-                    <th style={thS}>Rute</th>
-                    <th style={thS}>Wilayah</th>
+                    <th style={thS}>{L("Toko")}</th>
+                    <th style={thS}>{L("Rute")}</th>
+                    <th style={thS}>{L("Wilayah")}</th>
                     <th style={thS}>Streak Terpanjang</th>
                     <th style={thS}>Total Bulan Terjual</th>
                     <th style={thS}>Bulan Terakhir Terjual</th>

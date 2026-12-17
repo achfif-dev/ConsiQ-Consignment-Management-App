@@ -12,7 +12,7 @@ import { NeracaKeuangan } from "./NeracaKeuangan.jsx";
 import { LaporanPajak } from "./LaporanPajak.jsx";
 import { periodeBounds, hitungAmortisasiPeriode, migrasiBebanUsahaLama, hitungDanaCadanganPeriode, hitungHppPeriode, hitungJumlahBulanPeriode } from "../../lib/neracaHelpers";
 import { bangunBarisJurnalKas, hitungAkuntansiHistoris } from "../../lib/akuntansiHelpers";
-import { PRODUK_LBL, produkLbl } from "../../config/istilah";
+import { L, PRODUK_LBL, produkLbl } from "../../config/istilah";
 
 function TabBagiHasilImpl({ db, analytics, save, addRecord, updateRecord, deleteRecord, archivedKontrolYears, archivedKontrolAgregat, recalcArchivedYearAgregat, totalArsipPcsTerjual, postJurnal, voidJurnal, createdBy }) {
   const { totalRev, labaBersih, produkStats, kontrol, penjualanLuar } = analytics;
@@ -307,14 +307,14 @@ function TabBagiHasilImpl({ db, analytics, save, addRecord, updateRecord, delete
 
   function exportLaporanBagiHasil() {
     const rows = [
-      { keterangan:"LAPORAN BAGI HASIL", nilai:"" },
+      { keterangan:L("LAPORAN BAGI HASIL"), nilai:"" },
       { keterangan:"Periode", nilai: periodeMode==="bulanan"?filterBulan:periodeMode==="tahunan"?filterTahun:`${filterStart} s/d ${filterEnd}` },
       { keterangan:"", nilai:"" },
       { keterangan:"=== PENDAPATAN ===", nilai:"" },
       { keterangan:"Total Pendapatan (Revenue)", nilai: fmtRp(akuntansi.pendapatan) },
-      { keterangan:`Total ${PRODUK_LBL} Terjual`, nilai: fmt(revPeriode.terjualTotal) + " pcs" },
+      { keterangan:`Total ${PRODUK_LBL} Terjual`, nilai: fmt(revPeriode.terjualTotal) + L(" pcs") },
       { keterangan:"Jumlah Kunjungan", nilai: revPeriode.kunjunganTotal },
-      { keterangan:"Toko Aktif Dikunjungi", nilai: revPeriode.tokoUnik },
+      { keterangan:L("Toko Aktif Dikunjungi"), nilai: revPeriode.tokoUnik },
       { keterangan:"", nilai:"" },
       { keterangan:"=== BEBAN USAHA ===", nilai:"" },
       ...(akuntansi.metodeHpp==="otomatis" ? [{ keterangan:"HPP (Harga Pokok Penjualan)", nilai: fmtRp(akuntansi.hppInfo.totalHpp) }] : []),
@@ -327,7 +327,7 @@ function TabBagiHasilImpl({ db, analytics, save, addRecord, updateRecord, delete
       { keterangan:"=== LABA BERSIH / SHU ===", nilai:"" },
       { keterangan: akuntansi.metodeHpp==="otomatis" ? "Laba Bersih (metode HPP)" : `Laba Bersih (${akuntansi.marginPct}% dari Laba Kotor)`, nilai: fmtRp(akuntansi.labaBersihFinal) },
       { keterangan:"", nilai:"" },
-      { keterangan:"=== DISTRIBUSI BAGI HASIL ===", nilai:"" },
+      { keterangan:L("=== DISTRIBUSI BAGI HASIL ==="), nilai:"" },
       ...akuntansi.pihakList.map(p=>({
         keterangan: `${p.nama} (${p.pct}% dari ${p.basis==="laba"?"laba bersih":"revenue"})`,
         nilai: fmtRp(p.nominal)
@@ -336,7 +336,7 @@ function TabBagiHasilImpl({ db, analytics, save, addRecord, updateRecord, delete
     ];
     const brandName = loadAppConfig().brand.companyName || "App";
     exportExcel(rows, [{key:"keterangan",label:"Keterangan"},{key:"nilai",label:"Nilai"}],
-      `Laporan Bagi Hasil ${brandName}`, `bagi_hasil_${filterBulan||filterTahun}`);
+      L`Laporan Bagi Hasil ${brandName}`, `bagi_hasil_${filterBulan||filterTahun}`);
   }
 
   const PERIODE_LABELS = {
@@ -353,7 +353,7 @@ function TabBagiHasilImpl({ db, analytics, save, addRecord, updateRecord, delete
       {/* Header */}
       <div style={{ display:"flex", justifyContent:"space-between", alignItems:"center", marginBottom:4, flexWrap:"wrap", gap:12 }}>
         <div>
-          <div style={{ fontSize:18, fontWeight:700, color:T.gray800, display:"flex", alignItems:"center", gap:7 }}><Icon.wallet size={19} strokeWidth={2} /> Simulasi Bagi Hasil & Akuntansi</div>
+          <div style={{ fontSize:18, fontWeight:700, color:T.gray800, display:"flex", alignItems:"center", gap:7 }}><Icon.wallet size={19} strokeWidth={2} />{L(" Simulasi Bagi Hasil & Akuntansi")}</div>
           <div style={{ fontSize:12, color:T.gray400 }}>Laporan keuangan & distribusi profit sesuai skema akuntansi</div>
         </div>
         <div style={{ display:"flex", gap:8, flexWrap:"wrap" }}>
@@ -368,7 +368,7 @@ function TabBagiHasilImpl({ db, analytics, save, addRecord, updateRecord, delete
       {/* Sub-navigasi: Ringkasan Bagi Hasil | Neraca Keuangan Lengkap | Laporan Pajak (Coretax) */}
       <div style={{ display:"flex", gap:6, marginBottom:16, flexWrap:"wrap", borderBottom:`1.5px solid ${T.gray200}`, paddingBottom:2 }}>
         {[
-          { key:"ringkasan", label:"Bagi Hasil & Laba Rugi", icon:Icon.wallet },
+          { key:"ringkasan", label:L("Bagi Hasil & Laba Rugi"), icon:Icon.wallet },
           { key:"neraca", label:"Neraca Keuangan Lengkap", icon:Icon.scale },
           { key:"pajak", label:"Laporan Pajak (Coretax)", icon:Icon.receipt },
         ].map(t=>(
@@ -456,8 +456,8 @@ function TabBagiHasilImpl({ db, analytics, save, addRecord, updateRecord, delete
         <StatCard label="Laba Bersih / SHU" value={fmtRp(akuntansi.labaBersihFinal)} icon={Icon.trendingUp} color={T.teal}
           sub={akuntansi.metodeHpp==="otomatis" ? "metode HPP (riil)" : `${akuntansi.marginPct}% dari Laba Kotor`} />
         <StatCard label="Total Beban Usaha" value={fmtRp(akuntansi.totalBiaya)} icon={Icon.trendingDown} color={T.red} sub={`${akuntansi.bebanUsahaList.length} item + amortisasi`} />
-        <StatCard label="Produk Terjual" value={fmt(revPeriode.terjualTotal)+" pcs"} icon={Icon.produk} color={T.purple} sub={`${revPeriode.kunjunganTotal} kunjungan`} />
-        <StatCard label="Toko Dikunjungi" value={revPeriode.tokoUnik} icon={Icon.toko} color={T.blue} sub="toko unik" />
+        <StatCard label={L("Produk Terjual")} value={fmt(revPeriode.terjualTotal)+L(" pcs")} icon={Icon.produk} color={T.purple} sub={`${revPeriode.kunjunganTotal} kunjungan`} />
+        <StatCard label={L("Toko Dikunjungi")} value={revPeriode.tokoUnik} icon={Icon.toko} color={T.blue} sub={L("toko unik")} />
         <StatCard label="Total Dibagi" value={fmtRp(akuntansi.totalDibagi)} icon={Icon.bagihasil} color={T.gold} sub={`${(config.pihak||[]).length} pihak`} />
       </div>
 
@@ -552,7 +552,7 @@ function TabBagiHasilImpl({ db, analytics, save, addRecord, updateRecord, delete
         {/* Distribusi Bagi Hasil */}
         <Card>
           <div style={{ display:"flex", justifyContent:"space-between", alignItems:"center", marginBottom:16, borderBottom:`2px solid ${T.gold}`, paddingBottom:10, flexWrap:"wrap", rowGap:8 }}>
-            <div style={{ fontSize:14, fontWeight:800, color:T.gray800, display:"flex", alignItems:"center", gap:6 }}><Icon.bagihasil size={16} strokeWidth={2} /> Distribusi Bagi Hasil</div>
+            <div style={{ fontSize:14, fontWeight:800, color:T.gray800, display:"flex", alignItems:"center", gap:6 }}><Icon.bagihasil size={16} strokeWidth={2} />{L(" Distribusi Bagi Hasil")}</div>
             <div style={{ display:"flex", gap:8, flexWrap:"wrap" }}>
               {akuntansi.pihakList.length > 0 && (
                 <Btn size="sm" icon={Icon.landmark} variant="secondary" onClick={cairkanSemua}>Cairkan Semua ke Kas</Btn>
@@ -569,7 +569,7 @@ function TabBagiHasilImpl({ db, analytics, save, addRecord, updateRecord, delete
           )}
 
           {akuntansi.pihakList.length === 0 ? (
-            <div style={{ textAlign:"center", color:T.gray400, padding:24 }}>Belum ada konfigurasi pihak bagi hasil</div>
+            <div style={{ textAlign:"center", color:T.gray400, padding:24 }}>{L("Belum ada konfigurasi pihak bagi hasil")}</div>
           ) : (
             <>
               {/* Pie chart visual sederhana */}
@@ -643,7 +643,7 @@ function TabBagiHasilImpl({ db, analytics, save, addRecord, updateRecord, delete
       {/* Detail Per Produk */}
       {showDetail && (
         <Card style={{ marginBottom:16 }}>
-          <div style={{ fontSize:14, fontWeight:700, color:T.gray800, marginBottom:14, display:"flex", alignItems:"center", gap:6 }}><Icon.produk size={16} strokeWidth={2} /> Kontribusi Per Produk — {PERIODE_LABELS[periodeMode]}</div>
+          <div style={{ fontSize:14, fontWeight:700, color:T.gray800, marginBottom:14, display:"flex", alignItems:"center", gap:6 }}><Icon.produk size={16} strokeWidth={2} />{L(" Kontribusi Per Produk — ")}{PERIODE_LABELS[periodeMode]}</div>
           <div style={{ overflowX:"auto" }}>
             <table style={{ width:"100%", borderCollapse:"collapse", fontSize:13 }}>
               <thead>
@@ -668,7 +668,7 @@ function TabBagiHasilImpl({ db, analytics, save, addRecord, updateRecord, delete
                     <tr key={p.id} style={{ borderBottom:`1px solid ${T.gray100}`, background:i%2===0?T.white:T.gray50 }}>
                       <td style={{ padding:"10px 14px", fontWeight:700 }}>{p.nama}</td>
                       <td style={{ padding:"10px 14px", color:T.gray600 }}>{fmtRpDash(p.harga)}</td>
-                      <td style={{ padding:"10px 14px", fontWeight:700 }}>{fmt(terjual)} pcs</td>
+                      <td style={{ padding:"10px 14px", fontWeight:700 }}>{fmt(terjual)}{L(" pcs")}</td>
                       <td style={{ padding:"10px 14px", fontWeight:700, color:T.green }}>{fmtRp(rev)}</td>
                       <td style={{ padding:"10px 14px" }}>
                         <div style={{ display:"flex", alignItems:"center", gap:8 }}>
@@ -686,7 +686,7 @@ function TabBagiHasilImpl({ db, analytics, save, addRecord, updateRecord, delete
               <tfoot>
                 <tr style={{ background:T.greenLt, borderTop:`2px solid ${T.green}` }}>
                   <td colSpan={2} style={{ padding:"10px 14px", fontWeight:700, fontSize:13 }}>TOTAL</td>
-                  <td style={{ padding:"10px 14px", fontWeight:800 }}>{fmt(revPeriode.terjualTotal)} pcs</td>
+                  <td style={{ padding:"10px 14px", fontWeight:800 }}>{fmt(revPeriode.terjualTotal)}{L(" pcs")}</td>
                   <td style={{ padding:"10px 14px", fontWeight:800, color:T.green }}>{fmtRp(akuntansi.pendapatan)}</td>
                   <td style={{ padding:"10px 14px", fontWeight:700 }}>100%</td>
                   <td style={{ padding:"10px 14px", fontWeight:800, color:T.teal }}>{fmtRp(akuntansi.labaBersihFinal)}</td>
@@ -790,7 +790,7 @@ function TabBagiHasilImpl({ db, analytics, save, addRecord, updateRecord, delete
 
       {/* Modal Konfigurasi Bagi Hasil */}
       {editConfig && (
-        <Modal title={<><Icon.settings size={16} style={{verticalAlign:"-3px", marginRight:6}}/>Konfigurasi Bagi Hasil & Biaya</>} onClose={()=>setEditConfig(false)} width={520}>
+        <Modal title={<><Icon.settings size={16} style={{verticalAlign:"-3px", marginRight:6}}/>{L("Konfigurasi Bagi Hasil & Biaya")}</>} onClose={()=>setEditConfig(false)} width={520}>
           <div style={{ marginBottom:16 }}>
             <div style={{ fontSize:13, fontWeight:700, color:T.gray700, marginBottom:12, borderBottom:`1px solid ${T.gray200}`, paddingBottom:8 }}>
               <Icon.rekap size={13} strokeWidth={2} style={{verticalAlign:"-2px", marginRight:5}} /> Metode Hitung Laba Kotor
@@ -828,7 +828,7 @@ function TabBagiHasilImpl({ db, analytics, save, addRecord, updateRecord, delete
                 {akuntansi.hppInfo.adaYangBelumIsi ? (
                   <><Icon.warning size={13} strokeWidth={2} style={{verticalAlign:"-2px", marginRight:5}} />Ada {produkLbl} terjual yang belum diisi <b>Harga Modal/HPP</b> di Master {PRODUK_LBL} — HPP-nya dihitung Rp0 sementara, jadi Laba Kotor bisa <b>terlalu tinggi</b>. Lengkapi dulu di tab Master {PRODUK_LBL} untuk hasil akurat.</>
                 ) : (
-                  <>Laba Kotor riil periode ini: <b>{fmtRp(akuntansi.hppInfo.labaKotorRiil)}</b> (dari HPP total {fmtRp(akuntansi.hppInfo.totalHpp)}). Diambil dari field Harga Modal di Master Produk.</>
+                  <>Laba Kotor riil periode ini: <b>{fmtRp(akuntansi.hppInfo.labaKotorRiil)}</b> (dari HPP total {fmtRp(akuntansi.hppInfo.totalHpp)}{L("). Diambil dari field Harga Modal di Master Produk.")}</>
                 )}
               </div>
             )}
@@ -844,7 +844,7 @@ function TabBagiHasilImpl({ db, analytics, save, addRecord, updateRecord, delete
               </button>
             </div>
             {(cfgDraft.bebanUsaha||[]).length === 0 ? (
-              <div style={{ fontSize:12, color:T.gray400, padding:"10px 0" }}>Belum ada item. Klik "Tambah Item" — cth: Gaji Karyawan, Gaji Sales/Komisi, Sewa Tempat, Listrik, dll.</div>
+              <div style={{ fontSize:12, color:T.gray400, padding:"10px 0" }}>{L("Belum ada item. Klik \"Tambah Item\" — cth: Gaji Karyawan, Gaji Sales/Komisi, Sewa Tempat, Listrik, dll.")}</div>
             ) : (cfgDraft.bebanUsaha||[]).map(b=>(
               <div key={b.id} style={{ display:"flex", gap:8, marginBottom:8, alignItems:"center" }}>
                 <input value={b.nama} onChange={e=>updateBebanUsaha(b.id,"nama",e.target.value)} placeholder="Nama beban, cth: Gaji Karyawan"
@@ -887,14 +887,12 @@ function TabBagiHasilImpl({ db, analytics, save, addRecord, updateRecord, delete
                 <span style={{ fontSize:12, fontWeight:600, color:T.gray600 }}>Aktifkan</span>
               </label>
             </div>
-            <div style={{ fontSize:11, color:T.gray400, marginBottom:10, borderBottom:`1px solid ${T.gray200}`, paddingBottom:10 }}>
-              Kalau aktif, sekian Rupiah dari SETIAP PCS produk terjual otomatis disisihkan sebagai kewajiban/cadangan perusahaan SEBELUM sisa laba dibagi ke pihak — muncul juga sebagai baris Kewajiban di Laporan Neraca. Bersifat opsional karena kebijakan tiap perusahaan (white label) bisa berbeda.
-            </div>
+            <div style={{ fontSize:11, color:T.gray400, marginBottom:10, borderBottom:`1px solid ${T.gray200}`, paddingBottom:10 }}>{L("Kalau aktif, sekian Rupiah dari SETIAP PCS produk terjual otomatis disisihkan sebagai kewajiban/cadangan perusahaan SEBELUM sisa laba dibagi ke pihak — muncul juga sebagai baris Kewajiban di Laporan Neraca. Bersifat opsional karena kebijakan tiap perusahaan (white label) bisa berbeda.")}</div>
             {cfgDraft.danaCadangan?.aktif && (
               <>
                 <div className="gw-grid2" style={{ display:"grid", gridTemplateColumns:"1fr 1fr", gap:12, marginBottom:10 }}>
                   <div>
-                    <label style={{ fontSize:12, fontWeight:600, color:T.gray600, display:"block", marginBottom:4 }}>Rp per pcs terjual</label>
+                    <label style={{ fontSize:12, fontWeight:600, color:T.gray600, display:"block", marginBottom:4 }}>{L("Rp per pcs terjual")}</label>
                     <input type="number" value={cfgDraft.danaCadangan?.rpPerPcs??500} min={0}
                       onChange={e=>setCfgDraft(p=>({...p, danaCadangan:{...p.danaCadangan, rpPerPcs:e.target.value}}))}
                       style={{ width:"100%", padding:"7px 12px", border:`1.5px solid ${T.gray200}`, borderRadius:7, fontSize:13, fontFamily:"inherit", boxSizing:"border-box" }} />
@@ -906,7 +904,7 @@ function TabBagiHasilImpl({ db, analytics, save, addRecord, updateRecord, delete
                   </div>
                 </div>
                 <div style={{ padding:"8px 12px", background:T.goldLt, borderRadius:7, fontSize:12, color:T.gray700 }}>
-                  Estimasi periode berjalan: {fmt(revPeriode.terjualTotal)} pcs × {fmtRp(Number(cfgDraft.danaCadangan?.rpPerPcs)||0)} = <b>{fmtRp(revPeriode.terjualTotal * (Number(cfgDraft.danaCadangan?.rpPerPcs)||0))}</b>
+                  Estimasi periode berjalan: {fmt(revPeriode.terjualTotal)}{L(" pcs × ")}{fmtRp(Number(cfgDraft.danaCadangan?.rpPerPcs)||0)} = <b>{fmtRp(revPeriode.terjualTotal * (Number(cfgDraft.danaCadangan?.rpPerPcs)||0))}</b>
                 </div>
               </>
             )}
@@ -932,7 +930,7 @@ function TabBagiHasilImpl({ db, analytics, save, addRecord, updateRecord, delete
 
       {/* Modal Tambah/Edit Pihak */}
       {modalPihak && (
-        <Modal title={modalPihak==="add"?"Tambah Pihak Bagi Hasil":"Edit Pihak Bagi Hasil"} onClose={()=>setModalPihak(null)} width={440}>
+        <Modal title={modalPihak==="add"?L("Tambah Pihak Bagi Hasil"):L("Edit Pihak Bagi Hasil")} onClose={()=>setModalPihak(null)} width={440}>
           <div style={{ marginBottom:12 }}>
             <label style={{ fontSize:12, fontWeight:600, color:T.gray600, display:"block", marginBottom:4 }}>Nama Pihak *</label>
             <input value={formPihak.nama||""} onChange={e=>setFormPihak(p=>({...p,nama:e.target.value}))}
