@@ -1097,7 +1097,7 @@ export default function ConsiqApp() {
             <div className="gw-header-actions" style={{ display:"flex", alignItems:"center", gap:10 }}>
               {isManajer && pengajuanSales && pengajuanSales.total > 0 && (
                 <button type="button" onClick={bukaPengajuanSales}
-                  title={L`Pengajuan dari Sales menunggu keputusan: ${pengajuanSales.total}. Klik untuk membuka di tab Kontrol.`}
+                  title={L`Pengajuan dari Sales menunggu keputusan: ${pengajuanSales.total}${pengajuanSales.rusak ? ` (${pengajuanSales.rusak} memuat produk rusak)` : ""}. Klik untuk membuka di tab Kontrol.`}
                   aria-label={L`${pengajuanSales.total} pengajuan dari Sales menunggu persetujuan`}
                   style={{ display:"flex", alignItems:"center", gap:6, background:"#F59E0B", color:"#fff", border:"none", borderRadius:T.radiusMd, padding:"6px 12px", fontSize:12, fontWeight:700, cursor:"pointer", whiteSpace:"nowrap", fontFamily:"inherit" }}>
                   <span style={{ width:7, height:7, borderRadius:"50%", background:"#fff", animation:"gw-pulse 1.4s ease-in-out infinite" }} />
@@ -1368,7 +1368,7 @@ export default function ConsiqApp() {
             <div style={{ display: activeTab==="kontrol" ? "block" : "none" }}>
               <TabKontrol   db={db} addRecord={addRecord} updateRecord={updateRecord} deleteRecord={deleteRecord} save={save} salesWilayahIds={salesWilayahIds}
                 isManajer={isManajer} loadedKontrolYears={loadedKontrolYears} availableKontrolYears={availableKontrolYears} dataStillSyncing={dataStillSyncing}
-                harusLokasi={wajibLokasi(db, currentUserRecord)} postJurnal={postJurnal} voidJurnal={voidJurnal} createdBy={user?.email || null} bolehFotoToko={!!currentUserRecord?.bolehFotoToko} bolehTambahToko={!!currentUserRecord?.bolehTambahToko} tanpaPersetujuan={!!currentUserRecord?.langsungDisetujui} />
+                harusLokasi={wajibLokasi(db, currentUserRecord)} postJurnal={postJurnal} voidJurnal={voidJurnal} createdBy={user?.email || null} bolehFotoToko={!!currentUserRecord?.bolehFotoToko} bolehTambahToko={!!currentUserRecord?.bolehTambahToko} bolehTentukanRusak={!!currentUserRecord?.bolehTentukanRusak} tanpaPersetujuan={!!currentUserRecord?.langsungDisetujui} />
             </div>
           )}
           {canAccessTab("rekap",    { isAdmin, isManajer }) && (
