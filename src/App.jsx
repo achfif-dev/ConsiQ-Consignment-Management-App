@@ -456,7 +456,7 @@ export default function ConsiqApp() {
     return () => { cancelled = true; };
   }, [fbReady, user]);
 
-  const { db, addRecord: rawAddRecord, updateRecord: rawUpdateRecord, deleteRecord: rawDeleteRecord, resetDB: rawResetDB, save: rawSave, syncing, lastSync, lastSendOk, sendProgressAt, sendError, syncError, writeDenied, clearWriteDenied, retryDenied, discardDenied, exportDenied, pindahIdPengguna, eksporPenuh, pendingSync, cloudLoaded, dataStillSyncing, backupNow, listBackups, muatIsiBackup, restoreBackup, deletedUsersRef, listDeletedUsers, restoreDeletedUser, loadedKontrolYears, availableKontrolYears, loadKontrolYear, runKontrolYearMigration, archivedKontrolYears, archiveKontrolYear, viewArchivedKontrolYear, exportArchivedKontrolYear, deleteArchivedKontrolYear, archivedKontrolAgregat, recalcArchivedYearAgregat, totalArsipPcsTerjual, seedDaftarAkunJikaKosong, postJurnal, voidJurnal, archiveJurnalTahun, archivedJurnalYears } = useDB(user);
+  const { db, addRecord: rawAddRecord, updateRecord: rawUpdateRecord, deleteRecord: rawDeleteRecord, resetDB: rawResetDB, save: rawSave, syncing, lastSync, lastSendOk, sendProgressAt, sendError, syncError, writeDenied, clearWriteDenied, retryDenied, discardDenied, exportDenied, kirimSekarang, getRingkasAntrean, pindahIdPengguna, eksporPenuh, pendingSync, cloudLoaded, dataStillSyncing, backupNow, listBackups, muatIsiBackup, restoreBackup, deletedUsersRef, listDeletedUsers, restoreDeletedUser, loadedKontrolYears, availableKontrolYears, loadKontrolYear, runKontrolYearMigration, archivedKontrolYears, archiveKontrolYear, viewArchivedKontrolYear, exportArchivedKontrolYear, deleteArchivedKontrolYear, archivedKontrolAgregat, recalcArchivedYearAgregat, totalArsipPcsTerjual, seedDaftarAkunJikaKosong, postJurnal, voidJurnal, archiveJurnalTahun, archivedJurnalYears } = useDB(user);
   const fbConnected = useFirebaseConnected(user);
   const analytics = useAnalytics(db);
 
@@ -1090,6 +1090,7 @@ export default function ConsiqApp() {
                   <span style={{ marginLeft:8 }}><SyncIndicator variant="pill" isOnline={isOnline} fbConnected={fbConnected} writeDeniedCount={writeDenied?.length || 0}
                       syncError={syncError} pendingSync={pendingSync} sendProgressAt={sendProgressAt}
                       syncing={syncing} dataStillSyncing={dataStillSyncing} lastSendOk={lastSendOk} lastSync={lastSync} sendError={sendError}
+                      onKirimSekarang={kirimSekarang} getRingkasAntrean={getRingkasAntrean}
                       onDenied={() => document.getElementById("gw-banner-ditolak")?.scrollIntoView({ behavior: "smooth", block: "center" })} /></span>
                 </div>
               </div>
@@ -1185,6 +1186,7 @@ export default function ConsiqApp() {
                       <SyncIndicator isOnline={isOnline} fbConnected={fbConnected} writeDeniedCount={writeDenied?.length || 0}
                       syncError={syncError} pendingSync={pendingSync} sendProgressAt={sendProgressAt}
                       syncing={syncing} dataStillSyncing={dataStillSyncing} lastSendOk={lastSendOk} lastSync={lastSync} sendError={sendError}
+                      onKirimSekarang={kirimSekarang} getRingkasAntrean={getRingkasAntrean}
                       onDenied={() => document.getElementById("gw-banner-ditolak")?.scrollIntoView({ behavior: "smooth", block: "center" })} />
                       {" ·"}{" "}
                       </span>
