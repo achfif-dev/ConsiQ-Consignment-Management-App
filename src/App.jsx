@@ -30,6 +30,9 @@ import { fmt, fmtRp, genUniqueId } from "./lib/format";
 import { LoginPage } from "./components/LoginPage";
 import { useAksesServer } from "./hooks/useAksesServer";
 import { BannerAkses } from "./components/BannerAkses";
+import { BannerLisensi } from "./components/BannerLisensi";
+import { PanelLisensi } from "./features/lisensi/PanelLisensi";
+import { useLisensi } from "./hooks/useLisensi";
 import { HeaderMenu, useClampedMenuPosition } from "./components/ui/Menus";
 import { Btn, Card, Modal, Badge, Input, SearchableSelect, ConfirmDelete } from "./components/ui/Primitives";
 import { Dashboard } from "./features/dashboard/Dashboard";
@@ -305,6 +308,7 @@ export default function ConsiqApp() {
   const brand = useMemo(() => loadAppConfig().brand, []);
   const brandLogo = useMemo(() => getBrandLogo(), []);
   const [showSetupWizard, setShowSetupWizard] = useState(false);
+  const [showLisensi, setShowLisensi] = useState(false);
   useEffect(() => {
     document.title = `${brand.appName} — ${brand.companyName}`;
   }, [brand]);
@@ -683,6 +687,8 @@ export default function ConsiqApp() {
 
   // Tanya server apa yang benar-benar boleh diakses akun ini (lihat useAksesServer).
   const akses = useAksesServer(user, fbReady);
+  // Lisensi langganan (hanya tampilan; penegaknya Firebase Rules). Lihat lib/lisensi.js.
+  const lisensi = useLisensi(user, fbReady);
 
   // Cari role user yang login berdasarkan email di tabel pengguna
   const currentUserRecord = user
@@ -873,8 +879,11 @@ export default function ConsiqApp() {
     const ids = wilayahPengguna(currentUserRecord);
     return userRole === "Sales" || ids.length ? ids : null;
   }, [isManajer, userRole, currentUserRecord]);
-  const isViewer = userRole === "Viewer"; // Viewer: hanya bisa melihat, tidak bisa mengubah data apa pun
   const isUserSuperAdmin = isSuperAdminEmail(user?.email);
+  // Langganan berakhir → semua pengguna klien jadi baca-saja lewat guard Viewer yang sama.
+  // Super Admin tidak pernah diblokir (Rules juga membebaskannya).
+  const bacaSaja = !isUserSuperAdmin && lisensi.terblokir;
+  const isViewer = userRole === "Viewer" || bacaSaja; // Viewer: hanya bisa melihat, tidak bisa mengubah data apa pun
 
   // ✅ Notifikasi header: jumlah pengajuan Sales yang menunggu keputusan
   // (Admin/Manajer saja). Banner aslinya tetap HANYA di tab Kontrol; ikon di
@@ -915,7 +924,11 @@ export default function ConsiqApp() {
   // GUARD VIEWER: bungkus semua fungsi penulis data supaya Viewer benar-benar
   // tidak bisa mengubah database apa pun — dicek terpusat di sini, bukan
   // cuma disembunyikan di UI, supaya tidak bisa "ditembus" lewat tab manapun.
-  const tolakViewer = useCallback(() => { alert("Anda login sebagai Viewer (hanya bisa melihat). Hubungi Admin untuk menaikkan akses Anda jika perlu mengubah data."); }, []);
+  const tolakViewer = useCallback(() => {
+    alert(bacaSaja
+      ? "Langganan berakhir, aplikasi dalam mode baca-saja. Data tidak bisa ditambah atau diubah sampai langganan diperpanjang."
+      : "Anda login sebagai Viewer (hanya bisa melihat). Hubungi Admin untuk menaikkan akses Anda jika perlu mengubah data.");
+  }, [bacaSaja]);
   // ✅ CODE-SPLITTING/MEMO: dibungkus useCallback (sebelumnya arrow function
   // biasa, ganti referensi setiap kali ConsiqApp re-render). Ini WAJIB
   // supaya React.memo() di komponen-komponen Tab (lihat features/*/Tab*.jsx)
@@ -1066,6 +1079,11 @@ export default function ConsiqApp() {
         danger: true,
         onClick: () => { setShowReset(true); setResetStep(1); setResetAlasan(""); setResetConfirmText(""); },
       },
+    ] : []),
+    // Saklar lisensi: hanya Super Admin. Penegakan sebenarnya di Firebase Rules.
+    ...(isUserSuperAdmin ? [
+      { divider: true },
+      { label: "Lisensi Klien (Super Admin)", icon: Icon.crown, onClick: () => setShowLisensi(true) },
     ] : []),
   ];
 
@@ -1286,6 +1304,8 @@ export default function ConsiqApp() {
             </div>
           </div>
         )}
+        <BannerLisensi lisensi={lisensi} isSuperAdmin={isUserSuperAdmin} />
+        {showLisensi && isUserSuperAdmin && <PanelLisensi lisensi={lisensi} onClose={() => setShowLisensi(false)} />}
         <BannerAkses
           akses={akses}
           userEmail={user?.email}
