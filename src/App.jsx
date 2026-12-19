@@ -33,6 +33,7 @@ import { BannerAkses } from "./components/BannerAkses";
 import { BannerLisensi } from "./components/BannerLisensi";
 import { PanelLisensi } from "./features/lisensi/PanelLisensi";
 import { useLisensi } from "./hooks/useLisensi";
+import { useTokoTerlewat } from "./features/dashboard/TokoTerlewat.jsx";
 import { HeaderMenu, useClampedMenuPosition } from "./components/ui/Menus";
 import { Btn, Card, Modal, Badge, Input, SearchableSelect, ConfirmDelete } from "./components/ui/Primitives";
 import { Dashboard } from "./features/dashboard/Dashboard";
@@ -737,8 +738,10 @@ export default function ConsiqApp() {
   // (lib/presenceHelpers.js); akun yang hanya terhubung di latar belakang dihitung "diam".
   const visibleActiveUsers = useMemo(() => {
     const registeredEmails = new Set((db.pengguna||[]).map(p => p.email?.toLowerCase()).filter(Boolean));
-    return kelompokkanPengguna(activeUsers, registeredEmails); // email tidak terdaftar/diblokir disembunyikan
-  }, [activeUsers, db.pengguna]);
+    const semua = kelompokkanPengguna(activeUsers, registeredEmails); // email tidak terdaftar/diblokir disembunyikan
+    // Super Admin tidak muncul di daftar "Pengguna Terhubung" milik klien (kecuali dirinya sendiri yang melihat).
+    return isSuperAdminEmail(user?.email) ? semua : semua.filter(a => !isSuperAdminEmail(a.email));
+  }, [activeUsers, db.pengguna, user]);
   const presenceRingkas = ringkasPresence(visibleActiveUsers);
 
   // BOOTSTRAP ADMIN & AUTO-DAFTAR PENGGUNA BARU:
@@ -872,6 +875,8 @@ export default function ConsiqApp() {
     : (currentUserRecord?.role || "Viewer"); // default Viewer (paling aman) jika tidak ditemukan & tidak darurat
   const isAdmin = userRole === "Admin";
   const isManajer = userRole === "Manajer" || isAdmin;
+  // Toko terlewat di rute (hanya dihitung untuk Admin/Manajer): dipakai banner di bawah dan kartu Dashboard.
+  const terlewat = useTokoTerlewat(db, isManajer);
   // Wilayah yang boleh dilihat: null = semua (Admin/Manajer, dan Viewer tanpa wilayah); Sales selalu
   // dibatasi ke daftar wilayahnya, [] = belum diatur. Di-memo karena dipakai sebagai props tab ber-React.memo.
   const salesWilayahIds = useMemo(() => {
@@ -1305,6 +1310,12 @@ export default function ConsiqApp() {
           </div>
         )}
         <BannerLisensi lisensi={lisensi} isSuperAdmin={isUserSuperAdmin} />
+        {isManajer && !dataStillSyncing && terlewat.totalLalu > 0 && activeTab !== "dashboard" && (
+          <div role="alert" style={{ background:T.redLt, border:`1.5px solid ${T.red}`, borderRadius:10, padding:"10px 14px", marginBottom:12, fontSize:12.5, color:T.gray800, display:"flex", alignItems:"center", gap:10, flexWrap:"wrap" }}>
+            <span style={{ flex:1, minWidth:200 }}><b>{terlewat.totalLalu} toko terlewat</b> di rute yang sudah dikerjakan sales dan belum ada kontrolnya.</span>
+            <button onClick={() => setActiveTab("dashboard")} style={{ border:"none", background:T.red, color:"#fff", fontWeight:700, fontSize:12, padding:"6px 12px", borderRadius:8, cursor:"pointer", fontFamily:"inherit" }}>Lihat</button>
+          </div>
+        )}
         {showLisensi && isUserSuperAdmin && <PanelLisensi lisensi={lisensi} onClose={() => setShowLisensi(false)} />}
         <BannerAkses
           akses={akses}
@@ -1360,7 +1371,7 @@ export default function ConsiqApp() {
             mengingat tab mana yang aktif lintas refresh, yang ini menjaga
             state DI DALAM tiap tab tetap utuh saat pindah-pindah tab. */}
         <div style={{ display: activeTab==="dashboard" ? "block" : "none" }}>
-          <Dashboard db={db} analytics={analytics} salesWilayahIds={salesWilayahIds} dataStillSyncing={dataStillSyncing} bolehAturPeringatan={isManajer} />
+          <Dashboard db={db} analytics={analytics} salesWilayahIds={salesWilayahIds} dataStillSyncing={dataStillSyncing} bolehAturPeringatan={isManajer} lihatTerlewat={isManajer} />
         </div>
         {/* ✅ CODE-SPLITTING: 1 Suspense boundary membungkus semua tab yang
             di-lazy-load. Tab yang gagal lolos canAccessTab() tidak pernah
@@ -1410,7 +1421,7 @@ export default function ConsiqApp() {
           )}
           {canAccessTab("pengguna", { isAdmin, isManajer }) && (
             <div style={{ display: activeTab==="pengguna" ? "block" : "none" }}>
-              <TabPengguna  db={db} addRecord={addRecord} updateRecord={updateRecord} deleteRecord={deleteRecord} isEmergencyAdmin={isEmergencyAdmin} listDeletedUsers={listDeletedUsers} restoreDeletedUser={restoreDeletedUser} activeUsers={visibleActiveUsers} pindahIdPengguna={pindahIdPengguna} />
+              <TabPengguna  db={db} addRecord={addRecord} updateRecord={updateRecord} deleteRecord={deleteRecord} isEmergencyAdmin={isEmergencyAdmin} listDeletedUsers={listDeletedUsers} restoreDeletedUser={restoreDeletedUser} activeUsers={visibleActiveUsers} pindahIdPengguna={pindahIdPengguna} viewerIsSuperAdmin={isUserSuperAdmin} />
             </div>
           )}
         </Suspense>

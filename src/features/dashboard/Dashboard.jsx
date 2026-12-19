@@ -7,9 +7,11 @@ import { hitungHppPeriode } from "../../lib/neracaHelpers";
 import { CATATAN_STATUS, T } from "../../theme/tokens";
 import { Icon } from "../../theme/icons.jsx";
 import { loadAppConfig, getBusinessProfile } from "../../config/appConfig";
+import { isSuperAdminEmail } from "../../config/superAdmin";
 
 const PR = getBusinessProfile(loadAppConfig().brand).produk;
 import { PerhatianToko } from "./PerhatianToko.jsx";
+import { TokoTerlewat, useTokoTerlewat } from "./TokoTerlewat.jsx";
 import { L } from "../../config/istilah";
 
 export function MiniBar({ value, max, color }) {
@@ -22,7 +24,8 @@ export function MiniBar({ value, max, color }) {
   );
 }
 
-function DashboardImpl({ db, analytics, salesWilayahIds, dataStillSyncing, bolehAturPeringatan }) {
+function DashboardImpl({ db, analytics, salesWilayahIds, dataStillSyncing, bolehAturPeringatan, lihatTerlewat }) {
+  const hasilTerlewat = useTokoTerlewat(db, !!lihatTerlewat);
   const isSalesRestricted = Array.isArray(salesWilayahIds); // null = Admin/Manajer (semua wilayah)
   const bolehWilayah = (id) => !isSalesRestricted || salesWilayahIds.includes(id);
   // Filter analytics data berdasarkan wilayah Sales (jika berlaku)
@@ -142,7 +145,7 @@ function DashboardImpl({ db, analytics, salesWilayahIds, dataStillSyncing, boleh
     { kategori:"",                  metrik:L("Total Wilayah"),          nilai:isSalesRestricted ? 1 : (db.wilayah||[]).length },
     { kategori:"",                  metrik:L("Total Rute"),             nilai:ruteTotalScoped },
     { kategori:"",                  metrik:`Total ${PR} Aktif`,     nilai:(db.produk||[]).filter(p=>p.aktif!==false).length },
-    { kategori:"",                  metrik:"Pengguna Terdaftar",     nilai:(db.pengguna||[]).length },
+    { kategori:"",                  metrik:"Pengguna Terdaftar",     nilai:(db.pengguna||[]).filter(p => !isSuperAdminEmail(p.email)).length },
     { kategori:"",                  metrik:"",                       nilai:"" },
     // ── Aktivitas ──
     { kategori:"📋 AKTIVITAS",     metrik:L("Entri Kontrol"),          nilai:kontrolUntukRentang.length },
@@ -189,9 +192,10 @@ function DashboardImpl({ db, analytics, salesWilayahIds, dataStillSyncing, boleh
           pending={dataStillSyncing} pendingTitle={L("Jumlah entri kontrol masih bertambah, data sedang disinkronkan")} />
         <StatCard label="Total Bonus"     value={L`${fmt(_totalBonus)} pcs`} sub={L("diberikan ke toko")} icon={Icon.gift} color={T.orange}
           pending={dataStillSyncing} pendingTitle={L("Dihitung dari data kontrol yang masih disinkronkan")} />
-        <StatCard label="Pengguna"        value={(db.pengguna||[]).length} sub="terdaftar"                       icon={Icon.user} color={T.gray600} />
+        <StatCard label="Pengguna"        value={(db.pengguna||[]).filter(p => !isSuperAdminEmail(p.email)).length} sub="terdaftar"                       icon={Icon.user} color={T.gray600} />
       </div>
 
+      {lihatTerlewat && <TokoTerlewat db={db} hasil={hasilTerlewat} dataStillSyncing={dataStillSyncing} />}
       <PerhatianToko db={db} salesWilayahIds={salesWilayahIds} dataStillSyncing={dataStillSyncing} bolehAtur={!!bolehAturPeringatan} />
 
       <div className="gw-grid2" style={{ display:"grid", gridTemplateColumns:"1fr 1fr", gap:16, marginBottom:16 }}>
