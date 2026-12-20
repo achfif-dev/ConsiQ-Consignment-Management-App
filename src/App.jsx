@@ -1,4 +1,5 @@
 import { wajibLokasi } from "./lib/lokasi";
+import { wajibFoto } from "./lib/wajibFoto";
 import { useState, useEffect, useLayoutEffect, useMemo, useCallback, useRef, lazy, Suspense } from "react";
 import { wilayahPengguna } from "./lib/wilayahAkses";
 import { Capacitor } from "@capacitor/core";
@@ -1401,7 +1402,7 @@ export default function ConsiqApp() {
             <div style={{ display: activeTab==="kontrol" ? "block" : "none" }}>
               <TabKontrol   db={db} addRecord={addRecord} updateRecord={updateRecord} deleteRecord={deleteRecord} save={save} salesWilayahIds={salesWilayahIds}
                 isManajer={isManajer} loadedKontrolYears={loadedKontrolYears} availableKontrolYears={availableKontrolYears} dataStillSyncing={dataStillSyncing}
-                harusLokasi={wajibLokasi(db, currentUserRecord)} postJurnal={postJurnal} voidJurnal={voidJurnal} createdBy={user?.email || null} bolehFotoToko={!!currentUserRecord?.bolehFotoToko} bolehTambahToko={!!currentUserRecord?.bolehTambahToko} bolehTentukanRusak={!!currentUserRecord?.bolehTentukanRusak} tanpaPersetujuan={!!currentUserRecord?.langsungDisetujui} />
+                harusLokasi={wajibLokasi(db, currentUserRecord)} harusFoto={wajibFoto(db, currentUserRecord)} postJurnal={postJurnal} voidJurnal={voidJurnal} createdBy={user?.email || null} bolehFotoToko={!!currentUserRecord?.bolehFotoToko} bolehTambahToko={!!currentUserRecord?.bolehTambahToko} bolehTentukanRusak={!!currentUserRecord?.bolehTentukanRusak} tanpaPersetujuan={!!currentUserRecord?.langsungDisetujui} />
             </div>
           )}
           {canAccessTab("rekap",    { isAdmin, isManajer }) && (

@@ -24,6 +24,7 @@ import { hariIniLokal } from "../../lib/analitikToko";
 import { urutkanKontrol, bangunIndeksKontrol, saringKontrol, indeksKontrolPerToko, hitungTokoPerRute, ringkasanPerTanggal, hitungRingkasanProduk } from "../../lib/kontrolFilter";
 import { Icon, StatusDot } from "../../theme/icons.jsx";
 import { FotoKunjunganInput, FotoKunjunganGaleri, FotoTokoBaruInput } from "../../components/FotoKunjungan";
+import { adaFotoDraft } from "../../lib/wajibFoto";
 import { tambahFotoAntrean, tambahFotoTokoAntrean, fotoAktif, SLOT_KEYS, fieldFoto } from "../../lib/fotoKunjungan";
 import { L, PRODUK_LBL, produkLbl } from "../../config/istilah";
 
@@ -40,7 +41,7 @@ const WA_GAYA_STATUS = {
   manual:  { waGaya: "tebalmiring", waKet: "Isi Manual" },
 };
 
-function TabKontrolImpl({ db, addRecord, updateRecord, deleteRecord, save, salesWilayahIds, isManajer, loadedKontrolYears, availableKontrolYears, initialQuery, dataStillSyncing, postJurnal, voidJurnal, createdBy, bolehFotoToko, bolehTambahToko, bolehTentukanRusak, tanpaPersetujuan, harusLokasi }) {
+function TabKontrolImpl({ db, addRecord, updateRecord, deleteRecord, save, salesWilayahIds, isManajer, loadedKontrolYears, availableKontrolYears, initialQuery, dataStillSyncing, postJurnal, voidJurnal, createdBy, bolehFotoToko, bolehTambahToko, bolehTentukanRusak, tanpaPersetujuan, harusLokasi, harusFoto }) {
   const isSalesRestricted = Array.isArray(salesWilayahIds); // null = Admin/Manajer (semua wilayah)
   // Admin bisa mematikan persetujuan per Sales (tab Pengguna). Batas wilayah & hak lain TIDAK ikut berubah.
   const butuhPersetujuan = isSalesRestricted && !tanpaPersetujuan;
@@ -1591,6 +1592,12 @@ function TabKontrolImpl({ db, addRecord, updateRecord, deleteRecord, save, sales
       : salesOpts
   , [filter.wilayahId, salesPerWilayah, salesOpts]);
 
+  // Wajib foto kunjungan (Sales): hanya saat Tambah Kontrol, minimal 1 dari 3 slot. Dicek SEBELUM mengambil GPS.
+  function cekFotoWajib() {
+    if (!harusFoto || adaFotoDraft(fotoDraft)) return true;
+    alert(L("Foto kunjungan wajib. Ambil minimal 1 foto (toko, produk, atau etalase) sebelum menyimpan."));
+    return false;
+  }
   async function denganLokasi(ref, perlu) {
     if (!perlu) return ref.current();
     if (sedangAmbilRef.current) return;
@@ -1612,6 +1619,7 @@ function TabKontrolImpl({ db, addRecord, updateRecord, deleteRecord, save, sales
   }
 
   function submit(lokasi) {
+    if (modal === "add" && !cekFotoWajib()) return;
     if (!form.tokoId || !form.tanggal) return alert(L("Toko & Tanggal wajib diisi"));
     if (cekTutupBuku(form.tanggal)) return;
     // ✅ FIX (pengaman kedua): walau dropdown sudah dikunci di UI, tetap cek
@@ -4489,7 +4497,7 @@ function TabKontrolImpl({ db, addRecord, updateRecord, deleteRecord, save, sales
             })()}
           </div>
 
-          <FotoKunjunganInput draft={fotoDraft} setDraft={setFotoDraft} record={modal==="edit" ? form : null} kontrolId={modal==="edit" ? form.id : ""} />
+          <FotoKunjunganInput wajib={!!harusFoto && modal==="add"} draft={fotoDraft} setDraft={setFotoDraft} record={modal==="edit" ? form : null} kontrolId={modal==="edit" ? form.id : ""} />
 
           {/* Status kunjungan: selalu tampil.
                - Saat tidak ada penjualan → WAJIB dipilih
@@ -4577,7 +4585,7 @@ function TabKontrolImpl({ db, addRecord, updateRecord, deleteRecord, save, sales
 
           <div style={{ display:"flex", gap:10, justifyContent:"flex-end", marginTop:8 }}>
             <Btn variant="secondary" onClick={()=>setModal(null)}>Batal</Btn>
-            <Btn onClick={()=>denganLokasi(submitRef, harusLokasi && modal==="add")} disabled={mencariLokasi}>{mencariLokasi ? L("Mengambil lokasi…") : modal==="add"?"Simpan":"Update"}</Btn>
+            <Btn onClick={()=>{ if (modal==="add" && !cekFotoWajib()) return; denganLokasi(submitRef, harusLokasi && modal==="add"); }} disabled={mencariLokasi}>{mencariLokasi ? L("Mengambil lokasi…") : modal==="add"?"Simpan":"Update"}</Btn>
           </div>
         </Modal>
       )}
