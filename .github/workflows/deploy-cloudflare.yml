@@ -47,8 +47,27 @@ jobs:
             echo "clients=$ALL" >> "$GITHUB_OUTPUT"
           fi
 
+  # Tes dijalankan SEKALI untuk semua klien (bukan per klien di matrix). Kalau Rules/akuntansi/ekspor/muat data
+  # rusak, tidak ada klien yang ikut ter-deploy.
+  tes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependensi
+        run: npm ci
+
+      - name: Jalankan tes
+        run: npm test
+
   deploy:
-    needs: prepare
+    needs: [prepare, tes]
     runs-on: ubuntu-latest
     timeout-minutes: 15
     strategy:
