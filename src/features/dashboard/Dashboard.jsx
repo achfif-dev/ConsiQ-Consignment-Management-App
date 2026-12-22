@@ -51,7 +51,7 @@ function DashboardImpl({ db, analytics, salesWilayahIds, dataStillSyncing, boleh
       ? Math.max(totalRev - hitungHppPeriode({
           rows: (enrichKontrolAll||[]).filter(k => bolehWilayah(k.wilayahId)),
           luarRows: (enrichLuarRuteAll||[]).filter(pl => bolehWilayah(pl.wilayahId)),
-        }, db.produk||[]).totalHpp, 0)
+        }, db.produk||[], { bonus: !!db.bagiHasilConfig?.bonusMasukHpp }).totalHpp, 0)
       : totalRev * (marginPctGlobal/100)
   );
   const tokoAktif = isSalesRestricted
@@ -200,7 +200,7 @@ function DashboardImpl({ db, analytics, salesWilayahIds, dataStillSyncing, boleh
 
         {!isSalesRestricted && (
           <Card>
-            <div style={{ fontSize:14, fontWeight:700, color:T.gray800, marginBottom:4 }}><Icon.wallet size={16} strokeWidth={2} style={{display:"inline", verticalAlign:"-3px", marginRight:6}}/>{L("Simulasi Bagi Hasil")}</div>
+            <div style={{ fontSize:14, fontWeight:700, color:T.gray800, marginBottom:4 }}><Icon.wallet size={16} strokeWidth={2} style={{display:"inline", verticalAlign:"-3px", marginRight:6}}/>{L("Simulasi Bagi Hasil")} ({new Date().getFullYear()})</div>
             <div style={{ fontSize:11, color:T.gray400, marginBottom:14 }}>{metodeHppGlobal === "otomatis" ? L("Dihitung dari HPP Produk Riil (Harga Modal)") : `Asumsi margin laba bersih ${marginPctGlobal}% dari pendapatan`}{L(" · ikut konfigurasi Tab Bagi Hasil")}</div>
             {bagiHasil.map((b,i)=>(
               <div key={i} style={{ display:"flex", justifyContent:"space-between", alignItems:"center",
