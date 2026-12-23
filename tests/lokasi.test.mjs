@@ -28,7 +28,7 @@ const data = ({ wajib = true, bebas = false, lokasi } = {}) => ({ consiq_data: {
   ...(lokasi ? { lokasiKunjungan: { K1: lokasi } } : {}),
 } } });
 const bolehKunjungan = (opsi, { email = S, createdAt = 2000 } = {}) => run(sh.kontrol.$tahun.$id[".validate"], {
-  auth: auth(email), root: snap(data(opsi)), data: snap({}, ["x"]), newData: snap({ createdAt }), $id: "K1",
+  auth: auth(email), root: snap(data(opsi)), data: snap({}, ["x"]), newData: snap({ id: "K1", tokoId: "T1", createdAt }), $id: "K1",
 });
 
 test("kunjungan Sales wajib punya lokasi miliknya saat saklar aktif", () => {

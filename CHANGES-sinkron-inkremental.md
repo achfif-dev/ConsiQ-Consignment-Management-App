@@ -5,7 +5,7 @@ Default **mati**. Data record tidak berubah; hanya ada indeks baru `consiq_data/
 ## Menyalakan untuk satu klien (urutan wajib)
 1. Unggah semua file perubahan ke GitHub.
 2. Pasang Firebase Rules terbaru (dari template) di project klien.
-3. Tambahkan `VITE_SINKRON_DELTA=1` ke secret `ENV_<id>`, lalu deploy ulang web dan build ulang APK.
+3. Tambahkan `VITE_SINKRON_DELTA=1` ke **dua** secret: `ENV_<id>` (web) dan `ENV_FILE` di Environment `<id>` (APK). Lalu deploy ulang web dan build ulang APK. Build APK gagal kalau keduanya berbeda.
 4. Semua HP klien harus memakai build baru.
 
 ## Uji sebelum dipakai sales (2 HP, satu project uji)
