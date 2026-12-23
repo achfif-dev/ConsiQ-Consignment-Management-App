@@ -671,7 +671,7 @@ function TabTokoImpl({ db, addRecord, updateRecord, deleteRecord, save, salesWil
         </div>
       </div>
       {isSalesRestricted && (
-        <div style={{ background:T.greenLt, border:`1px solid ${T.greenMid}44`, borderRadius:8,
+        <div style={{ background:T.greenLt, border:`1px solid ${T.greenMid}44`, borderRadius:10,
           padding:"8px 14px", fontSize:12, color:T.green, marginBottom:12 }}>
           <Icon.lock size={13} strokeWidth={2} style={{verticalAlign:"-2px", marginRight:5}} /> {salesWilayahIds.length ? <>{L("Menampilkan toko di wilayah kamu saja (")}<b>{namaWilayah(salesWilayahIds, db.wilayah)}</b>).</> : <>{L("Akunmu belum diberi wilayah tugas — hubungi Admin.")}</>} Kamu bisa {[bolehUbahNamaToko && L("mengubah nama toko"), bolehPindahRuteToko && L("memindah toko ke rute lain di wilayahmu"), bolehTambahToko && L("menambah toko baru di wilayahmu"), bisaUbahFoto && L("mengelola foto toko")].filter(Boolean).join(", ") || L("melihat data toko")}{L("; perubahan status/produk perlu Admin atau Manajer, dan koreksi stok lewat pengajuan.")}</div>
       )}
@@ -741,20 +741,20 @@ function TabTokoImpl({ db, addRecord, updateRecord, deleteRecord, save, salesWil
             <div>
               {/* Filter Bar Stok */}
               <div style={{ display:"flex", gap:10, flexWrap:"wrap", alignItems:"flex-end",
-                background:T.white, border:`1px solid ${T.gray200}`, borderRadius:10, padding:"12px 16px", marginBottom:12 }}>
+                background:T.white, border:`1px solid ${T.gray200}`, borderRadius:12, padding:"12px 16px", marginBottom:12 }}>
                 <div style={{ minWidth:180, flex:1 }}>
                   <div style={{ fontSize:11, fontWeight:600, color:T.gray600, marginBottom:4, display:"flex", alignItems:"center", gap:4 }}><Icon.search size={12} strokeWidth={2} />{L(" Cari Toko")}</div>
                   <input value={stokFilter.q} onChange={e=>setStokFilter(p=>({...p,q:e.target.value}))}
                     placeholder={L("Nama toko / kode...")}
                     style={{ width:"100%", padding:"7px 10px", border:`1.5px solid ${T.gray200}`,
-                      borderRadius:7, fontSize:12, fontFamily:"inherit", background:T.white, boxSizing:"border-box" }} />
+                      borderRadius:10, fontSize:12, fontFamily:"inherit", background:T.white, boxSizing:"border-box" }} />
                 </div>
                 <div style={{ minWidth:140, flex:1 }}>
                   <div style={{ fontSize:11, fontWeight:600, color:T.gray600, marginBottom:4 }}>{L("Wilayah")}</div>
                   <select value={stokFilter.wilayahId}
                     onChange={e=>setStokFilter(p=>({...p, wilayahId:e.target.value, ruteId:""}))}
                     style={{ width:"100%", padding:"7px 10px", border:`1.5px solid ${T.gray200}`,
-                      borderRadius:7, fontSize:12, fontFamily:"inherit", background:T.white }}>
+                      borderRadius:10, fontSize:12, fontFamily:"inherit", background:T.white }}>
                     <option value="">Semua</option>
                     {wilayahOpts.map(o=><option key={o.value} value={o.value}>{o.label}</option>)}
                   </select>
@@ -764,7 +764,7 @@ function TabTokoImpl({ db, addRecord, updateRecord, deleteRecord, save, salesWil
                   <select value={stokFilter.ruteId}
                     onChange={e=>setStokFilter(p=>({...p, ruteId:e.target.value}))}
                     style={{ width:"100%", padding:"7px 10px", border:`1.5px solid ${T.gray200}`,
-                      borderRadius:7, fontSize:12, fontFamily:"inherit", background:T.white }}>
+                      borderRadius:10, fontSize:12, fontFamily:"inherit", background:T.white }}>
                     <option value="">Semua</option>
                     {(stokFilter.wilayahId
                       ? ruteOpts.filter(r => {
@@ -780,7 +780,7 @@ function TabTokoImpl({ db, addRecord, updateRecord, deleteRecord, save, salesWil
                   <select value={stokFilter.produkId}
                     onChange={e=>setStokFilter(p=>({...p, produkId:e.target.value}))}
                     style={{ width:"100%", padding:"7px 10px", border:`1.5px solid ${T.gray200}`,
-                      borderRadius:7, fontSize:12, fontFamily:"inherit", background:T.white }}>
+                      borderRadius:10, fontSize:12, fontFamily:"inherit", background:T.white }}>
                     <option value="">Semua {produkLbl}</option>
                     {produkAktif.map(p=><option key={p.id} value={p.id}>{p.nama}</option>)}
                   </select>
@@ -850,7 +850,7 @@ function TabTokoImpl({ db, addRecord, updateRecord, deleteRecord, save, salesWil
       {modal && (
         <Modal title={modal==="add"?L("Tambah Toko"):L("Edit Toko")} onClose={()=>setModal(null)}>
           {isSalesRestricted && (
-            <div style={{ background:T.greenLt, border:`1px solid ${T.greenMid}44`, borderRadius:8,
+            <div style={{ background:T.greenLt, border:`1px solid ${T.greenMid}44`, borderRadius:10,
               padding:"8px 12px", fontSize:12, color:T.green, marginBottom:12 }}>
               <Icon.lock size={13} strokeWidth={2} style={{verticalAlign:"-2px", marginRight:5}} /> {modal==="add"
                 ? <>{L("Toko baru hanya bisa ditambahkan ke ")}<b>{L("rute di wilayah tugasmu")}</b>{L(", dengan status Aktif atau Baru. Mengubah toko yang sudah ada perlu izin lain atau Admin/Manajer.")}</>
@@ -885,7 +885,7 @@ function TabTokoImpl({ db, addRecord, updateRecord, deleteRecord, save, salesWil
                     return (
                     <div key={p.id} style={{ display:"flex", alignItems:"center", gap:8, padding:"8px 12px",
                       border:`1.5px solid ${checked?T.green:T.gray200}`,
-                      borderRadius:8, background:checked?T.greenLt:T.white }}>
+                      borderRadius:10, background:checked?T.greenLt:T.white }}>
                       <label style={{ display:"flex", alignItems:"center", gap:8, cursor:"pointer", flex:1 }}>
                         <input type="checkbox" checked={checked}
                           onChange={e => {
@@ -901,7 +901,7 @@ function TabTokoImpl({ db, addRecord, updateRecord, deleteRecord, save, salesWil
                         <input type="number" min="0" placeholder="Stok awal"
                           value={form[`stok_${p.id}`]||""}
                           onChange={e=>f(`stok_${p.id}`, e.target.value)}
-                          style={{ width:90, padding:"6px 8px", border:`1.5px solid ${T.gray200}`, borderRadius:6, fontSize:13, fontFamily:"inherit" }} />
+                          style={{ width:90, padding:"6px 8px", border:`1.5px solid ${T.gray200}`, borderRadius:10, fontSize:13, fontFamily:"inherit" }} />
                       )}
                     </div>
                     );
@@ -923,7 +923,7 @@ function TabTokoImpl({ db, addRecord, updateRecord, deleteRecord, save, salesWil
           <div style={{ fontSize:13, color:T.gray600, marginBottom:16 }}>
             Stok ini otomatis ter-update setiap kali ada entri <b>{L("Kontrol Bulanan")}</b>{L(" baru untuk toko ini — nilai \"Stok Awal\" pada kontrol terakhir dibawa apa adanya (sudah termasuk hasil restock etalase saat kunjungan itu). Gunakan form ini hanya untuk ")}<b>koreksi manual</b>{L("(misal: stok opname, retur, atau setup awal sebelum ada kontrol).")}</div>
           {butuhPersetujuan && (
-            <div style={{ background:T.greenLt, border:`1px solid ${T.greenMid}44`, borderRadius:8,
+            <div style={{ background:T.greenLt, border:`1px solid ${T.greenMid}44`, borderRadius:10,
               padding:"8px 12px", fontSize:12, color:T.green, marginBottom:16 }}>
               <Icon.lock size={13} strokeWidth={2} style={{verticalAlign:"-2px", marginRight:5}} />{L(" Sebagai Sales, koreksi ini akan tercatat sebagai ")}<b>pengajuan Penyesuaian Stok</b>{L(" berstatus menunggu — stok toko baru berubah setelah disetujui Admin/Manajer (atau otomatis disetujui dalam 24 jam kalau tidak ditinjau).")}</div>
           )}
@@ -944,7 +944,7 @@ function TabTokoImpl({ db, addRecord, updateRecord, deleteRecord, save, salesWil
         <Modal title={<><Icon.refresh size={16} style={{verticalAlign:"-3px", marginRight:6}}/>Perbaiki Kode Duplikat — {fixKodeModal.fixList.length}{L(" Toko")}</>} onClose={()=>setFixKodeModal(null)}>
           <div style={{ fontSize:13, color:T.gray600, marginBottom:14 }}>
             Ditemukan <b>{fixKodeModal.totalGrup}</b>{L(" kode yang dipakai lebih dari satu toko (bug lama saat pembuatan kode — sudah diperbaiki untuk toko baru). Untuk tiap kode yang bentrok, toko yang paling ")}<b>duluan didaftarkan</b>{L(" kodenya dibiarkan seperti semula; toko lain di grup yang sama akan diberi kode baru yang unik seperti daftar di bawah:")}</div>
-          <div style={{ maxHeight:320, overflowY:"auto", border:`1px solid ${T.gray200}`, borderRadius:8 }}>
+          <div style={{ maxHeight:320, overflowY:"auto", border:`1px solid ${T.gray200}`, borderRadius:10 }}>
             <table style={{ width:"100%", borderCollapse:"collapse", fontSize:12.5 }}>
               <thead><tr style={{ background:T.gray50, textAlign:"left" }}>
                 <th style={{ padding:"7px 10px" }}>{L("Toko")}</th>
@@ -981,7 +981,7 @@ function TabTokoImpl({ db, addRecord, updateRecord, deleteRecord, save, salesWil
             onChange={setPindahRuteTarget}
             options={pindahRuteWilayahId ? ruteOpts.filter(r=>r.wilayahId===pindahRuteWilayahId) : ruteOpts}
             required placeholder={L("Cari rute / wilayah...")} />
-          <div style={{ background:T.gray50, borderRadius:8, padding:"10px 14px", marginTop:4, marginBottom:8, fontSize:12, color:T.gray600 }}>{L("Toko terpilih: ")}<b>{selectedIds.length}</b>
+          <div style={{ background:T.gray50, borderRadius:10, padding:"10px 14px", marginTop:4, marginBottom:8, fontSize:12, color:T.gray600 }}>{L("Toko terpilih: ")}<b>{selectedIds.length}</b>
           </div>
           <div style={{ display:"flex", gap:10, justifyContent:"flex-end", marginTop:8 }}>
             <Btn variant="secondary" onClick={()=>setPindahRuteModal(false)}>Batal</Btn>
