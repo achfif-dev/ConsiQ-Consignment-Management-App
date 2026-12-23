@@ -6,6 +6,8 @@ export const LABEL_RUNNER = "com.consiq.app.sync";
 export const MAKS_ENTRI = 500;
 export const MAKS_BYTE = 1500000;
 
+import { tandaUntuk } from "./sinkronDelta.js";
+
 const versiOf = (e) => (e ? (e.v ?? e.ts) : undefined);
 
 // Salinan antrean untuk runner: tanpa entri `denied`, urut `ts`, dipotong bila terlalu besar
@@ -16,6 +18,8 @@ export function siapkanAntrean(entries, { maksEntri = MAKS_ENTRI, maksByte = MAK
   const hasil = []; let byte = 0, terpotong = false;
   for (const e of urut) {
     const item = { path: e.path, value: e.value === undefined ? null : e.value, ts: e.ts || 0, v: versiOf(e) };
+    const m = tandaUntuk(e.path);
+    if (m) item.tanda = m;
     const ukuran = JSON.stringify(item).length;
     if (hasil.length >= maksEntri || byte + ukuran > maksByte) { terpotong = true; break; }
     hasil.push(item); byte += ukuran;

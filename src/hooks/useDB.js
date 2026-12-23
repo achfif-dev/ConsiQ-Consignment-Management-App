@@ -19,6 +19,7 @@ import { gdriveUploadJSON, gdriveDownloadJSON, gdriveDeleteFile } from "../lib/g
 import { downloadJSON } from "../lib/fileSave";
 import { ambilSnapshotServer, simpanBackupCloud, daftarBackupMeta, ambilIsiBackup, jalankanReset, jalankanRestore, snapshotKosong } from "../lib/backupRestore";
 import { tglLokal } from "../lib/format";
+import { DELTA_AKTIF, WAKTU_SERVER, tandaUntuk, pasangDelta, terapkanUbah } from "../lib/sinkronDelta";
 import { pisahRecordProduk, polosProduk, bersihkanProdukHpp, gabungkanHppKeProduk, bangunMigrasiHpp } from "../lib/hppRahasia";
 import { L } from "../config/istilah";
 import { akuntansiBerlaku } from "../lib/akuntansiAktif.js";
@@ -135,6 +136,13 @@ export function useDB(user) {
     return true;
   }, []);
   const [dataStillSyncing, setDataStillSyncing] = useState(false);
+  const deltaTahunRef = useRef(null);
+  const naikkanEpoch = async () => {
+    if (!DELTA_AKTIF || !firebaseDB) return;
+    const { db: rtdb, ref, set } = firebaseDB;
+    try { await set(ref(rtdb, "consiq_data/shared/_ubah/epoch"), WAKTU_SERVER); }
+    catch (e) { console.warn("Gagal menaikkan epoch sinkron:", e); }
+  };
   // Muat awal ditahan (pelindung salinan lokal) sambil terhubung: UI harus tetap menandai "belum lengkap".
   const [muatTertahan, setMuatTertahan] = useState(false);
   const tertahanRef = useRef(new Set());
@@ -339,8 +347,70 @@ export function useDB(user) {
         if (typeof uConn === "function") unsubs.push(uConn);
       } catch { /* tanpa pemantau → perilaku lama */ }
 
-      paths.forEach(key => {
+      // ── Sinkron inkremental (lihat lib/sinkronDelta.js) ──
+      let epochDelta = 0;
+      const pendelta = new Map();
+      const jalankanDelta = ({ label, key, path, tanda, tahun, siap }) => {
+        let berhenti = () => {}, batal = false;
+        const milik = (rec) => tahun == null || kontrolYearOf(rec) === tahun;
+        const lokal = () => { const a = dbRef.current?.[key]; return ((a && a.length) ? a : (hidrasiRef.current?.[key] || [])).filter(milik); };
+        const terapkan = ({ penuh, data, lindung }) => new Promise((ok) => {
+          dariServerRef.current.add(key);
+          setDB(prev => {
+            const dasar = (prev[key] && prev[key].length) ? prev[key] : (hidrasiRef.current?.[key] || []);
+            let ubah = data;
+            if (penuh) {
+              ubah = { ...data };
+              dasar.filter(milik).forEach(r => { if (!(r.id in data)) ubah[r.id] = null; });
+              lindung.forEach(id => { delete ubah[id]; });
+            }
+            Object.keys(ubah).forEach(id => markSyncActivity(key, id));
+            const next = { ...prev, [key]: terapkanUbah(dasar, ubah) };
+            saveLocalDB(next); flushLocalDBNow();
+            setTimeout(ok, 0);
+            return next;
+          });
+        });
+        const mulai = () => {
+          if (batal) return;
+          if (!hidrasiSelesaiRef.current) { setTimeout(mulai, 300); return; }
+          berhenti = pasangDelta({
+            fb: firebaseDB, base: "consiq_data/shared", path, tanda, epoch: epochDelta, terapkan, siap,
+            simpanan: { baca: () => idbGet(`consiq_delta_${label}`).catch(() => null), tulis: (v) => idbSet(`consiq_delta_${label}`, v) },
+            jumlahLokal: () => lokal().length,
+            terlindung: async () => idTerlindung(await queueGetAll(), key, tahun),
+            galat: (e) => { setSyncError(e?.message || String(e)); siap(); },
+          });
+        };
+        pendelta.set(label, () => { berhenti(); mulai(); });
+        mulai();
+        return () => { batal = true; berhenti(); pendelta.delete(label); };
+      };
+      if (DELTA_AKTIF) {
+        // Epoch naik setelah reset/restore/arsip → semua perangkat unduh penuh.
+        let pertama = true;
+        unsubs.push(onValue(ref(rtdb, "consiq_data/shared/_ubah/epoch"), snap => {
+          const v = snap.val() || 0;
+          const berubah = !pertama && v !== epochDelta;
+          epochDelta = v;
+          if (pertama) { pertama = false; paths.forEach(pasang); }
+          else if (berubah) pendelta.forEach(ulang => ulang());
+        }, (err) => { setSyncError(err.message); if (pertama) { pertama = false; paths.forEach(pasang); } }));
+      }
+
+      deltaTahunRef.current = (year) => {
+        const stop = jalankanDelta({ label: `kontrol_${year}`, key: "kontrol", path: `kontrol/${year}`, tanda: `kontrol_${year}`, tahun: year,
+          siap: () => setLoadedKontrolYears(prev => prev.includes(year) ? prev : [...prev, year].sort()) });
+        kontrolYearUnsubsRef.current[year] = stop; unsubs.push(stop);
+      };
+
+      const pasang = (key) => {
         const r = ref(rtdb, `consiq_data/shared/${key}`);
+
+        if (DELTA_AKTIF && key === "toko") {
+          unsubs.push(jalankanDelta({ label: "toko", key, path: "toko", tanda: "toko", siap: () => markLoadedAndFlush(key) }));
+          return;
+        }
 
         if (key === "kontrol") {
           // ── "kontrol" dipartisi per-tahun: consiq_data/shared/kontrol/{tahun}/{id} ──
@@ -367,6 +437,12 @@ export function useDB(user) {
 
           const attachYearListener = (year, { countTowardBoot } = {}) => {
             if (kontrolYearUnsubsRef.current[year]) return; // sudah aktif
+            if (DELTA_AKTIF) {
+              const stop = jalankanDelta({ label: `kontrol_${year}`, key: "kontrol", path: `kontrol/${year}`, tanda: `kontrol_${year}`, tahun: year,
+                siap: () => { setLoadedKontrolYears(prev => prev.includes(year) ? prev : [...prev, year].sort()); if (countTowardBoot) markLoadedAndFlush("kontrol"); } });
+              kontrolYearUnsubsRef.current[year] = stop; unsubs.push(stop);
+              return;
+            }
             const yr = ref(rtdb, `consiq_data/shared/kontrol/${year}`);
             kontrolByYearRef.current[year] = kontrolByYearRef.current[year] || {};
             let settleTimer = null, postSettleTimer = null, cekUlang = null, firstBatchDone = false;
@@ -634,7 +710,8 @@ export function useDB(user) {
           setCloudLoaded(true); // gagal konek pun jangan sampai bootstrap menunggu selamanya
         });
         unsubs.push(() => off(r));
-      });
+      };
+      if (!DELTA_AKTIF) paths.forEach(pasang);
     });
 
     return () => {
@@ -657,6 +734,9 @@ export function useDB(user) {
     if (kontrolYearUnsubsRef.current[year]) return; // sudah dimuat
     const { db: rtdb, ref, onChildAdded, onChildChanged, onChildRemoved, off } = firebaseDB;
     const yr = ref(rtdb, `consiq_data/shared/kontrol/${year}`);
+    if (DELTA_AKTIF) {
+      deltaTahunRef.current?.(year);
+    } else {
     kontrolByYearRef.current[year] = kontrolByYearRef.current[year] || {};
     let settleTimer = null, postSettleTimer = null, firstBatchDone = false;
     const recompute = () => {
@@ -706,6 +786,8 @@ export function useDB(user) {
     setTimeout(terima, 12000);
     kontrolYearUnsubsRef.current[year] = () => { off(yr); if (settleTimer) clearTimeout(settleTimer); if (postSettleTimer) clearTimeout(postSettleTimer); };
 
+    }
+
     // ✅ Jurnal umum tahun yang sama IKUT dimuat. Sebelumnya hanya kontrol yang dimuat, sehingga saldo akuntansi /
     // neraca (snapshot bulan tertutup + jurnal yang termuat) kehilangan jurnal tahun lama tanpa ada jalan memuatnya.
     if (jurnalByYearRef.current[year] === undefined && !jurnalYearUnsubsRef.current[year]) {
@@ -748,6 +830,7 @@ export function useDB(user) {
       // key yang berbentuk ID record lama (flat, masih perlu dimigrasi).
       const oldFlatEntries = Object.entries(rootVal).filter(([k, v]) => !/^\d{4}$/.test(k) && v && typeof v === "object");
       if (oldFlatEntries.length === 0) {
+        await naikkanEpoch();
         return { ok: true, message: "Tidak ada data lama untuk dimigrasi — struktur sudah rapi." };
       }
       const byYear = {};
@@ -898,7 +981,7 @@ export function useDB(user) {
     flushingRef.current = true;
     flushStartRef.current = Date.now();
     try {
-      const { db: rtdb, ref, set } = firebaseDB;
+      const { db: rtdb, ref, set, update } = firebaseDB;
       // Urutan kirim = urutan `ts` (waktu perubahan di-queue), bukan
       // alfabetis — penting untuk ketergantungan antar-koleksi (toko harus
       // sudah ada di server sebelum kontrol/penyesuaiannya). Lihat drainQueue.
@@ -908,12 +991,15 @@ export function useDB(user) {
       // diperbarui, baru dianggap benar-benar ditolak.
       let tokenSudahDiperbarui = false;
       const kirim = async (path, value) => {
-        const target = ref(rtdb, `consiq_data/shared/${path}`);
+        const m = tandaUntuk(path);
+        const tulis = () => m
+          ? update(ref(rtdb, "consiq_data/shared"), { [path]: value === undefined ? null : value, [m]: WAKTU_SERVER })
+          : set(ref(rtdb, `consiq_data/shared/${path}`), value);
         try {
           if (path.startsWith("tutupBuku")) TB("kirim ->", path, value === null ? "NULL(HAPUS)" : "ADA");
           const jsonNilai = JSON.stringify(value === undefined ? null : value);
           diSdkRef.current.set(path, jsonNilai);
-          await set(target, value);
+          await tulis();
           if (diSdkRef.current.get(path) === jsonNilai) diSdkRef.current.delete(path);
           if (path.startsWith("tutupBuku")) TB("kirim OK", path);
           catatProgres();
@@ -923,7 +1009,7 @@ export function useDB(user) {
           if (!isPermissionDenied(e) || tokenSudahDiperbarui) throw e;
           tokenSudahDiperbarui = true;
           try { await firebaseAuth?.auth?.currentUser?.getIdToken(true); } catch { throw e; }
-          await set(target, value);
+          await tulis();
           catatProgres();
         }
       };
@@ -1746,6 +1832,7 @@ export function useDB(user) {
 
     if (online) {
       const hasil = await jalankanRestore(fbApi(), snapshotData, { jurnalDisertakan });
+      await naikkanEpoch();
       // Tahun-tahun kontrol yang baru dipulihkan harus resmi "termuat" supaya
       // tidak hilang dari layar saat recompute berikutnya.
       (hasil.tahunKontrol || []).forEach(year => loadKontrolYear(year));
@@ -1803,6 +1890,7 @@ export function useDB(user) {
       return { ok: false, message: `Reset DIBATALKAN: backup pengaman gagal (${pengaman.cloudError}). Tidak ada data yang dihapus.` };
     }
     const hasil = await jalankanReset(fbApi());
+    await naikkanEpoch();
     if (!hasil.ok) {
       const g = hasil.gagal[0];
       return { ok: false, message: `Reset BERHENTI di tahap "${hasil.tahap}" (${hasil.gagal.length} path gagal, contoh: ${g.path} — ${g.pesan}). Master data tidak dihapus supaya tidak ada data yatim. Backup pengaman ada di menu Backup & Restore (kunci "...-sebelum-reset").` };
@@ -2054,6 +2142,8 @@ export function useDB(user) {
         console.warn(`Gagal mencatat kontrolArchiveIndex/${year}:`, e);
         cleanupWarnings.push(`daftar arsip (kontrolArchiveIndex) — file sudah ada di Google Drive, tapi mungkin tidak muncul di daftar "Riwayat Arsip" sampai dicatat ulang.`);
       }
+
+      await naikkanEpoch();
 
       // 4) Bersihkan tahun ini dari state lokal (db.kontrol gabungan)
       //    supaya UI tidak lagi menampilkan data yang sudah dipindah.
