@@ -141,6 +141,28 @@ jobs:
           echo "SHORT_NAME=$SHORT_NAME" >> "$GITHUB_ENV"
           echo "Klien: $CLIENT | package: $APP_ID | nama app: $SHORT_NAME"
 
+      # Web (secret ENV_<klien>) dan APK (ENV_FILE) disetel terpisah. Kalau sinkron inkremental
+      # hanya menyala di salah satunya, perubahan dari yang lain terlambat terlihat.
+      - name: Cocokkan VITE_SINKRON_DELTA antara APK dan web
+        env:
+          WEB_ENV: ${{ secrets[format('ENV_{0}', inputs.client)] }}
+        run: |
+          if [ -z "$WEB_ENV" ]; then
+            echo "::warning::Secret ENV_$CLIENT tidak ada, setelan sinkron web tidak bisa dicocokkan."
+            exit 0
+          fi
+          nyala() {
+            v=$(tr -d '\r"'"'"' ' | grep '^VITE_SINKRON_DELTA=' | tail -n1 | cut -d= -f2-)
+            if [ "$v" = "1" ]; then echo ya; else echo tidak; fi
+          }
+          WEB=$(printf '%s\n' "$WEB_ENV" | nyala)
+          APK=$(nyala < .env)
+          echo "Sinkron inkremental - web: $WEB, APK: $APK"
+          if [ "$WEB" != "$APK" ]; then
+            echo "❌ VITE_SINKRON_DELTA berbeda. Samakan di ENV_FILE (Environment $CLIENT) dan ENV_$CLIENT."
+            exit 1
+          fi
+
       - name: Tulis google-services.json dan cocokkan package name
         env:
           GSJ: ${{ secrets.GOOGLE_SERVICES_JSON_BASE64 }}
