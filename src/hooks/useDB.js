@@ -8,7 +8,7 @@ import { keputusanFlush, parameterKirim, jedaSambungMs, jedaPutusSambungMs, UMUR
 import { kirimEntriRest } from "../lib/kirimRest";
 import { Network } from "@capacitor/network";
 import { App as CapApp } from "@capacitor/app";
-import { buatKredensial, entriSudahTerkirim, simpanAntreanKeLatar, ambilHasilLatar } from "../lib/latarBelakang";
+import { buatKredensial, entriSudahTerkirim, ambilHasilLatar, buatPenyalinLatar } from "../lib/latarBelakang";
 import { catatApp, aktifkanLogSDK, mulaiDiagAwal } from "../lib/diagLog";
 import { keputusanMuatAwal } from "../lib/syncStatus";
 import { seedPeta, pangkasPeta, bolehPangkas, idTerlindung } from "../lib/muatAwal";
@@ -885,7 +885,9 @@ export function useDB(user) {
     progresDiPushRef.current = t;
     setLastSendOk(t); setSendProgressAt(t);
   }, []);
+  const penyalinLatarRef = useRef(null);
   const refreshPendingCount = useCallback(() => {
+    penyalinLatarRef.current?.jadwalkan(); // antrean mungkin berubah → perbarui salinan runner
     queueCount().then(setPendingSync);
   }, []);
 
@@ -1197,14 +1199,15 @@ export function useDB(user) {
     try {
       navigator.storage?.persist?.().then(ok => catatApp("penyimpanan persisten:", ok)).catch(() => {});
     } catch { /* abaikan */ }
-    // KIRIM SAAT APP TERTUTUP (APK): begitu app masuk background, antrean + kredensial disalin ke runner
-    // native (public/runners/sync-runner.js) yang mengirimnya berkala lewat REST Firebase (≥15 mnt,
-    // diatur Android) walau app ditutup. Saat app dibuka lagi, entri yang sudah terkirim dihapus dari
-    // antrean lokal (versi harus sama). Kalau catatan itu tak sampai, app mengirim ulang — idempoten.
+    // KIRIM SAAT APP TERTUTUP (APK): setiap antrean berubah, salinannya + kredensial ditulis ke penyimpanan
+    // runner native (public/runners/sync-runner.js) yang mengirim berkala lewat REST Firebase (≥15 mnt,
+    // diatur Android). Saat app dibuka lagi, entri yang sudah terkirim dihapus dari antrean lokal.
     const kredensialLatar = () => buatKredensial({
       apiKey: FIREBASE_CONFIG?.apiKey, databaseURL: FIREBASE_CONFIG?.databaseURL,
       refreshToken: firebaseAuth?.auth?.currentUser?.refreshToken, basePath: "consiq_data/shared",
     });
+    const penyalin = buatPenyalinLatar({ ambilAntrean: queueGetAll, ambilKredensial: kredensialLatar });
+    penyalinLatarRef.current = penyalin;
     const terimaHasilLatar = async () => {
       const hasil = await ambilHasilLatar();
       if (!hasil) return;
@@ -1215,12 +1218,12 @@ export function useDB(user) {
     try {
       CapApp.addListener("appStateChange", async ({ isActive }) => {
         try {
-          if (!isActive) await simpanAntreanKeLatar({ entries: await queueGetAll(), kredensial: kredensialLatar() });
+          if (!isActive) await penyalin.salin(); // cadangan; salinan utama dibuat saat antrean berubah
           else await terimaHasilLatar();
         } catch { /* latar belakang hanya tambahan; antrean utama tetap aman */ }
       }).then(h => { if (appBatal) h.remove(); else appHandle = h; }).catch(() => {});
     } catch { /* abaikan */ }
-    terimaHasilLatar().catch(() => {});
+    terimaHasilLatar().catch(() => {}).finally(penyalin.jadwalkan);
     // Begitu socket Firebase BENAR-BENAR tersambung lagi, langsung kirim —
     // event 'online' browser sering datang lebih dulu dari socket yang siap.
     let unsubConn = null;
@@ -1242,6 +1245,7 @@ export function useDB(user) {
       document.removeEventListener("visibilitychange", onVisible);
       netBatal = true; if (netHandle) netHandle.remove();
       appBatal = true; if (appHandle) appHandle.remove();
+      penyalin.batal(); penyalinLatarRef.current = null;
       if (typeof unsubConn === "function") unsubConn();
       terhubungRef.current = null; terputusSejakRef.current = 0;
     };
