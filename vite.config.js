@@ -105,6 +105,8 @@ export default defineConfig(({ mode }) => {
       },
     },
     // Ensure compatibility
+    // Folder baru supaya URL lama yang telanjur ter-cache salah tidak dipakai lagi
+    assetsDir: 'aset',
     target: 'es2020',
     // Naikkan ambang warning bawaan Vite (500 kB) supaya tidak berisik untuk
     // chunk vendor yang memang wajar berukuran lebih besar (mis. Firebase).
