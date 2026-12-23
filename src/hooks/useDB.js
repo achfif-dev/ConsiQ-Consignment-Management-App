@@ -374,7 +374,9 @@ export function useDB(user) {
         const mulai = () => {
           if (batal) return;
           if (!hidrasiSelesaiRef.current) { setTimeout(mulai, 300); return; }
+          setTertahan(`delta-${label}`, true); // tampilkan "masih sinkron" sampai susulan selesai
           berhenti = pasangDelta({
+            tuntas: () => setTertahan(`delta-${label}`, false),
             fb: firebaseDB, base: "consiq_data/shared", path, tanda, epoch: epochDelta, terapkan, siap,
             simpanan: { baca: () => idbGet(`consiq_delta_${label}`).catch(() => null), tulis: (v) => idbSet(`consiq_delta_${label}`, v) },
             jumlahLokal: () => lokal().length,
@@ -384,7 +386,7 @@ export function useDB(user) {
         };
         pendelta.set(label, () => { berhenti(); mulai(); });
         mulai();
-        return () => { batal = true; berhenti(); pendelta.delete(label); };
+        return () => { batal = true; berhenti(); pendelta.delete(label); setTertahan(`delta-${label}`, false); };
       };
       if (DELTA_AKTIF) {
         // Epoch naik setelah reset/restore/arsip → semua perangkat unduh penuh.

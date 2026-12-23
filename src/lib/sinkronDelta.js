@@ -17,7 +17,7 @@ export function tandaUntuk(path, aktif = DELTA_AKTIF) {
 }
 
 export const perluPenuh = ({ state, epoch, jumlahLokal, sekarang }) =>
-  !state || state.epoch !== epoch || !jumlahLokal || sekarang - state.penuhAt > PENUH_TIAP_MS;
+  !state || state.v !== 2 || state.epoch !== epoch || !jumlahLokal || sekarang - state.penuhAt > PENUH_TIAP_MS;
 
 // Terapkan hasil ke array. `ubah` = { id: record | null }.
 export function terapkanUbah(arr, ubah) {
@@ -28,48 +28,58 @@ export function terapkanUbah(arr, ubah) {
 
 // fb: { ref, onValue, onChildAdded, onChildChanged, query, orderByValue, startAt, db }
 // terapkan({ penuh, data }) → Promise, selesai setelah salinan lokal tersimpan.
-export function pasangDelta({ fb, base, path, tanda, epoch, simpanan, jumlahLokal, terlindung, terapkan, siap, galat, sekarang = () => Date.now() }) {
+export function pasangDelta({ fb, base, path, tanda, epoch, simpanan, jumlahLokal, terlindung, terapkan, siap, tuntas = () => {}, galat, sekarang = () => Date.now() }) {
   let mati = false;
   const lepas = [];
   const sekali = (r) => new Promise((ok, gagal) => fb.onValue(r, (s) => ok(s.val()), gagal, { onlyOnce: true }));
   const acu = (p) => fb.ref(fb.db, `${base}/${p}`);
 
-  const ikuti = (state) => {
+  const ikuti = async (state) => {
     if (mati) return;
     const q = fb.query(acu(`_ubah/${tanda}`), fb.orderByValue(), fb.startAt(state.kursor));
-    let antre = {}, maks = 0, tunda = null, jalan = Promise.resolve();
-    const proses = () => {
-      const ids = Object.keys(antre), sampai = maks;
-      antre = {};
-      jalan = jalan.then(async () => {
-        const hasil = await Promise.all(ids.map(async (id) => [id, await sekali(acu(`${path}/${id}`))]));
-        const lindung = await terlindung(); // edit lokal yang belum terkirim tidak boleh ditimpa
-        if (mati) return;
-        await terapkan({ penuh: false, data: Object.fromEntries(hasil.filter(([id]) => !lindung.has(id))) });
-        state = { ...state, kursor: Math.max(state.kursor, sampai - MARGIN_MS) };
-        await simpanan.tulis(state);
-      }).catch(galat); // kursor tidak maju → diulang saat dibuka lagi
+    const sudah = new Map(); // id → penanda yang sudah diambil
+    const ambil = async (entri) => {
+      if (!entri.length) return;
+      const hasil = await Promise.all(entri.map(async ([id]) => [id, await sekali(acu(`${path}/${id}`))]));
+      const lindung = await terlindung(); // edit lokal yang belum terkirim tidak boleh ditimpa
+      if (mati) return;
+      await terapkan({ penuh: false, data: Object.fromEntries(hasil.filter(([id]) => !lindung.has(id))) });
+      entri.forEach(([id, t]) => sudah.set(id, t));
+      state = { ...state, kursor: Math.max(state.kursor, Math.max(...entri.map(([, t]) => t)) - MARGIN_MS) };
+      await simpanan.tulis(state);
     };
+    // Susulan pertama diambil utuh, supaya kita tahu kapan "sinkron" benar-benar selesai.
+    await ambil(Object.entries((await sekali(q)) || {}).map(([id, t]) => [id, Number(t) || 0]));
+    if (mati) return;
+    tuntas();
+    let antre = new Map(), tunda = null, jalan = Promise.resolve();
     const terima = (s) => {
-      antre[s.key] = true; maks = Math.max(maks, Number(s.val()) || 0);
-      clearTimeout(tunda); tunda = setTimeout(proses, 300);
+      const t = Number(s.val()) || 0;
+      if (sudah.get(s.key) === t) return;
+      antre.set(s.key, t);
+      clearTimeout(tunda);
+      tunda = setTimeout(() => {
+        const entri = [...antre]; antre = new Map();
+        jalan = jalan.then(() => ambil(entri)).catch(galat); // kursor tidak maju → diulang saat dibuka lagi
+      }, 300);
     };
     lepas.push(fb.onChildAdded(q, terima, galat), fb.onChildChanged(q, terima, galat), () => clearTimeout(tunda));
   };
 
   (async () => {
     const state = await simpanan.baca();
+    const geser = Number(await sekali(fb.ref(fb.db, ".info/serverTimeOffset"))) || 0;
     if (mati) return;
     const jumlah = jumlahLokal();
     if (jumlah) siap(); // salinan lokal langsung bisa dipakai
-    if (!perluPenuh({ state, epoch, jumlahLokal: jumlah, sekarang: sekarang() })) return ikuti(state);
-    const mulai = sekarang();
+    const mulai = sekarang() + geser; // jam SERVER: jam HP bisa meleset
+    if (!perluPenuh({ state, epoch, jumlahLokal: jumlah, sekarang: mulai })) return ikuti(state);
     const data = (await sekali(acu(path))) || {}; // utuh atau tidak sama sekali
     if (mati) return;
     await terapkan({ penuh: true, data, lindung: await terlindung() });
-    const baru = { epoch, kursor: mulai - MARGIN_MS, penuhAt: mulai };
+    const baru = { v: 2, epoch, kursor: mulai - MARGIN_MS, penuhAt: mulai };
     await simpanan.tulis(baru);
-    siap(); ikuti(baru);
+    siap(); await ikuti(baru);
   })().catch(galat);
 
   return () => { mati = true; lepas.forEach((f) => typeof f === "function" && f()); };
