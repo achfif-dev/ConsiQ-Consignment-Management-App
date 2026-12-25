@@ -50,6 +50,8 @@ jobs:
           # Login Google di iOS butuh subspec Google
           perl -0pi -e "s/(target 'App' do\n  capacitor_pods\n)/\$1  pod 'CapacitorFirebaseAuthentication\/Google', :path => '..\/..\/node_modules\/\@capacitor-firebase\/authentication'\n/" ios/App/Podfile
           grep -q "CapacitorFirebaseAuthentication/Google" ios/App/Podfile
+          # cap add sudah mengunci versi pod tanpa subspec Google; buang kuncinya supaya dihitung ulang
+          rm -f ios/App/Podfile.lock
           npx cap sync ios
 
       - name: Konfigurasi Firebase iOS
