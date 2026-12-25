@@ -101,6 +101,7 @@ export async function kompresFoto(file, { sisiMaks = 1280, kualitas = 0.72 } = {
 // `asset_folder`. Public ID TIDAK diubah, sehingga foto lama tetap terbuka. `tags` bekerja di kedua mode:
 // di Media Library filter tag "foto-kontrol" (atau "kontrol-2026-12" per bulan) lalu hapus sekaligus.
 export function metaFotoKontrol(kontrolId) {
+  if (String(kontrolId).startsWith("PLR")) return { assetFolder: `${FOLDER}/luar-rute`, tags: "foto-kontrol,luar-rute" };
   const bulan = bersihkan(String(kontrolId).slice(0, 7)); // YYYY-MM dari awalan id kontrol
   return { assetFolder: `${FOLDER}/kontrol/${bulan}`, tags: `foto-kontrol,kontrol-${bulan}` };
 }
@@ -171,10 +172,10 @@ const hapusItem = (key) => tx("readwrite", s => s.delete(key));
 const simpanItem = (item) => tx("readwrite", s => s.put(item));
 
 // Dipanggil saat Simpan kontrol: kompres → simpan ke antrean lokal. Mengembalikan token.
-export async function tambahFotoAntrean({ kontrolId, slot, file }) {
+export async function tambahFotoAntrean({ kontrolId, slot, file, jenis = "kontrol" }) {
   const blob = await kompresFoto(file);
   const token = buatTokenFoto();
-  await simpanItem({ key: `kontrol:${kontrolId}|${slot}`, jenis: "kontrol", refId: kontrolId, slot, token, blob, ts: Date.now(), tries: 0, nextAt: 0, error: "" });
+  await simpanItem({ key: `kontrol:${kontrolId}|${slot}`, jenis, refId: kontrolId, slot, token, blob, ts: Date.now(), tries: 0, nextAt: 0, error: "" });
   kabari();
   return token;
 }
@@ -208,7 +209,7 @@ export async function prosesAntreanFoto(handler) {
       if (Date.now() - it.ts > MAKS_UMUR_MS) { await hapusItem(it.key); kabari(); continue; }
       if (it.nextAt && Date.now() < it.nextAt) continue;
       const isToko = it.jenis === "toko";
-      const h = isToko ? handler.toko : handler.kontrol;
+      const h = isToko ? handler.toko : (it.jenis === "luar" ? handler.luar : handler.kontrol);
       if (!h.ada(it.refId)) continue; // record belum sampai/dimuat — tunggu putaran berikut
       const pid = isToko ? publicIdFotoToko(it.refId, it.token) : publicIdFoto(it.refId, it.slot, it.token);
       const r = await unggahKeCloudinary(it.blob, pid, isToko ? metaFotoToko() : metaFotoKontrol(it.refId));
