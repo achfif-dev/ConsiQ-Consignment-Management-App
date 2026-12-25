@@ -1,4 +1,3 @@
-import * as XLSX from "xlsx";
 import { saveWorkbookNative } from "./fileSave";
 import { CATATAN_STATUS } from "../theme/tokens";
 import { loadAppConfig } from "../config/appConfig";
@@ -8,6 +7,7 @@ import { L, produkLbl } from "../config/istilah";
 const BRAND_NAME = loadAppConfig().brand.companyName;
 
 export async function downloadTokoTemplate(db) {
+  const XLSX = await import("xlsx");
   try {
     const produkAktif = sortProdukByUrutan((db.produk||[]).filter(p=>p.aktif!==false));
     const header = [L("Nama Toko*"), L("Rute*"), "Status", "Catatan", ...produkAktif.map(p=>`Jual: ${p.nama}`), ...produkAktif.map(p=>`Stok: ${p.nama}`)];
@@ -47,6 +47,7 @@ export async function downloadTokoTemplate(db) {
 }
 
 export async function downloadKontrolTemplate(db) {
+  const XLSX = await import("xlsx");
   try {
     const produkAktif = sortProdukByUrutan((db.produk||[]).filter(p=>p.aktif!==false));
     const header = [L("Toko*"), "Tanggal* (YYYY-MM-DD)", "Status Kunjungan", "Catatan",
