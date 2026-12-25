@@ -1,0 +1,100 @@
+name: Cek build iOS (simulator, tanpa akun Apple berbayar)
+
+# Tahap 1: membuktikan proyek bisa dikompilasi untuk iOS. Hasilnya TIDAK bisa dipasang di iPhone.
+# Secret di Environment klien:
+#   ENV_FILE                          (sama dengan build APK)
+#   GOOGLE_SERVICE_INFO_PLIST_BASE64  (opsional; tanpa ini hanya kompilasi, app tidak dijalankan)
+on:
+  workflow_dispatch:
+    inputs:
+      client:
+        description: 'ID klien = nama GitHub Environment (mis. ihya)'
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  ios:
+    runs-on: macos-26
+    timeout-minutes: 60
+    environment: ${{ inputs.client }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Tulis .env
+        env:
+          ENV_FILE: ${{ secrets.ENV_FILE }}
+        run: |
+          [ -n "$ENV_FILE" ] || { echo "Secret ENV_FILE belum ada"; exit 1; }
+          printf '%s\n' "$ENV_FILE" | tr -d '\r' > .env
+
+      - name: Pasang dependensi dan build web
+        run: |
+          npm ci
+          npm install --no-save @capacitor/ios@^6
+          npm run build
+
+      - name: Buat proyek iOS
+        run: |
+          APP_ID=$(grep -m1 '^VITE_APP_ID=' .env | cut -d= -f2- | xargs)
+          APP_ID=${APP_ID:-com.consiq.app}
+          echo "APP_ID=$APP_ID" >> "$GITHUB_ENV"
+          node -e 'const fs=require("fs");const c=JSON.parse(fs.readFileSync("capacitor.config.json"));c.appId=process.argv[1];fs.writeFileSync("capacitor.config.json",JSON.stringify(c,null,2))' "$APP_ID"
+          npx cap add ios
+          # Login Google di iOS butuh subspec Google
+          perl -0pi -e "s/(target 'App' do\n  capacitor_pods\n)/\$1  pod 'CapacitorFirebaseAuthentication\/Google', :path => '..\/..\/node_modules\/\@capacitor-firebase\/authentication'\n/" ios/App/Podfile
+          grep -q "CapacitorFirebaseAuthentication/Google" ios/App/Podfile
+          npx cap sync ios
+
+      - name: Konfigurasi Firebase iOS
+        env:
+          PLIST_B64: ${{ secrets.GOOGLE_SERVICE_INFO_PLIST_BASE64 }}
+        run: |
+          if [ -z "$PLIST_B64" ]; then
+            echo "::warning::Tanpa GoogleService-Info.plist: hanya kompilasi"
+            exit 0
+          fi
+          P=ios/App/App/GoogleService-Info.plist
+          echo "$PLIST_B64" | base64 --decode > "$P"
+          ruby -e 'require "xcodeproj"; p=Xcodeproj::Project.open("ios/App/App.xcodeproj"); f=p.main_group["App"].new_file("GoogleService-Info.plist"); p.targets.first.resources_build_phase.add_file_reference(f); p.save'
+          SKEMA=$(/usr/libexec/PlistBuddy -c 'Print :REVERSED_CLIENT_ID' "$P")
+          INFO=ios/App/App/Info.plist
+          /usr/libexec/PlistBuddy -c 'Add :CFBundleURLTypes array' -c 'Add :CFBundleURLTypes:0 dict' \
+            -c 'Add :CFBundleURLTypes:0:CFBundleURLSchemes array' \
+            -c "Add :CFBundleURLTypes:0:CFBundleURLSchemes:0 string $SKEMA" "$INFO"
+          echo "ADA_PLIST=1" >> "$GITHUB_ENV"
+
+      - name: Kompilasi untuk simulator
+        run: |
+          set -o pipefail
+          xcodebuild -workspace ios/App/App.xcworkspace -scheme App -configuration Debug \
+            -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath hasil CODE_SIGNING_ALLOWED=NO build | tee xcodebuild.log | tail -40
+
+      - name: Jalankan di simulator dan ambil tangkapan layar
+        if: env.ADA_PLIST == '1'
+        run: |
+          UDID=$(xcrun simctl list devices available -j | python3 -c 'import json,sys;d=json.load(sys.stdin)["devices"];print(next(x["udid"] for k,v in d.items() if "iOS" in k for x in v if x["name"].startswith("iPhone")))')
+          xcrun simctl boot "$UDID"
+          xcrun simctl bootstatus "$UDID" -b
+          xcrun simctl install "$UDID" hasil/Build/Products/Debug-iphonesimulator/App.app
+          xcrun simctl launch "$UDID" "$APP_ID"
+          sleep 30
+          xcrun simctl io "$UDID" screenshot layar.png
+          xcrun simctl spawn "$UDID" launchctl list | grep -q "$APP_ID" || { echo "Aplikasi tertutup sendiri (crash)"; exit 1; }
+
+      - name: Unggah log dan tangkapan layar
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: cek-ios-${{ inputs.client }}
+          path: |
+            layar.png
+            xcodebuild.log
+          if-no-files-found: ignore
