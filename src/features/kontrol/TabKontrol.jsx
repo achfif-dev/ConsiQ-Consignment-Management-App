@@ -25,7 +25,7 @@ import { hariIniLokal } from "../../lib/analitikToko";
 import { urutkanKontrol, bangunIndeksKontrol, saringKontrol, indeksKontrolPerToko, hitungTokoPerRute, ringkasanPerTanggal, hitungRingkasanProduk } from "../../lib/kontrolFilter";
 import { Icon, StatusDot } from "../../theme/icons.jsx";
 import { KirimWaKontrol } from "../../components/KirimWaKontrol";
-import { bolehKirimWa, teksWaKontrol } from "../../lib/waKontrol";
+import { bolehKirimWa, teksWaKontrol, teksWaLuar } from "../../lib/waKontrol";
 import { FotoKunjunganInput, FotoKunjunganGaleri, FotoTokoBaruInput } from "../../components/FotoKunjungan";
 import { adaFotoDraft } from "../../lib/wajibFoto";
 import { tambahFotoAntrean, tambahFotoTokoAntrean, fotoAktif, SLOT_KEYS, fieldFoto } from "../../lib/fotoKunjungan";
@@ -71,7 +71,7 @@ function TabKontrolImpl({ db, addRecord, updateRecord, deleteRecord, save, sales
   // Foto kunjungan (File mentah) sengaja state TERPISAH: `submit()` mem-spread `{...form}` ke record RTDB,
   // jadi File tidak boleh ikut tersimpan di `form`.
   const [fotoDraft, setFotoDraft] = useState({});
-  const [kirimWa, setKirimWa] = useState(null); // { id, jumlahFoto }
+  const [kirimWa, setKirimWa] = useState(null); // { id, jumlahFoto, luar }
   const [bersihFotoModal, setBersihFotoModal] = useState(false); // Admin/Manajer: lepas token foto kontrol per bulan
   const [bersihFotoBulan, setBersihFotoBulan] = useState("");
   // Jika Sales dengan wilayah terkunci, filter modal otomatis menggunakan wilayah Sales
@@ -1456,6 +1456,7 @@ function TabKontrolImpl({ db, addRecord, updateRecord, deleteRecord, save, sales
     if (harusLokasi && !lokasi) return;
     catatLokasi(newId, "luar", null, lokasi);
     addRecord("penjualanLuar", newEntryLuar);
+    if (isSalesRestricted) setKirimWa({ id: newId, luar: true }); // langsung berlaku → tawarkan kirim
     postJurnalPenjualanLuar(newEntryLuar);
     setLuarRuteModal(false);
     setLuarRuteForm(null);
@@ -2394,6 +2395,12 @@ function TabKontrolImpl({ db, addRecord, updateRecord, deleteRecord, save, sales
 
   const modalKirimWa = () => {
     if (!kirimWa) return null;
+    if (kirimWa.luar) {
+      const rec = (db.penjualanLuar||[]).find(r => r.id === kirimWa.id);
+      if (!rec) return null;
+      const teksLuar = teksWaLuar(rec, produkAktif, { wilayahNama: wilayahByIdKontrol.get(rec.wilayahId)?.nama, ruteNama: ruteByIdKontrol.get(rec.ruteId)?.nama, t: L });
+      return <KirimWaKontrol key={rec.id} rec={rec} teks={teksLuar} onClose={()=>setKirimWa(null)} />;
+    }
     const row = enriched.find(k => k.id === kirimWa.id);
     if (!bolehKirimWa(row)) return null;
     const teks = teksWaKontrol(row, produkAktif, { statusLabel: row.catatanStatus ? (CATATAN_STATUS[row.catatanStatus]?.label || row.catatanStatus) : "Terjual", t: L });
@@ -4116,6 +4123,7 @@ function TabKontrolImpl({ db, addRecord, updateRecord, deleteRecord, save, sales
                         <td style={{ padding:"6px 10px", color:T.gray500 }}>{pl.dicatatOleh || <span style={{ color:T.gray400 }}>—</span>}</td>
                         <td style={{ padding:"6px 10px", textAlign:"right", fontWeight:700, color:T.green }}>{fmtRp(rev)}</td>
                         <td style={{ padding:"6px 10px", textAlign:"right" }}>
+                          <Btn variant="secondary" size="sm" icon={Icon.note} onClick={()=>setKirimWa({ id:pl.id, luar:true })}>WhatsApp</Btn>{" "}
                           {!isSalesRestricted && (
                             <Btn variant="danger" size="sm" icon={Icon.delete} onClick={()=>deleteLuarRute(pl.id)}>Hapus</Btn>
                           )}
