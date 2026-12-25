@@ -1,5 +1,6 @@
 import { pengaturanLokasi } from "../../lib/lokasi";
 import { pengaturanFoto } from "../../lib/wajibFoto";
+import { UKURAN_TAMPILAN, pengaturanTampilan, ukuranTampilan } from "../../lib/tampilan";
 import React, { useState } from "react";
 import { Badge, Btn, Card, ExportMenu, Input, Modal, Table } from "../../components/ui";
 import { SUPER_ADMIN_CANONICAL_ID, SUPER_ADMIN_EMAIL, isSuperAdminEmail } from "../../config/superAdmin";
@@ -58,6 +59,12 @@ function TabPenggunaImpl({ db, addRecord, updateRecord, deleteRecord, isEmergenc
   }
 
   // ✅ Saklar akuntansi (jurnal + Neraca lengkap). Mati = bawaan.
+  const aturanTampilan = pengaturanTampilan(db);
+  function ubahUkuran(ukuran) {
+    if (aturanTampilan) updateRecord("pengaturan", "tampilan", { ukuran });
+    else addRecord("pengaturan", { id: "tampilan", ukuran });
+  }
+
   const aturanFoto = pengaturanFoto(db);
   function ubahWajibFoto(wajib) {
     const isi = { wajib };
@@ -249,6 +256,15 @@ function TabPenggunaImpl({ db, addRecord, updateRecord, deleteRecord, isEmergenc
           <span><b>Wajib foto setiap kunjungan sales</b>
             <span style={{ display:"block", fontSize:11.5, color:T.gray600 }}>Berlaku untuk Tambah Kontrol: Sales harus melampirkan minimal 1 foto (toko, produk, atau etalase). Tidak berlaku jika foto belum diaktifkan (Cloudinary). Sales tertentu bisa dikecualikan lewat Edit pengguna.</span></span>
         </label>
+        <div style={{ fontSize:13, color:T.gray800, background:T.gray50, border:`1px solid ${T.gray200}`, borderRadius:12, padding:"10px 14px", marginBottom:14 }}>
+          <b>Ukuran tombol dan kolom di HP</b>
+          <span style={{ display:"block", fontSize:11.5, color:T.gray600, margin:"4px 0 8px" }}>Berlaku untuk semua pengguna di layar HP.</span>
+          <div style={{ display:"flex", gap:8, flexWrap:"wrap" }}>
+            {Object.entries(UKURAN_TAMPILAN).map(([kunci, u]) => (
+              <Btn key={kunci} size="sm" variant={ukuranTampilan(db) === kunci ? "primary" : "secondary"} onClick={()=>ubahUkuran(kunci)}>{u.label}</Btn>
+            ))}
+          </div>
+        </div>
         <div style={{ fontSize:13, color:T.gray800, background:T.gray50, border:`1px solid ${T.gray200}`, borderRadius:12, padding:"10px 14px", marginBottom:14 }}>
           <b>Akuntansi (jurnal & Neraca lengkap)</b>{" "}
           <span style={{ fontSize:11.5, color:mulaiAkuntansi ? T.green : T.gray600, fontWeight:700 }}>{mulaiAkuntansi ? `Aktif sejak ${mulaiAkuntansi}` : "Belum diaktifkan"}</span>
