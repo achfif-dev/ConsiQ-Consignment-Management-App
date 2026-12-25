@@ -3,7 +3,7 @@ name: Cek build iOS (simulator, tanpa akun Apple berbayar)
 # Tahap 1: membuktikan proyek bisa dikompilasi untuk iOS. Hasilnya TIDAK bisa dipasang di iPhone.
 # Secret di Environment klien:
 #   ENV_FILE                          (sama dengan build APK)
-#   GOOGLE_SERVICE_INFO_PLIST_BASE64  (opsional; tanpa ini hanya kompilasi, app tidak dijalankan)
+#   GOOGLE_SERVICE_INFO_PLIST         (opsional; tempel isi file apa adanya; tanpa ini hanya kompilasi, app tidak dijalankan)
 on:
   workflow_dispatch:
     inputs:
@@ -56,14 +56,17 @@ jobs:
 
       - name: Konfigurasi Firebase iOS
         env:
-          PLIST_B64: ${{ secrets.GOOGLE_SERVICE_INFO_PLIST_BASE64 }}
+          PLIST: ${{ secrets.GOOGLE_SERVICE_INFO_PLIST }}
         run: |
-          if [ -z "$PLIST_B64" ]; then
+          if [ -z "$PLIST" ]; then
             echo "::warning::Tanpa GoogleService-Info.plist: hanya kompilasi"
             exit 0
           fi
           P=ios/App/App/GoogleService-Info.plist
-          echo "$PLIST_B64" | base64 --decode > "$P"
+          printf '%s\n' "$PLIST" | tr -d '\r' > "$P"
+          plutil -lint "$P"
+          ID_PLIST=$(/usr/libexec/PlistBuddy -c 'Print :BUNDLE_ID' "$P")
+          [ "$ID_PLIST" = "$APP_ID" ] || { echo "Bundle ID di plist ($ID_PLIST) tidak sama dengan VITE_APP_ID ($APP_ID)"; exit 1; }
           ruby -e 'require "xcodeproj"; p=Xcodeproj::Project.open("ios/App/App.xcodeproj"); f=p.main_group["App"].new_file("GoogleService-Info.plist"); p.targets.first.resources_build_phase.add_file_reference(f); p.save'
           SKEMA=$(/usr/libexec/PlistBuddy -c 'Print :REVERSED_CLIENT_ID' "$P")
           INFO=ios/App/App/Info.plist
