@@ -8,7 +8,10 @@ export const emailValid = (v) =>
 
 export function buildRules(template, email) {
   if (!emailValid(email)) throw new Error("Email Super Admin tidak valid.");
-  const rules = template.split(PLACEHOLDER).join(email.trim().toLowerCase());
+  const bersih = email.trim().toLowerCase();
+  // Kunci baris Super Admin di tabel pengguna; harus sama dengan encodeEmailKey (dataHelpers.js).
+  const kunci = bersih.replace(/\./g, "_dot_").replace(/@/g, "_at_").replace(/[#$[\]/]/g, "_");
+  const rules = template.split(PLACEHOLDER).join(bersih).split("__SUPER_ADMIN_KEY__").join(kunci);
   JSON.parse(rules); // pastikan masih JSON valid
   return rules;
 }
