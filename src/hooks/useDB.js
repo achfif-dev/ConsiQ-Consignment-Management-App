@@ -2,6 +2,7 @@ import { useState, useEffect, useRef, useCallback, useMemo } from "react";
 import { firebaseDB, firebaseAuth } from "../firebase/init";
 import { FIREBASE_CONFIGURED, FIREBASE_CONFIG } from "../firebase/config";
 import { idbGet, idbSet, queueWriteMany, queueGetAll, queueRemoveManyIfSame, queueGetDenied, queueCount, queueRetryDenied, queueDiscardDenied, drainQueue, isPermissionDenied, isKirimTimeout, saveLocalDB, flushLocalDBNow } from "../lib/offlineStore";
+import { catatGalat, hapusGalat, pilihGalat } from "../lib/galatBaca";
 import { DB_EMPTY } from "../config/dbEmpty";
 import { loadAppConfig } from "../config/appConfig";
 import { keputusanFlush, parameterKirim, jedaSambungMs, jedaPutusSambungMs, UMUR_SAMBUNGAN_MIN_MS, ringkasAntrean } from "../lib/syncStatus";
@@ -75,7 +76,9 @@ export function useDB(user) {
   dbRef.current = db;
   const [syncing, setSyncing] = useState(false);
   const [lastSync, setLastSync] = useState(null);
-  const [syncError, setSyncError] = useState(null);
+  const [galatBaca, setGalatBaca] = useState({}); // { tabel: pesan } — lihat lib/galatBaca.js
+  const catatBaca = useCallback((id, err) => setGalatBaca(p => catatGalat(p, id, err?.message || String(err))), []);
+  const pulihBaca = useCallback((id) => setGalatBaca(p => hapusGalat(p, id)), []);
   // ✅ BARU: dataStillSyncing — BEDA dari `syncing` di atas. `syncing` cuma
   // menandai periode SEBELUM batch pertama tiap tabel "settle" (jeda 900ms
   // tanpa data baru) — begitu itu terjadi, `syncing` langsung jadi false
@@ -314,7 +317,6 @@ export function useDB(user) {
       const markLoadedAndFlush = (key) => {
         loadedSet.add(key);
         setLastSync(new Date());
-        setSyncError(null);
         if (loadedSet.size >= paths.length + 1) { // +1 karena deletedUsers juga dihitung
           setSyncing(false);
           setCloudLoaded(true);
@@ -381,7 +383,8 @@ export function useDB(user) {
             simpanan: { baca: () => idbGet(`consiq_delta_${label}`).catch(() => null), tulis: (v) => idbSet(`consiq_delta_${label}`, v) },
             jumlahLokal: () => lokal().length,
             terlindung: async () => idTerlindung(await queueGetAll(), key, tahun),
-            galat: (e) => { setSyncError(e?.message || String(e)); siap(); },
+            galat: (e) => { catatBaca(label, e); siap(); },
+            pulih: () => pulihBaca(label),
           });
         };
         pendelta.set(label, () => { berhenti(); mulai(); });
@@ -397,7 +400,7 @@ export function useDB(user) {
           epochDelta = v;
           if (pertama) { pertama = false; paths.forEach(pasang); }
           else if (berubah) pendelta.forEach(ulang => ulang());
-        }, (err) => { setSyncError(err.message); if (pertama) { pertama = false; paths.forEach(pasang); } }));
+        }, (err) => { catatBaca("_ubah/epoch", err); if (pertama) { pertama = false; paths.forEach(pasang); } }));
       }
 
       deltaTahunRef.current = (year) => {
@@ -507,7 +510,7 @@ export function useDB(user) {
               kontrolByYearRef.current[year][snap.key] = snap.val(); seed.delete(snap.key); kejadianTerakhir = Date.now();
               markSyncActivity("kontrol", snap.key);
               if (!firstBatchDone) settle(); else recomputeDebounced();
-            }, (err) => { setSyncError(err.message); if (countTowardBoot) markLoadedAndFlush("kontrol"); });
+            }, (err) => { catatBaca(`kontrol/${year}`, err); if (countTowardBoot) markLoadedAndFlush("kontrol"); });
             onChildChanged(yr, snap => { kontrolByYearRef.current[year][snap.key] = snap.val(); seed.delete(snap.key); kejadianTerakhir = Date.now(); markSyncActivity("kontrol", snap.key); if (firstBatchDone) recomputeDebounced(); });
             onChildRemoved(yr, snap => { delete kontrolByYearRef.current[year][snap.key]; seed.delete(snap.key); kejadianTerakhir = Date.now(); markSyncActivity("kontrol", snap.key); if (firstBatchDone) recomputeDebounced(); });
             // ✅ Diperpanjang (dari 3 detik) — sama alasannya seperti tabel
@@ -563,7 +566,7 @@ export function useDB(user) {
               jurnalByYearRef.current[year] = snap.val() || {};
               recomputeJurnalArr();
               markLoadedAndFlush(key);
-            }, (err) => { setSyncError(err.message); markLoadedAndFlush(key); });
+            }, (err) => { catatBaca(`${key}/${year}`, err); markLoadedAndFlush(key); });
             unsubs.push(() => off(yr));
           });
           return;
@@ -659,7 +662,7 @@ export function useDB(user) {
             markSyncActivity(key, snap.key);
             if (!firstBatchDone) scheduleSettle();
             else flushToStateDebounced();
-          }, (err) => { setSyncError(err.message); markLoadedAndFlush(key); });
+          }, (err) => { catatBaca(key, err); markLoadedAndFlush(key); });
 
           const unsubChg = onChildChanged(r, snap => {
             localMap[snap.key] = snap.val(); seed.delete(snap.key); kejadianTerakhir = Date.now();
@@ -705,10 +708,8 @@ export function useDB(user) {
           });
           markLoadedAndFlush(key);
         }, (err) => {
-          // Sales memang tidak boleh membaca lokasi kunjungan — bukan galat sinkron.
-          if (key === "lokasiKunjungan" && /permission/i.test(err.message)) { markLoadedAndFlush(key); return; }
           setSyncing(false);
-          setSyncError(err.message);
+          catatBaca(key, err);
           setCloudLoaded(true); // gagal konek pun jangan sampai bootstrap menunggu selamanya
         });
         unsubs.push(() => off(r));
@@ -718,6 +719,7 @@ export function useDB(user) {
 
     return () => {
       unsubs.forEach(fn => fn());
+      setGalatBaca({});
       basePathRef.current = null;
       remoteRef.current = {};
       tertahanRef.current.clear(); setMuatTertahan(false);
@@ -804,7 +806,7 @@ export function useDB(user) {
         Object.values(jurnalByYearRef.current).forEach(m => Object.assign(merged, m));
         remoteRef.current.jurnalUmum = merged;
         setDB(prev => { const next = { ...prev, jurnalUmum: mapToArr(merged) }; saveLocalDB(next); return next; });
-      }, (err) => setSyncError(err.message));
+      }, (err) => catatBaca(`jurnalUmum/${year}`, err));
       jurnalYearUnsubsRef.current[year] = () => off(jr);
     }
   }, [user]);
@@ -1725,6 +1727,16 @@ export function useDB(user) {
       return { ok: false, message: e?.message || String(e) };
     }
   }, [user]);
+
+  const syncError = useMemo(() => {
+    const email = (user?.email || "").toLowerCase();
+    const daftar = db.pengguna || [];
+    const me = daftar.find(p => p.id === "U_" + encodeEmailKey(email));
+    return pilihGalat(galatBaca, {
+      role: daftar.length ? (me?.role || "Viewer") : null,
+      superAdmin: isSuperAdminEmail(email),
+    });
+  }, [galatBaca, user, db.pengguna]);
 
   // Auto-backup 1x per hari per perangkat — hanya Admin/Manajer (yang boleh
   // menulis _backups). Snapshot diambil dari server sehingga tidak bergantung
