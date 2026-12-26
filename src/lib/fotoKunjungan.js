@@ -1,3 +1,4 @@
+import { NS, KLIEN } from "./klien.js";
 import { L } from "../config/istilah";
 // ─────────────────────────────────────────────
 //  FOTO KUNJUNGAN (Toko / Produk / Etalase) → Cloudinary
@@ -18,7 +19,7 @@ import { L } from "../config/istilah";
 const ENV = (typeof import.meta !== "undefined" && import.meta.env) || {};
 export const CLOUD_NAME = ENV.VITE_CLOUDINARY_CLOUD_NAME || "";
 export const UPLOAD_PRESET = ENV.VITE_CLOUDINARY_UPLOAD_PRESET || "";
-export const FOLDER = (ENV.VITE_CLOUDINARY_FOLDER || "consiq").replace(/[^A-Za-z0-9_\-/]/g, "");
+export const FOLDER = (KLIEN ? `consiq/${KLIEN.id}` : ENV.VITE_CLOUDINARY_FOLDER || "consiq").replace(/[^A-Za-z0-9_\-/]/g, "");
 
 export const SLOT_FOTO = [
   { key: "toko",    label: L("Foto Toko"),    hint: L("Tampak depan toko") },
@@ -136,7 +137,7 @@ export async function unggahKeCloudinary(blob, publicId, meta = null, tanpaAsset
 }
 
 // ── Antrean offline (IndexedDB terpisah) ────────────────────────────────
-const IDB_FOTO = "gwg_foto_db", STORE = "antrean";
+const IDB_FOTO = "gwg_foto_db" + NS, STORE = "antrean";
 const MAKS_UMUR_MS = 14 * 24 * 3600 * 1000; // buang item yatim (kontrol dihapus) setelah 14 hari
 const pendengar = new Set();
 const kabari = () => pendengar.forEach(fn => { try { fn(); } catch { /* abaikan */ } });

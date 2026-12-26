@@ -1,3 +1,4 @@
+import { NS } from "../lib/klien";
 import { useState, useEffect, useRef, useCallback, useMemo } from "react";
 import { firebaseDB, firebaseAuth } from "../firebase/init";
 import { FIREBASE_CONFIGURED, FIREBASE_CONFIG } from "../firebase/config";
@@ -36,12 +37,12 @@ export function useDB(user) {
       // Key baru (skema pasca-optimisasi): hanya tabel kecil, selalu ada &
       // selalu ringan. Tabel besar (toko/kontrol) menyusul lewat idbGet di
       // bawah begitu IndexedDB siap (biasanya dalam hitungan puluhan ms).
-      const savedSmall = localStorage.getItem("consiq_db_v2_small");
+      const savedSmall = localStorage.getItem("consiq_db_v2_small" + NS);
       if (savedSmall) return { ...DB_EMPTY, ...JSON.parse(savedSmall) };
       // Fallback sekali pakai: user lama yang belum pernah tersimpan lewat
       // skema baru (key lama masih menyimpan seluruh db, termasuk tabel
       // besar, dari sebelum patch ini).
-      const savedOld = localStorage.getItem("consiq_db_v2");
+      const savedOld = localStorage.getItem("consiq_db_v2" + NS);
       return savedOld ? JSON.parse(savedOld) : DB_EMPTY;
     } catch { return DB_EMPTY; }
   });
@@ -60,7 +61,7 @@ export function useDB(user) {
   useEffect(() => {
     let cancelled = false;
     const batas = setTimeout(() => { hidrasiSelesaiRef.current = true; }, 20000);
-    idbGet("consiq_db_v2").then((saved) => {
+    idbGet("consiq_db_v2" + NS).then((saved) => {
       if (cancelled) return;
       hidrasiRef.current = saved || null;
       if (saved) setDB(prev => {
@@ -1576,9 +1577,9 @@ export function useDB(user) {
           }
           // Simpan juga di localStorage sebagai fallback offline
           try {
-            const localDeleted = JSON.parse(localStorage.getItem("consiq_deletedUsers") || "{}");
+            const localDeleted = JSON.parse(localStorage.getItem("consiq_deletedUsers" + NS) || "{}");
             localDeleted[emailKey] = true;
-            localStorage.setItem("consiq_deletedUsers", JSON.stringify(localDeleted));
+            localStorage.setItem("consiq_deletedUsers" + NS, JSON.stringify(localDeleted));
           } catch {}
         }
       }
@@ -2327,7 +2328,7 @@ export function useDB(user) {
     if (!firebaseDB) {
       // Mode lokal (tanpa Firebase): baca dari localStorage saja
       try {
-        const local = JSON.parse(localStorage.getItem("consiq_deletedUsers") || "{}");
+        const local = JSON.parse(localStorage.getItem("consiq_deletedUsers" + NS) || "{}");
         return Object.keys(local).map(key => ({ key, email: decodeEmailKey(key) }));
       } catch { return []; }
     }
@@ -2352,9 +2353,9 @@ export function useDB(user) {
     deletedUsersRef.current = { ...deletedUsersRef.current };
     delete deletedUsersRef.current[emailKey];
     try {
-      const local = JSON.parse(localStorage.getItem("consiq_deletedUsers") || "{}");
+      const local = JSON.parse(localStorage.getItem("consiq_deletedUsers" + NS) || "{}");
       delete local[emailKey];
-      localStorage.setItem("consiq_deletedUsers", JSON.stringify(local));
+      localStorage.setItem("consiq_deletedUsers" + NS, JSON.stringify(local));
     } catch {}
   }, []);
 

@@ -1,3 +1,4 @@
+import { MULTI, KLIEN, NS } from "../lib/klien";
 // ─────────────────────────────────────────────
 //  APP CONFIG — konfigurasi runtime untuk White Label
 // ─────────────────────────────────────────────
@@ -13,7 +14,7 @@
 
 import { DEFAULT_FONT_VALUE } from "../theme/fonts";
 
-const STORAGE_KEY = "gw_app_config";
+const STORAGE_KEY = "gw_app_config" + NS;
 
 // Di luar Vite (tes Node) import.meta.env tidak ada.
 const ENV = import.meta.env || {};
@@ -111,8 +112,8 @@ const bersih = (v) => String(v || "").trim().replace(/^["']|["']$/g, "").trim();
 function normalkan(cfg) {
   return {
     ...cfg,
-    firebase: _envFirebase.apiKey ? _envFirebase : cfg.firebase,
-    superAdminEmail: bersih(ENV.VITE_SUPER_ADMIN_EMAIL || cfg.superAdminEmail).toLowerCase(),
+    firebase: MULTI ? (KLIEN?.firebase || { apiKey: "" }) : _envFirebase.apiKey ? _envFirebase : cfg.firebase,
+    superAdminEmail: bersih(MULTI ? KLIEN?.superAdminEmail : ENV.VITE_SUPER_ADMIN_EMAIL || cfg.superAdminEmail).toLowerCase(),
   };
 }
 

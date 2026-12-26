@@ -1,4 +1,5 @@
-export const IDB_NAME = "gwg_offline_db";
+import { NS } from "./klien.js";
+export const IDB_NAME = "gwg_offline_db" + NS;
 export const IDB_STORE = "kv";
 // "writeQueue": antrean perubahan yang BELUM berhasil dikirim ke Firebase —
 // keyPath = "path" (path Firebase relatif, mis. "toko/T001"), jadi kalau
@@ -364,7 +365,7 @@ function flushIdbNow() {
   if (idbFlushPending) {
     const payload = idbFlushPending;
     idbFlushPending = null;
-    idbSet("consiq_db_v2", payload);
+    idbSet("consiq_db_v2" + NS, payload);
   }
 }
 
@@ -395,7 +396,7 @@ function flushSmallNow() {
   try {
     const json = JSON.stringify(slice);
     if (json === smallLastJson) return;
-    localStorage.setItem("consiq_db_v2_small", json);
+    localStorage.setItem("consiq_db_v2_small" + NS, json);
     smallLastJson = json;
   } catch (e) { console.warn("Cache offline gagal ditulis:", e?.name || e); }
 }

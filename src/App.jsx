@@ -1,3 +1,4 @@
+import { NS } from "./lib/klien";
 import { wajibLokasi } from "./lib/lokasi";
 import { tahunBelumDimuat, tahunSebelumnyaOtomatis, BULAN_AKHIR_MUAT_TAHUN_SEBELUMNYA } from "./lib/tahunKontrol";
 import { wajibFoto } from "./lib/wajibFoto";
@@ -880,7 +881,7 @@ export default function ConsiqApp() {
     const isDeletedInFirebase = !!(deletedUsersRef.current[encodedKey]);
     const isDeletedInLocal = (() => {
       try {
-        const localDeleted = JSON.parse(localStorage.getItem("consiq_deletedUsers") || "{}");
+        const localDeleted = JSON.parse(localStorage.getItem("consiq_deletedUsers" + NS) || "{}");
         return !!(localDeleted[encodedKey]);
       } catch { return false; }
     })();

@@ -1,8 +1,9 @@
+import { NS } from "../lib/klien";
 import { useEffect, useState } from "react";
 import { firebaseDB } from "../firebase/init";
 import { hitungLisensi } from "../lib/lisensi";
 
-const CACHE_KEY = "gwg_lisensi_cache";
+const CACHE_KEY = "gwg_lisensi_cache" + NS;
 const bacaCache = () => { try { return JSON.parse(localStorage.getItem(CACHE_KEY) || "null"); } catch { return null; } };
 const simpanCache = (v) => { try { if (v == null) localStorage.removeItem(CACHE_KEY); else localStorage.setItem(CACHE_KEY, JSON.stringify(v)); } catch {} };
 
