@@ -25,7 +25,7 @@ jobs:
 
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 22
 
       - name: Tulis .env
         env:
@@ -53,6 +53,8 @@ jobs:
           # cap add sudah mengunci versi pod tanpa subspec Google; buang kuncinya supaya dihitung ulang
           rm -f ios/App/Podfile.lock
           npx cap sync ios
+          python3 scripts/ios-siapkan.py
+          npx @capacitor/assets generate --ios
 
       - name: Konfigurasi Firebase iOS
         env:
@@ -93,6 +95,7 @@ jobs:
           sleep 30
           xcrun simctl io "$UDID" screenshot layar.png
           xcrun simctl spawn "$UDID" launchctl list | grep -q "$APP_ID" || { echo "Aplikasi tertutup sendiri (crash)"; exit 1; }
+          swift scripts/ios-cek-layar.swift layar.png
 
       - name: Unggah log dan tangkapan layar
         if: always()
