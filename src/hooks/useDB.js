@@ -12,7 +12,7 @@ import { App as CapApp } from "@capacitor/app";
 import { buatKredensial, entriSudahTerkirim, ambilHasilLatar, buatPenyalinLatar } from "../lib/latarBelakang";
 import { catatApp, aktifkanLogSDK, mulaiDiagAwal } from "../lib/diagLog";
 import { keputusanMuatAwal } from "../lib/syncStatus";
-import { seedPeta, pangkasPeta, bolehPangkas, idTerlindung } from "../lib/muatAwal";
+import { seedPeta, pangkasPeta, bolehPangkas, idTerlindung, pangkasTerkonfirmasi } from "../lib/muatAwal";
 import { setTahunKontrolTidakTerlihat, LIST_TABLES, arrToMap, mapToArr, kontrolYearOf, encodeEmailKey, decodeEmailKey, hitungAgregatTahunKontrol } from "../lib/dataHelpers";
 import { DEFAULT_DAFTAR_AKUN, buatEntryJurnal, buatEntryPembalik } from "../lib/akuntansiHelpers";
 import { isSuperAdminEmail } from "../config/superAdmin";
@@ -304,14 +304,17 @@ export function useDB(user) {
       // dari Firebase — mencegah race condition di mana auto-register jalan
       // saat deletedUsersRef masih kosong meski pengguna sudah ada di blacklist.
       const deletedRef = ref(rtdb, `consiq_data/shared/deletedUsers`);
-      const unsubDeleted = onValue(deletedRef, snap => {
-        deletedUsersRef.current = snap.val() || {};
+      const tandaiDeletedUsers = () => {
         loadedSet.add("deletedUsers");
         if (loadedSet.size >= paths.length + 1) { // +1 untuk deletedUsers
           setSyncing(false);
           setCloudLoaded(true);
         }
-      }, () => { loadedSet.add("deletedUsers"); }); // Sales/Viewer memang tidak boleh membacanya
+      };
+      const unsubDeleted = onValue(deletedRef, snap => {
+        deletedUsersRef.current = snap.val() || {};
+        tandaiDeletedUsers();
+      }, tandaiDeletedUsers); // Sales/Viewer memang tidak boleh membacanya
       unsubs.push(() => off(deletedRef));
 
       const markLoadedAndFlush = (key) => {
@@ -462,11 +465,15 @@ export function useDB(user) {
             const cekPangkas = async () => {
               if (sudahPangkas || !firstBatchDone) return;
               if (seed.size === 0) { sudahPangkas = true; if (pangkasTimer) clearInterval(pangkasTimer); return; }
-              if (!bolehPangkas({ terhubung: muat.terhubung, lamaTerhubungMs: muat.terhubung ? Date.now() - muat.sejak : 0,
-                diamMs: Date.now() - kejadianTerakhir, jumlahServer: jumlahServer(), seedAwal })) return;
+              const kondisi = { terhubung: muat.terhubung, lamaTerhubungMs: muat.terhubung ? Date.now() - muat.sejak : 0,
+                diamMs: Date.now() - kejadianTerakhir, jumlahServer: jumlahServer(), seedAwal };
+              if (!bolehPangkas({ ...kondisi, ambang: 0 })) return;
               let antre;
               try { antre = await queueGetAll(); } catch { return; } // tak bisa memastikan antrean → jangan pangkas
-              const n = pangkasPeta(kontrolByYearRef.current[year], seed, idTerlindung(antre, "kontrol", year));
+              const lindung = idTerlindung(antre, "kontrol", year);
+              const n = bolehPangkas(kondisi)
+                ? pangkasPeta(kontrolByYearRef.current[year], seed, lindung)
+                : await pangkasTerkonfirmasi(kontrolByYearRef.current[year], seed, lindung, async (id) => (await get(ref(rtdb, `consiq_data/shared/kontrol/${year}/${id}`))).val());
               if (n > 0) { catatApp("salinan lokal kontrol dipangkas (tak ada di server)", year, n); recomputeKontrolArr(); }
               if (seed.size === 0) { sudahPangkas = true; if (pangkasTimer) clearInterval(pangkasTimer); }
             };
@@ -614,11 +621,15 @@ export function useDB(user) {
           const cekPangkas = async () => {
             if (sudahPangkas || !firstBatchDone) return;
             if (seed.size === 0) { sudahPangkas = true; if (pangkasTimer) clearInterval(pangkasTimer); return; }
-            if (!bolehPangkas({ terhubung: muat.terhubung, lamaTerhubungMs: muat.terhubung ? Date.now() - muat.sejak : 0,
-              diamMs: Date.now() - kejadianTerakhir, jumlahServer: jumlahServer(), seedAwal })) return;
+            const kondisi = { terhubung: muat.terhubung, lamaTerhubungMs: muat.terhubung ? Date.now() - muat.sejak : 0,
+              diamMs: Date.now() - kejadianTerakhir, jumlahServer: jumlahServer(), seedAwal };
+            if (!bolehPangkas({ ...kondisi, ambang: 0 })) return;
             let antre;
             try { antre = await queueGetAll(); } catch { return; } // tak bisa memastikan antrean → jangan pangkas
-            const n = pangkasPeta(localMap, seed, idTerlindung(antre, key));
+            const lindung = idTerlindung(antre, key);
+            const n = bolehPangkas(kondisi)
+              ? pangkasPeta(localMap, seed, lindung)
+              : await pangkasTerkonfirmasi(localMap, seed, lindung, async (id) => (await get(ref(rtdb, `consiq_data/shared/${key}/${id}`))).val());
             if (n > 0) { catatApp("salinan lokal", key, "dipangkas (tak ada di server):", n); flushToState(); }
             if (seed.size === 0) { sudahPangkas = true; if (pangkasTimer) clearInterval(pangkasTimer); }
           };
@@ -708,6 +719,7 @@ export function useDB(user) {
           });
           markLoadedAndFlush(key);
         }, (err) => {
+          if (key === "pengaturan" && /permission/i.test(err.message)) { markLoadedAndFlush(key); return; }
           setSyncing(false);
           catatBaca(key, err);
           setCloudLoaded(true); // gagal konek pun jangan sampai bootstrap menunggu selamanya
@@ -1766,6 +1778,27 @@ export function useDB(user) {
     }, (err) => { console.warn("Membaca produkHpp gagal:", err?.message || err); });
     return () => { off(r); };
   }, [user, bolehBackupCloud]);
+
+  // HPP tidak boleh tertinggal di HP bersama: hapus salinan lokal saat keluar / ganti akun, dan saat
+  // akun yang masuk ternyata tidak berhak. Antrean kirim tidak disentuh.
+  const hapusHppLokal = useCallback(() => {
+    setDB(prev => {
+      if (!prev.produkHpp || !Object.keys(prev.produkHpp).length) return prev;
+      const next = { ...prev, produkHpp: {} };
+      saveLocalDB(next);
+      flushLocalDBNow();
+      return next;
+    });
+  }, []);
+  const uidSebelumRef = useRef(null);
+  useEffect(() => {
+    const uid = user?.uid || null;
+    if (uidSebelumRef.current && uidSebelumRef.current !== uid) hapusHppLokal();
+    uidSebelumRef.current = uid;
+  }, [user, hapusHppLokal]);
+  useEffect(() => {
+    if (user && cloudLoaded && !bolehBackupCloud) hapusHppLokal();
+  }, [user, cloudLoaded, bolehBackupCloud, db.produkHpp, hapusHppLokal]);
 
   // Migrasi SEKALI (idempoten): data lama menyimpan hargaModal di produk/{id} yang bisa dibaca
   // Sales. Pindahkan ke produkHpp/{id} dan hapus dari produk/{id} dalam SATU multi-path update
