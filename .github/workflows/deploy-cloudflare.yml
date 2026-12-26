@@ -99,7 +99,9 @@ jobs:
           if grep -q '=ISI_' .env.production; then
             echo "::error::ENV_${{ matrix.client }} masih berisi placeholder ISI_... — ganti dulu"; exit 1
           fi
-          for k in VITE_FIREBASE_API_KEY VITE_FIREBASE_DATABASE_URL VITE_FIREBASE_PROJECT_ID VITE_SUPER_ADMIN_EMAIL; do
+          WAJIB="VITE_FIREBASE_API_KEY VITE_FIREBASE_DATABASE_URL VITE_FIREBASE_PROJECT_ID VITE_SUPER_ADMIN_EMAIL"
+          if grep -q '^VITE_MULTI_KLIEN=true' .env.production; then WAJIB=""; fi
+          for k in $WAJIB; do
             grep -Eq "^${k}=.+" .env.production || { echo "::error::$k kosong di ENV_${{ matrix.client }}"; exit 1; }
           done
 
