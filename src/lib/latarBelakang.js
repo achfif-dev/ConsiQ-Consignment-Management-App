@@ -52,7 +52,9 @@ async function penyimpananNative() {
   const { Capacitor } = await import("@capacitor/core");
   if (!Capacitor.isNativePlatform()) return null;
   const { Preferences } = await import("@capacitor/preferences");
-  await Preferences.configure({ group: LABEL_RUNNER });
+  // iOS: CapacitorKV milik runner membaca UserDefaults tanpa awalan, sedangkan group biasa
+  // menambah awalan "<group>.". Group "NativeStorage" = tanpa awalan.
+  await Preferences.configure({ group: Capacitor.getPlatform() === "ios" ? "NativeStorage" : LABEL_RUNNER });
   return {
     get: async (key) => (await Preferences.get({ key })).value,
     set: (key, value) => Preferences.set({ key, value }),

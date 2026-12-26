@@ -5,8 +5,9 @@ import {
 } from "firebase/database";
 import {
   getAuth, GoogleAuthProvider, signInWithPopup, signInWithCredential,
-  signOut, onAuthStateChanged,
+  signOut, onAuthStateChanged, initializeAuth, indexedDBLocalPersistence,
 } from "firebase/auth";
+import { Capacitor } from "@capacitor/core";
 import { FIREBASE_CONFIG, FIREBASE_CONFIGURED } from "./config";
 
 // ─────────────────────────────────────────────
@@ -29,7 +30,12 @@ export async function initFirebase() {
     } catch { /* abaikan */ }
     firebaseApp = initializeApp(FIREBASE_CONFIG);
     firebaseDB = { db: getDatabase(firebaseApp), ref, set, get, onValue, onChildAdded, onChildChanged, onChildRemoved, off, onDisconnect, serverTimestamp, remove, goOffline, goOnline, enableLogging, update, query, orderByValue, startAt };
-    firebaseAuth = { auth: getAuth(firebaseApp), GoogleAuthProvider, signInWithPopup, signInWithCredential, signOut, onAuthStateChanged };
+    // iOS (capacitor://localhost): getAuth() ikut memuat resolver popup/redirect yang menggantung
+    // di WKWebView, sehingga onAuthStateChanged tidak pernah terpanggil.
+    const auth = Capacitor.getPlatform() === "ios"
+      ? initializeAuth(firebaseApp, { persistence: indexedDBLocalPersistence })
+      : getAuth(firebaseApp);
+    firebaseAuth = { auth, GoogleAuthProvider, signInWithPopup, signInWithCredential, signOut, onAuthStateChanged };
     firebaseReady = true;
     return true;
   } catch (e) {
