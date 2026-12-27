@@ -1,0 +1,8 @@
+{
+  "nama": "ConsiQ",
+  "superAdminEmail": "achfif@gmail.com",
+  "firebase": {
+    "apiKey": "AIzaSyBL2EgwATZNUSHAfZvS28aSAzvGbVHF4wM", "authDomain": "consiq-ihya.firebaseapp.com", "databaseURL": "https://consiq-ihya-default-rtdb.asia-southeast1.firebasedatabase.app", "projectId": "consiq-ihya",
+    "storageBucket": "consiq-ihya.firebasestorage.app", "messagingSenderId": "105148125689", "appId": "1:105148125689:web:e38e87a259047e4365ad28"
+  }
+}

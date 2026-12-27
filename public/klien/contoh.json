@@ -1,0 +1,8 @@
+{
+  "nama": "Nama Perusahaan",
+  "superAdminEmail": "pemilik@gmail.com",
+  "firebase": {
+    "apiKey": "", "authDomain": "", "databaseURL": "", "projectId": "",
+    "storageBucket": "", "messagingSenderId": "", "appId": ""
+  }
+}

@@ -3,11 +3,12 @@
 //  - Semua pengguna login boleh MEMBACA; hanya Admin/Manajer boleh MENULIS.
 //  - Tanpa Rules v18 / saat offline: kartu tetap jalan memakai cache terakhir atau nilai bawaan.
 import React from "react";
+import { NS } from "./klien";
 import { firebaseDB } from "../firebase/init";
 import { ANALITIK_DEFAULT, bacaAnalitikConfig, validasiAnalitikConfig } from "./analitikToko";
 
 const PATH = "consiq_data/_config/analitikToko";
-const CACHE_KEY = "consiq.analitikToko.v1";
+const CACHE_KEY = "consiq.analitikToko.v1" + NS;
 
 function bacaCache() {
   try { return bacaAnalitikConfig(JSON.parse(localStorage.getItem(CACHE_KEY) || "null")); }

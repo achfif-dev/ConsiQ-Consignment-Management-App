@@ -12,3 +12,8 @@
 
 # /assets sengaja tanpa "immutable": fallback SPA bisa membalas index.html
 # untuk file yang belum/tidak ada, lalu tersimpan setahun di browser.
+
+# Daftar klien dibaca APK dari origin lain (https://localhost)
+/klien/*
+  Access-Control-Allow-Origin: *
+  Cache-Control: no-cache

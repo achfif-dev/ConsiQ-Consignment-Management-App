@@ -1,6 +1,8 @@
 import React from "react";
 import { FIREBASE_CONFIGURED } from "../firebase/config";
 import { getBrandLogo, loadAppConfig } from "../config/appConfig";
+import { PilihKlien } from "./PilihKlien";
+import { MULTI, KLIEN, gantiKlien } from "../lib/klien";
 import { SetupWizard } from "../features/setup/SetupWizard";
 import { T } from "../theme/tokens";
 import { Icon } from "../theme/icons.jsx";
@@ -14,6 +16,7 @@ export function LoginPage({ onLoginGoogle, fbReady, error }) {
   // untuk MENGUBAH pengaturan yang sudah berjalan sengaja TIDAK diletakkan
   // di halaman login ini (belum ada autentikasi) — itu hanya bisa diakses
   // dari menu ⚙️ khusus Admin setelah login, lihat App.jsx.
+  if (MULTI && !KLIEN) return <PilihKlien />;
   if (!FIREBASE_CONFIGURED) {
     return <SetupWizard />;
   }
@@ -36,6 +39,11 @@ export function LoginPage({ onLoginGoogle, fbReady, error }) {
           {brand.tagline}
         </p>
 
+        {KLIEN && (
+          <button onClick={gantiKlien} style={{ background:"none", border:0, color:T.gray400, fontSize:12, marginBottom:12, cursor:"pointer" }}>
+            {KLIEN.nama} · Ganti perusahaan
+          </button>
+        )}
         {fbReady ? (
           /* Firebase siap → tampilkan tombol login */
           <>

@@ -1,3 +1,5 @@
+import { NS } from "./lib/klien";
+import { queueCount } from "./lib/offlineStore";
 import { wajibLokasi } from "./lib/lokasi";
 import { tahunBelumDimuat, tahunSebelumnyaOtomatis, BULAN_AKHIR_MUAT_TAHUN_SEBELUMNYA } from "./lib/tahunKontrol";
 import { wajibFoto } from "./lib/wajibFoto";
@@ -880,7 +882,7 @@ export default function ConsiqApp() {
     const isDeletedInFirebase = !!(deletedUsersRef.current[encodedKey]);
     const isDeletedInLocal = (() => {
       try {
-        const localDeleted = JSON.parse(localStorage.getItem("consiq_deletedUsers") || "{}");
+        const localDeleted = JSON.parse(localStorage.getItem("consiq_deletedUsers" + NS) || "{}");
         return !!(localDeleted[encodedKey]);
       } catch { return false; }
     })();
@@ -1051,7 +1053,7 @@ export default function ConsiqApp() {
       if (!r?.ok) { alert("Ekspor penuh GAGAL: " + (r?.message || "tidak diketahui") + "\n\nPastikan online dan sudah login."); return; }
       const nama = `consiq_ekspor_penuh_${new Date().toISOString().slice(0,19).replace(/[:T]/g,"-")}.json`;
       await saveOrShareBlob(new Blob([JSON.stringify(r.snapshot)], { type: "application/json" }), nama);
-      try { localStorage.setItem("consiq_last_full_export", String(Date.now())); } catch {}
+      try { localStorage.setItem("consiq_last_full_export" + NS, String(Date.now())); } catch {}
       setEksporTick(t => t + 1);
     } catch (e) {
       alert("Ekspor penuh gagal disimpan: " + (e?.message || e));
@@ -1061,7 +1063,7 @@ export default function ConsiqApp() {
   }, [eksporPenuh, eksporLoading]);
   const hariSejakEksporPenuh = useMemo(() => {
     try {
-      const t = Number(localStorage.getItem("consiq_last_full_export"));
+      const t = Number(localStorage.getItem("consiq_last_full_export" + NS));
       return t ? Math.floor((Date.now() - t) / 86400000) : null; // null = belum pernah di perangkat ini
     } catch { return null; }
   }, [eksporTick]);
@@ -1144,6 +1146,19 @@ export default function ConsiqApp() {
       isSuperAdmin={!!(user && user.email && isSuperAdminEmail(user.email))} />;
   }
 
+  // Antrean yang belum terkirim hanya ada di HP ini dan baru terkirim setelah login lagi
+  // ke perusahaan yang sama, jadi ingatkan sebelum keluar.
+  const keluarDenganCek = async () => {
+    let tertunda = 0;
+    try { tertunda = await queueCount(); } catch {}
+    if (tertunda > 0 && !window.confirm(
+      `${tertunda} perubahan BELUM terkirim ke server.\n\n` +
+      "Data hanya tersimpan di perangkat ini dan baru terkirim setelah login lagi ke perusahaan yang sama. " +
+      "Jangan hapus data atau copot aplikasi.\n\nSambungkan internet dan tunggu terkirim dulu. Tetap keluar?"
+    )) return;
+    await logout();
+  };
+
   // Semua tab navigasi + tombol Keluar + menu khusus Admin digabung jadi
   // SATU menu hamburger (☰), supaya header lebih ringkas di layar kecil.
   const mainMenuItems = [
@@ -1153,7 +1168,7 @@ export default function ConsiqApp() {
       onClick: () => setActiveTab(t.key),
     })),
     { divider: true },
-    { label: "Keluar", icon: Icon.logout, danger: true, onClick: logout },
+    { label: "Keluar", icon: Icon.logout, danger: true, onClick: keluarDenganCek },
     ...(isAdmin ? [
       { divider: true },
       { label: "Setup Aplikasi (White Label)", icon: Icon.settings, onClick: ()=>setShowSetupWizard(true) },

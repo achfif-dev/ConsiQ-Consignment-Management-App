@@ -1,3 +1,4 @@
+import { MULTI, KLIEN, NS } from "../lib/klien";
 // ─────────────────────────────────────────────
 //  APP CONFIG — konfigurasi runtime untuk White Label
 // ─────────────────────────────────────────────
@@ -13,7 +14,7 @@
 
 import { DEFAULT_FONT_VALUE } from "../theme/fonts";
 
-const STORAGE_KEY = "gw_app_config";
+const STORAGE_KEY = "gw_app_config" + NS;
 
 // Di luar Vite (tes Node) import.meta.env tidak ada.
 const ENV = import.meta.env || {};
@@ -48,14 +49,21 @@ const _envFirebase = {
 // SEBELUM wizard sempat diisi sama sekali; instance GWG yang sudah berjalan
 // tidak berubah karena nilai lama tetap dipakai sebagai fallback string di
 // sisi kanan (||) kalau env belum diisi.
-const _envBrand = {
-  companyName: ENV.VITE_APP_COMPANY_NAME || "ConsiQ",
-  appName: ENV.VITE_APP_SHORT_NAME || "ConsiQ",
-  tagline: ENV.VITE_APP_TAGLINE || "Smart Consignment Platform",
-  footerText: ENV.VITE_APP_FOOTER || "ConsiQ · Smart Consignment Platform",
-  primaryColor: ENV.VITE_APP_PRIMARY_COLOR || "#0A2A5E",
-  accentColor: ENV.VITE_APP_ACCENT_COLOR || "#1ED2E6",
-};
+// Mode multi-klien: identitas dari secret build TIDAK boleh dipakai, karena akan tampil di
+// semua perusahaan dan tersimpan ke database perusahaan baru saat Super Admin pertama login.
+export function brandBawaan(env, klien, multi) {
+  const e = multi ? {} : env;
+  const nama = (multi && klien?.nama) || "";
+  return {
+    companyName: nama || e.VITE_APP_COMPANY_NAME || "ConsiQ",
+    appName: e.VITE_APP_SHORT_NAME || "ConsiQ",
+    tagline: e.VITE_APP_TAGLINE || "Smart Consignment Platform",
+    footerText: nama || e.VITE_APP_FOOTER || "ConsiQ · Smart Consignment Platform",
+    primaryColor: e.VITE_APP_PRIMARY_COLOR || "#0A2A5E",
+    accentColor: e.VITE_APP_ACCENT_COLOR || "#1ED2E6",
+  };
+}
+const _envBrand = brandBawaan(ENV, KLIEN, MULTI);
 
 const DEFAULT_CONFIG = {
   brand: {
@@ -111,8 +119,8 @@ const bersih = (v) => String(v || "").trim().replace(/^["']|["']$/g, "").trim();
 function normalkan(cfg) {
   return {
     ...cfg,
-    firebase: _envFirebase.apiKey ? _envFirebase : cfg.firebase,
-    superAdminEmail: bersih(ENV.VITE_SUPER_ADMIN_EMAIL || cfg.superAdminEmail).toLowerCase(),
+    firebase: MULTI ? (KLIEN?.firebase || { apiKey: "" }) : _envFirebase.apiKey ? _envFirebase : cfg.firebase,
+    superAdminEmail: bersih(MULTI ? KLIEN?.superAdminEmail : ENV.VITE_SUPER_ADMIN_EMAIL || cfg.superAdminEmail).toLowerCase(),
   };
 }
 

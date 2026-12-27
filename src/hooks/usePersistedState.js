@@ -1,3 +1,4 @@
+import { NS } from "../lib/klien";
 import { useState, useEffect, useRef } from "react";
 import { idbGet, idbSet } from "../lib/offlineStore";
 
@@ -23,7 +24,7 @@ import { idbGet, idbSet } from "../lib/offlineStore";
 // adanya untuk keputusan otorisasi.
 // ─────────────────────────────────────────────────────────────────────────
 
-const STORAGE_PREFIX = "consiq_filter_v1:";
+const STORAGE_PREFIX = "consiq_filter_v1" + NS + ":";
 
 const nilaiAwal = (fallback) => (typeof fallback === "function" ? fallback() : fallback);
 const objekBiasa = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
