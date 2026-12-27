@@ -1,4 +1,5 @@
 import { NS } from "./lib/klien";
+import { queueCount } from "./lib/offlineStore";
 import { wajibLokasi } from "./lib/lokasi";
 import { tahunBelumDimuat, tahunSebelumnyaOtomatis, BULAN_AKHIR_MUAT_TAHUN_SEBELUMNYA } from "./lib/tahunKontrol";
 import { wajibFoto } from "./lib/wajibFoto";
@@ -1145,6 +1146,19 @@ export default function ConsiqApp() {
       isSuperAdmin={!!(user && user.email && isSuperAdminEmail(user.email))} />;
   }
 
+  // Antrean yang belum terkirim hanya ada di HP ini dan baru terkirim setelah login lagi
+  // ke perusahaan yang sama, jadi ingatkan sebelum keluar.
+  const keluarDenganCek = async () => {
+    let tertunda = 0;
+    try { tertunda = await queueCount(); } catch {}
+    if (tertunda > 0 && !window.confirm(
+      `${tertunda} perubahan BELUM terkirim ke server.\n\n` +
+      "Data hanya tersimpan di perangkat ini dan baru terkirim setelah login lagi ke perusahaan yang sama. " +
+      "Jangan hapus data atau copot aplikasi.\n\nSambungkan internet dan tunggu terkirim dulu. Tetap keluar?"
+    )) return;
+    await logout();
+  };
+
   // Semua tab navigasi + tombol Keluar + menu khusus Admin digabung jadi
   // SATU menu hamburger (☰), supaya header lebih ringkas di layar kecil.
   const mainMenuItems = [
@@ -1154,7 +1168,7 @@ export default function ConsiqApp() {
       onClick: () => setActiveTab(t.key),
     })),
     { divider: true },
-    { label: "Keluar", icon: Icon.logout, danger: true, onClick: logout },
+    { label: "Keluar", icon: Icon.logout, danger: true, onClick: keluarDenganCek },
     ...(isAdmin ? [
       { divider: true },
       { label: "Setup Aplikasi (White Label)", icon: Icon.settings, onClick: ()=>setShowSetupWizard(true) },
