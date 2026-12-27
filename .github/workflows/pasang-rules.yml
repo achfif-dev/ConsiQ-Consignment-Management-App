@@ -1,0 +1,49 @@
+name: Pasang Rules semua klien
+
+# Actions -> pilih workflow ini -> Run workflow -> pilih branch multi-klien.
+# Secret repo: FIREBASE_SERVICE_ACCOUNT (isi file kunci JSON service account).
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: 'cek = hanya membandingkan; pasang = menimpa Rules'
+        type: choice
+        options: [cek, pasang]
+        default: cek
+      klien:
+        description: 'semua, atau id klien dipisah koma (mis. ihya)'
+        type: string
+        default: semua
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pasang-rules
+  cancel-in-progress: false
+
+jobs:
+  rules:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Tes (gagal = tidak ada yang dipasang)
+        run: npm ci && npm test
+      - name: Cek atau pasang Rules
+        env:
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          MODE: ${{ inputs.mode }}
+          KLIEN: ${{ inputs.klien }}
+        run: node scripts/pasang-rules.mjs
+      - name: Simpan cadangan Rules lama
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: cadangan-rules-${{ github.run_number }}
+          path: cadangan-rules/
+          if-no-files-found: ignore
+          retention-days: 90
