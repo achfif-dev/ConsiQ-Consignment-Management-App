@@ -1052,7 +1052,7 @@ export default function ConsiqApp() {
       if (!r?.ok) { alert("Ekspor penuh GAGAL: " + (r?.message || "tidak diketahui") + "\n\nPastikan online dan sudah login."); return; }
       const nama = `consiq_ekspor_penuh_${new Date().toISOString().slice(0,19).replace(/[:T]/g,"-")}.json`;
       await saveOrShareBlob(new Blob([JSON.stringify(r.snapshot)], { type: "application/json" }), nama);
-      try { localStorage.setItem("consiq_last_full_export", String(Date.now())); } catch {}
+      try { localStorage.setItem("consiq_last_full_export" + NS, String(Date.now())); } catch {}
       setEksporTick(t => t + 1);
     } catch (e) {
       alert("Ekspor penuh gagal disimpan: " + (e?.message || e));
@@ -1062,7 +1062,7 @@ export default function ConsiqApp() {
   }, [eksporPenuh, eksporLoading]);
   const hariSejakEksporPenuh = useMemo(() => {
     try {
-      const t = Number(localStorage.getItem("consiq_last_full_export"));
+      const t = Number(localStorage.getItem("consiq_last_full_export" + NS));
       return t ? Math.floor((Date.now() - t) / 86400000) : null; // null = belum pernah di perangkat ini
     } catch { return null; }
   }, [eksporTick]);

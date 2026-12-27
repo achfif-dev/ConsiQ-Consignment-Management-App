@@ -1722,7 +1722,7 @@ export function useDB(user) {
     // Mode lokal / belum login: salinan lokal dari state, seperti sebelumnya.
     const { jurnalUmum: _jurnalUmum, ...dbRingkas } = dbToBackup || {};
     const snapshot = { ts: nowIso, reason, data: sertakanJurnal ? (dbToBackup || {}) : dbRingkas, jurnalUmumDikecualikan: !sertakanJurnal };
-    try { localStorage.setItem(`consiq_backup_${key}`, JSON.stringify(snapshot)); } catch (e) { console.warn("Backup lokal gagal (kuota?):", e?.name || e); }
+    try { localStorage.setItem(`consiq_backup${NS}_${key}`, JSON.stringify(snapshot)); } catch (e) { console.warn("Backup lokal gagal (kuota?):", e?.name || e); }
     return {
       snapshot, cloudOk: false,
       cloudError: !user ? "Belum login — backup cloud butuh akun Google aktif." : "Firebase belum aktif (aplikasi berjalan di Mode Lokal).",
@@ -1820,7 +1820,7 @@ export function useDB(user) {
     let today;
     try {
       today = tglLokal();
-      if (localStorage.getItem("consiq_last_autobackup") === today) return;
+      if (localStorage.getItem("consiq_last_autobackup" + NS) === today) return;
     } catch { return; }
     // Backup baru berjalan setelah aplikasi tenang: tunggu 60 dtk, layar terlihat,
     // dan antrean kirim kosong (maks 5 percobaan). Backup dipotong-potong
@@ -1835,7 +1835,7 @@ export function useDB(user) {
           if (typeof document !== "undefined" && document.visibilityState !== "visible") continue;
           if ((await queueCount()) > 0) continue;
           const r = await backupNow(null, { reason: "auto-harian" });
-          if (r?.cloudOk) { try { localStorage.setItem("consiq_last_autobackup", today); } catch {} }
+          if (r?.cloudOk) { try { localStorage.setItem("consiq_last_autobackup" + NS, today); } catch {} }
           return;
         }
       } finally { if (!batal) autoBackupBerjalanRef.current = false; }
