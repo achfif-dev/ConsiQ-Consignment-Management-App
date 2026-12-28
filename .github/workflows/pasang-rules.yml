@@ -1,6 +1,6 @@
 name: Pasang Rules semua klien
 
-# Actions -> pilih workflow ini -> Run workflow -> pilih branch multi-klien.
+# Actions -> pilih workflow ini -> Run workflow -> pilih branch main.
 # Secret repo: FIREBASE_SERVICE_ACCOUNT (isi file kunci JSON service account).
 on:
   workflow_dispatch:
