@@ -1,5 +1,7 @@
 # Panduan Deploy Tanpa Terminal Lokal
 
+> Panduan lama. Untuk membangun APK multi-klien, ikuti [`PANDUAN-MULTI-KLIEN.md`](PANDUAN-MULTI-KLIEN.md).
+
 Ada **dua target build** yang perlu dibedakan — Netlify hanya menangani satu dari keduanya.
 
 ## 1. Versi Web / PWA → Netlify (tidak berubah, otomatis)

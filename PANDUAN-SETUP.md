@@ -1,5 +1,7 @@
 # Panduan Setup ConsiQ dari Awal
 
+> Panduan ini untuk **satu klien**. Untuk satu APK dan satu web bagi banyak perusahaan, ikuti [`PANDUAN-MULTI-KLIEN.md`](PANDUAN-MULTI-KLIEN.md).
+
 Waktu: sekitar 30–45 menit untuk klien pertama, kurang dari 20 menit untuk klien berikutnya.
 Biaya: semua layanan di bawah punya paket gratis yang cukup untuk usaha kecil sampai menengah.
 
