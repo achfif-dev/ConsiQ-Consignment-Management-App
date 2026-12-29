@@ -3,10 +3,11 @@ import { RulesHelper } from "./RulesHelper";
 import { loadAppConfig } from "../config/appConfig";
 import { Btn } from "./ui/Primitives";
 import { T } from "../theme/tokens";
+import { perluBannerAkses } from "../lib/statusAkses";
 
-// Muncul hanya bila server menolak akun ini membaca daftar pengguna.
+// Muncul hanya bila server benar-benar menolak akun ini (lihat lib/statusAkses.js).
 export function BannerAkses({ akses, userEmail, superAdminEmail, isSuperAdmin }) {
-  if (akses.status !== "terbatas") return null;
+  if (!perluBannerAkses(akses, isSuperAdmin)) return null;
   const pemilik = isSuperAdmin || !superAdminEmail;
   const { firebase, brand } = loadAppConfig();
 
