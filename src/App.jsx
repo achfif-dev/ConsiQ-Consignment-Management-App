@@ -1546,11 +1546,8 @@ export default function ConsiqApp() {
             </div>
 
             <div style={{ display:"flex", gap:10, marginBottom:20, flexWrap:"wrap" }}>
-              <Btn icon={Icon.download} onClick={() => downloadJSON(`consiq_backup_${new Date().toISOString().slice(0,19).replace(/[:T]/g,"-")}.json`, { ts:new Date().toISOString(), reason:"manual-download", data:db })}>
-                Unduh Backup Sekarang (.json)
-              </Btn>
               <Btn icon={eksporLoading ? Icon.refresh : Icon.download} disabled={eksporLoading} onClick={lakukanEksporPenuh}>
-                {eksporLoading ? "Membaca dari server..." : "Ekspor Penuh (semua tahun + jurnal)"}
+                {eksporLoading ? "Membaca dari server..." : "Unduh Backup Sekarang (.json)"}
               </Btn>
               <Btn variant="secondary" disabled={backupLoading} icon={backupLoading ? Icon.refresh : Icon.cloud} onClick={async () => {
                 setBackupLoading(true);
