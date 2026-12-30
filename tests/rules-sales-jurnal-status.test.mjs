@@ -37,7 +37,7 @@ test("jurnal: hanya Admin/Manajer", () => {
   const w = shared.jurnalUmum.$tahun.$id[".write"];
   assert.equal(jalan(w, "s@x.com", undefined, { x: 1 }), false);
   assert.equal(jalan(w, "bebas@x.com", undefined, { x: 1 }), false);
-  assert.equal(jalan(w, "adm@x.com", undefined, { x: 1 }), true);
+  assert.equal(jalan(w, "adm@x.com", undefined, { tanggal: "2026-09-01", bulanKey: "2026-09" }), true);
 });
 
 test("status toko oleh Sales", () => {

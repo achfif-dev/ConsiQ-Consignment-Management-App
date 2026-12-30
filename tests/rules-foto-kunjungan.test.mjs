@@ -52,6 +52,6 @@ test("bukan string (angka/objek) ditolak", () => {
 test("slot di luar toko/produk/etalase ditolak", () => {
   assert.equal(cek("foto_lain", "k3f9a1"), false);
 });
-test("field lama tidak terpengaruh (mis. catatan tetap bebas)", () => {
-  assert.equal(cek("catatan", "bebas apa saja"), true);
+test("catatan pada entri yang sudah disetujui terkunci untuk Sales", () => {
+  assert.equal(cek("catatan", "bebas apa saja"), false);
 });
