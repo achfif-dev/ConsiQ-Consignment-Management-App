@@ -19,7 +19,7 @@ import { bangunBarisJurnalKas, hitungAkuntansiHistoris } from "../../lib/akuntan
 import { L, PRODUK_LBL, produkLbl } from "../../config/istilah";
 import { akuntansiBerlaku } from "../../lib/akuntansiAktif";
 
-function TabBagiHasilImpl({ db, analytics, save, addRecord, updateRecord, deleteRecord, archivedKontrolYears, tahunBelumDimuat, onMuatTahun, archivedKontrolAgregat, recalcArchivedYearAgregat, totalArsipPcsTerjual, postJurnal, voidJurnal, createdBy }) {
+function TabBagiHasilImpl({ bisaBukaKunci, db, analytics, save, addRecord, updateRecord, deleteRecord, archivedKontrolYears, tahunBelumDimuat, onMuatTahun, archivedKontrolAgregat, recalcArchivedYearAgregat, totalArsipPcsTerjual, postJurnal, voidJurnal, createdBy }) {
   const { totalRev, labaBersih, produkStats, kontrol, penjualanLuar } = analytics;
   const [activeSubTab, setActiveSubTab] = usePersistedState("bagihasil.subtab", "ringkasan");
 
@@ -766,6 +766,7 @@ function TabBagiHasilImpl({ db, analytics, save, addRecord, updateRecord, delete
 
       {activeSubTab === "neraca" && (
         <NeracaKeuangan
+          bisaBukaKunci={bisaBukaKunci}
           db={db} save={save} addRecord={addRecord} updateRecord={updateRecord} deleteRecord={deleteRecord}
           config={config} saveConfig={saveConfig} akuntansi={akuntansi} revPeriode={revPeriode}
           periodeMode={periodeMode} PERIODE_LABELS={PERIODE_LABELS} bounds={bounds} analytics={analytics}
