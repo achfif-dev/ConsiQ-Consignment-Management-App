@@ -22,6 +22,7 @@ import { TABS, canAccessTab, getInitialActiveTab, ACTIVE_TAB_SESSION_KEY, SALES_
 import { useAuth } from "./hooks/useAuth";
 import { useOnlineStatus } from "./hooks/useOnlineStatus";
 import { useAntreanFoto } from "./hooks/useAntreanFoto";
+import KesiapanLapangan from "./components/KesiapanLapangan";
 import { useFirebaseConnected } from "./hooks/useFirebaseConnected";
 import { SyncIndicator } from "./components/SyncIndicator";
 import { useAppResumeReload } from "./hooks/useAppResumeReload";
@@ -405,7 +406,9 @@ export default function ConsiqApp() {
     const measure = () => {
       const lipat = el.querySelector(".gw-header-lipat");
       const isi = el.querySelector(".gw-header-stats");
-      const terlipat = lipat && isi ? isi.offsetHeight - lipat.offsetHeight : 0;
+      let terlipat = lipat && isi ? isi.offsetHeight - lipat.offsetHeight : 0;
+      const tombol = el.querySelector(".gw-kesiapan-lipat");
+      if (tombol) terlipat += tombol.firstElementChild.offsetHeight - tombol.offsetHeight;
       setHeaderHeight(Math.ceil(el.getBoundingClientRect().height + terlipat) + 4);
     };
     measure();
@@ -602,11 +605,14 @@ export default function ConsiqApp() {
       .gw-header-subtitle { display: flex; align-items: center; gap: 6px; font-size: 10px; color: rgba(255,255,255,.7); white-space: nowrap; }
       .gw-header-tagline { text-transform: uppercase; letter-spacing: .08em; overflow: hidden; text-overflow: ellipsis; }
       .gw-header-lipat { grid-area: lipat; display: grid; grid-template-rows: 1fr; transition: grid-template-rows .2s ease, opacity .2s ease, visibility .2s; }
+      .gw-kesiapan-lipat { display: grid; grid-template-rows: 1fr; transition: grid-template-rows .2s ease, opacity .2s ease, visibility .2s; }
+      .gw-kesiapan-isi { min-height: 0; overflow: hidden; align-self: start; }
       .gw-header-stats { min-height: 0; overflow: hidden; align-self: start; display: flex; align-items: center; gap: 6px; padding-bottom: 8px; }
       .gw-header-revenue { min-height: 32px; padding: 0 10px !important; }
       .gw-header-activeusers button, .gw-header-stats > button { height: 32px; }
       .gw-header-userinfo { margin-left: auto; }
       @media (max-width: 899px) {
+        .gw-ringkas .gw-kesiapan-lipat { grid-template-rows: 0fr; opacity: 0; visibility: hidden; }
         .gw-ringkas .gw-header-lipat { grid-template-rows: 0fr; opacity: 0; visibility: hidden; }
       }
       @media (min-width: 900px) {
@@ -1365,6 +1371,10 @@ export default function ConsiqApp() {
               artikan sebagai "data hilang". Tanpa ini, pengguna hanya melihat
               angka yang diam-diam terus bertambah tanpa penjelasan kenapa
               belum lengkap saat aplikasi baru dibuka. */}
+          {user && !isViewer && (
+            <KesiapanLapangan cloudLoaded={cloudLoaded} masihMemuat={dataStillSyncing} pendingSync={pendingSync} />
+          )}
+
           {user && firebaseDB && syncing && !cloudLoaded && (
             <div style={{ background:"rgba(59,130,246,.2)", border:"1px solid rgba(59,130,246,.4)", borderRadius:8, padding:"8px 14px",
               marginBottom:12, fontSize:12, color:"#DBEAFE", display:"flex", alignItems:"center", gap:8 }}>
