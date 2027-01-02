@@ -55,7 +55,7 @@ export function RulesHelper({ email, firebase, brand, tampilkanEnv }) {
       <div style={{ display:"flex", gap:8, flexWrap:"wrap" }}>
         <Btn size="sm" onClick={()=>salin(buatRules, "Rules tersalin. Buka Firebase, hapus isi lama, tempel, lalu Publish.")}>Salin Rules</Btn>
         {tampilkanEnv && (
-          <Btn size="sm" variant="secondary" onClick={()=>salin(async()=>teksEnv(email, firebase, brand), "Variabel tersalin. Impor di Vercel → Settings → Environment Variables, lalu Redeploy.")}>Salin variabel Vercel</Btn>
+          <Btn size="sm" variant="secondary" onClick={()=>salin(async()=>teksEnv(email, firebase, brand), "Variabel tersalin. Tempel ke konfigurasi environment build (secret ENV di GitHub), lalu deploy ulang.")}>Salin variabel environment</Btn>
         )}
         <a href={linkRules(firebase)} target="_blank" rel="noreferrer" style={{ alignSelf:"center", color:T.green, fontWeight:700 }}>Buka Firebase Rules ↗</a>
       </div>

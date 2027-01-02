@@ -5,6 +5,7 @@ import { T } from "../../theme/tokens";
 import { usePersistedState } from "../../hooks/usePersistedState";
 import { Icon } from "../../theme/icons.jsx";
 import { L } from "../../config/istilah";
+import { Kosong } from "../../components/Kosong";
 
 function TabWilayahImpl({ db, addRecord, updateRecord, deleteRecord }) {
   const [modal, setModal] = useState(null);
@@ -239,7 +240,8 @@ function TabWilayahImpl({ db, addRecord, updateRecord, deleteRecord }) {
         onClearAll={()=>setSelectedIds([])}
         onDeleteSelected={deleteSelected} label={L("wilayah")} />
       <Card padding={0}>
-        <Table columns={cols} data={enriched} onEdit={openEdit}
+        <Table kosong={db.wilayah?.length ? L("Tidak ada wilayah yang cocok dengan pencarian.") : L("Belum ada wilayah. Ini langkah pertama: tambahkan wilayah lewat tombol di atas.")}
+          columns={cols} data={enriched} onEdit={openEdit}
           onDelete={hapusWilayah}
           selectedIds={selectedIds} onToggleSelect={toggleSelect} onToggleSelectAll={toggleSelectAll} />
       </Card>

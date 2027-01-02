@@ -15,8 +15,9 @@ import { DashboardAnalitik } from "./DashboardAnalitik.jsx";
 import { PerhatianToko } from "./PerhatianToko.jsx";
 import { TokoTerlewat, useTokoTerlewat } from "./TokoTerlewat.jsx";
 import { L } from "../../config/istilah";
+import { MulaiDiSini } from "./MulaiDiSini.jsx";
 
-function DashboardImpl({ db, analytics, salesWilayahIds, dataStillSyncing, bolehAturPeringatan, lihatTerlewat, tahunBelumDimuat, onMuatTahun }) {
+function DashboardImpl({ db, analytics, salesWilayahIds, dataStillSyncing, bolehAturPeringatan, lihatTerlewat, tahunBelumDimuat, onMuatTahun, tampilkanPanduan, adaRiwayatKontrol }) {
   const hasilTerlewat = useTokoTerlewat(db, !!lihatTerlewat);
   const isSalesRestricted = Array.isArray(salesWilayahIds); // null = Admin/Manajer (semua wilayah)
   const bolehWilayah = (id) => !isSalesRestricted || salesWilayahIds.includes(id);
@@ -143,6 +144,8 @@ function DashboardImpl({ db, analytics, salesWilayahIds, dataStillSyncing, boleh
         <ExportMenu data={dashboardExportRows} columns={dashboardExportCols} title="Dashboard Ringkasan" filename="dashboard_summary" />
       </div>
       <div style={{ fontSize:12, color:T.gray400, marginBottom:20 }}>{L("Data real-time dari semua master data & kontrol bulanan")}</div>
+
+      {tampilkanPanduan && <MulaiDiSini db={db} adaKontrol={adaRiwayatKontrol} />}
 
       <DashboardAnalitik db={db} analytics={analytics} salesWilayahIds={salesWilayahIds} dataStillSyncing={dataStillSyncing} labaTotal={labaBersih} />
 

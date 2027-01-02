@@ -5,6 +5,7 @@ import { T } from "../../theme/tokens";
 import { usePersistedState } from "../../hooks/usePersistedState";
 import { Icon } from "../../theme/icons.jsx";
 import { L } from "../../config/istilah";
+import { Kosong } from "../../components/Kosong";
 
 function TabRuteImpl({ db, addRecord, updateRecord, deleteRecord }) {
   const [modal, setModal] = useState(null);
@@ -194,7 +195,9 @@ function TabRuteImpl({ db, addRecord, updateRecord, deleteRecord }) {
         onClearAll={()=>setSelectedIds([])}
         onDeleteSelected={deleteSelected} label={L("rute")} />
       <Card padding={0}>
-        <Table columns={cols} data={data} onEdit={openEdit}
+        <Table kosong={!db.wilayah?.length ? <Kosong pesan={L("Rute berada di dalam wilayah. Buat wilayah dulu.")} tombol={L("Buka Wilayah")} tab="wilayah" />
+            : db.rute?.length ? L("Tidak ada rute yang cocok dengan pencarian atau filter.") : L("Belum ada rute. Tambahkan lewat tombol di atas.")}
+          columns={cols} data={data} onEdit={openEdit}
           onDelete={hapusRute}
           selectedIds={selectedIds} onToggleSelect={toggleSelect} onToggleSelectAll={toggleSelectAll} />
       </Card>

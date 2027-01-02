@@ -5,6 +5,7 @@ import { T } from "../../theme/tokens";
 import { Icon } from "../../theme/icons.jsx";
 import { loadAppConfig, getBusinessProfile } from "../../config/appConfig";
 import { L } from "../../config/istilah";
+import { Kosong } from "../../components/Kosong";
 
 const PROFIL = getBusinessProfile(loadAppConfig().brand);
 const PR = PROFIL.produk, pr = PR.toLowerCase();
@@ -137,7 +138,8 @@ function TabProdukImpl({ db, addRecord, updateRecord, deleteRecord }) {
         </div>
       </div>
       <Card padding={0}>
-        <Table columns={cols} data={produkUrut} onEdit={openEdit}
+        <Table kosong="Belum ada data. Tambahkan lewat tombol di atas."
+          columns={cols} data={produkUrut} onEdit={openEdit}
           onDelete={hapusProduk} />
       </Card>
       {modal && (

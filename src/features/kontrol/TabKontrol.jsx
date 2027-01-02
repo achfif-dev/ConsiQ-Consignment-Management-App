@@ -31,6 +31,7 @@ import { FotoKunjunganInput, FotoKunjunganGaleri, FotoTokoBaruInput } from "../.
 import { adaFotoDraft } from "../../lib/wajibFoto";
 import { tambahFotoAntrean, tambahFotoTokoAntrean, fotoAktif, SLOT_KEYS, fieldFoto } from "../../lib/fotoKunjungan";
 import { L, PRODUK_LBL, produkLbl } from "../../config/istilah";
+import { Kosong } from "../../components/Kosong";
 
 // Array kosong BERSAMA (stabil antar render) supaya useMemo yang bergantung padanya tidak
 // dianggap berubah tiap render.
@@ -3785,7 +3786,9 @@ function TabKontrolImpl({ db, addRecord, updateRecord, deleteRecord, save, sales
             <Card><div style={{ textAlign:"center", color:T.gray400, padding:24 }}>
               {filter.hanyaBelumHariIni
                 ? L("Semua toko sudah dikontrol pada tanggal ini.")
-                : L("Belum ada toko aktif. Tambahkan toko terlebih dahulu di tab Toko.")}
+                : db.toko?.length ? L("Tidak ada toko aktif yang cocok dengan filter atau wilayah Anda.")
+                : isManajer ? <Kosong pesan={L("Belum ada toko. Tambahkan toko dulu sebelum mencatat kontrol.")} tombol={L("Buka Toko")} tab="toko" />
+                : L("Belum ada toko di wilayah Anda. Minta Admin menambahkannya.")}
             </div></Card>
           ) : tokoPerRute.map(({ rute, wilayah, tokoList }, idx) => {
             const sebelum = tokoPerRute.slice(0, idx).reduce((n,x)=>n+x.tokoList.length, 0);
@@ -4058,7 +4061,8 @@ function TabKontrolImpl({ db, addRecord, updateRecord, deleteRecord, save, sales
             onClearAll={()=>setSelectedIds([])}
             onDeleteSelected={deleteSelected} label={L("catatan kontrol")} />
           <Card padding={0}>
-            <Table columns={cols} data={data} onEdit={openEdit}
+            <Table kosong={L("Belum ada data kontrol pada filter ini.")}
+              columns={cols} data={data} onEdit={openEdit}
               rowStyle={(row) => {
                 if (!row.catatanStatus) return null;
                 const st = row.catatanStatus;

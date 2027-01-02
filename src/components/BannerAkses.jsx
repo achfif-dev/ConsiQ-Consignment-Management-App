@@ -18,7 +18,7 @@ export function BannerAkses({ akses, userEmail, superAdminEmail, isSuperAdmin })
           <b>Server menolak akun {userEmail}: Firebase Rules belum cocok.</b>
           <div style={{ marginBottom:8 }}>
             Salin Rules di bawah, tempel di Firebase, klik Publish, lalu muat ulang.
-            {!superAdminEmail && " Isi juga VITE_SUPER_ADMIN_EMAIL di Vercel dengan email ini, lalu Redeploy."}
+            {!superAdminEmail && " Isi juga VITE_SUPER_ADMIN_EMAIL di konfigurasi build dengan email ini, lalu deploy ulang."}
           </div>
           <RulesHelper email={userEmail} firebase={firebase} brand={brand} />
         </>

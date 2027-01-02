@@ -95,6 +95,9 @@ export function SetupWizard({ onDone, onCancel, isSuperAdmin }) {
     window.location.reload();
   }
 
+  // Admin klien (dibuka dari menu, bukan Super Admin) hanya mengatur tampilan.
+  const hanyaBranding = !!onCancel && !isSuperAdmin;
+
   const previewLogo = brand.logoDataUrl || null;
   const profil = getBusinessProfile(brand);
   const ProdukIcon = produkIconFor(brand);
@@ -128,7 +131,7 @@ export function SetupWizard({ onDone, onCancel, isSuperAdmin }) {
         </div>
 
         {/* Progress */}
-        <div style={{ display:"flex", gap:6, marginBottom:16 }}>
+        <div style={{ display: hanyaBranding ? "none" : "flex", gap:6, marginBottom:16 }}>
           {STEP_LABELS.map((label, i) => (
             <div key={label} style={{ flex:1, textAlign:"center", minWidth:0 }}>
               <div style={{ height:5, borderRadius:99, background:(i+1)<=step ? T.green : T.gray200, marginBottom:5 }} />
@@ -327,7 +330,7 @@ export function SetupWizard({ onDone, onCancel, isSuperAdmin }) {
               {step === 1 && onCancel && <Btn variant="secondary" onClick={onCancel}>Batal</Btn>}
             </div>
             <div>
-              {step < 4
+              {step < 4 && !hanyaBranding
                 ? <Btn icon={Icon.arrowRight} style={{flexDirection:"row-reverse"}} onClick={()=>{
                     if (step === 3 && !emailValid(superAdminEmail)) { alert("Isi email Google Super Admin yang valid dulu."); return; }
                     setStep(s=>s+1);

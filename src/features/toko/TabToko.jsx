@@ -11,6 +11,7 @@ import { Icon } from "../../theme/icons.jsx";
 import { FotoTokoModal, FotoTokoBaruInput } from "../../components/FotoKunjungan";
 import { fotoAktif, tambahFotoTokoAntrean } from "../../lib/fotoKunjungan";
 import { L, PRODUK_LBL, produkLbl } from "../../config/istilah";
+import { Kosong } from "../../components/Kosong";
 
 // ✅ CODE-SPLITTING: autoUpgradeBaruToAktif() dipindah ke src/lib/dataHelpers.js
 // supaya App.jsx bisa memanggilnya tanpa memuat komponen TabToko yang berat.
@@ -712,7 +713,11 @@ function TabTokoImpl({ db, addRecord, updateRecord, deleteRecord, save, salesWil
             mencatat penarikan stok sebagai Penyesuaian beraudit), dan ceklis
             "Produk yang Dijual" (melewati alur approval Penyesuaian Stok
             sepenuhnya). Dikunci sama seperti onDelete. */}
-        <Table columns={cols} data={data} onEdit={isSalesRestricted ? (bisaEditSales ? openUbahSales : undefined) : openEdit}
+        <Table kosong={db.toko?.length ? L("Tidak ada toko yang cocok dengan pencarian, filter, atau wilayah Anda.")
+            : isSalesRestricted ? (bolehTambahToko ? L("Belum ada toko. Tambahkan lewat tombol di atas.") : L("Belum ada toko di wilayah Anda. Minta Admin menambahkannya."))
+            : !db.rute?.length ? <Kosong pesan={L("Toko ditempatkan di dalam rute. Buat rute dulu.")} tombol={L("Buka Rute")} tab="rute" />
+            : L("Belum ada toko. Tambahkan lewat tombol di atas.")}
+          columns={cols} data={data} onEdit={isSalesRestricted ? (bisaEditSales ? openUbahSales : undefined) : openEdit}
           onDelete={isSalesRestricted ? undefined : (id=>{ if(confirm(L("Hapus toko ini?"))) deleteRecord("toko",id); })}
           selectedIds={selectedIds}
           onToggleSelect={isSalesRestricted ? undefined : toggleSelect} onToggleSelectAll={isSalesRestricted ? undefined : toggleSelectAll} />

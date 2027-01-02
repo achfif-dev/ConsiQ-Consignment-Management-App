@@ -4,7 +4,7 @@ import { Btn, ConfirmDelete } from "./Primitives";
 import { Icon } from "../../theme/icons.jsx";
 import { proporsiBarisSama, AMBANG_BARIS_SAMA } from "../../lib/tableUtils";
 
-export function Table({ columns, data, onEdit, onDelete, rowStyle, selectedIds, onToggleSelect, onToggleSelectAll, pageSize = 50 }) {
+export function Table({ columns, data, onEdit, onDelete, rowStyle, selectedIds, onToggleSelect, onToggleSelectAll, pageSize = 50, kosong }) {
   const [deleteTarget, setDeleteTarget] = useState(null);
   const hasSelection = !!(onToggleSelect && onToggleSelectAll);
 
@@ -45,7 +45,7 @@ export function Table({ columns, data, onEdit, onDelete, rowStyle, selectedIds, 
 
   if (!data || !data.length) return (
     <div style={{ textAlign:"center", padding:40, color:T.gray400, fontSize:13 }}>
-      Belum ada data. Klik <b>+ Tambah</b> untuk menambahkan.
+      {kosong || "Belum ada data."}
     </div>
   );
 

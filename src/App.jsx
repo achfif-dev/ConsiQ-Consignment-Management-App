@@ -46,6 +46,7 @@ import { useTokoTerlewat } from "./features/dashboard/TokoTerlewat.jsx";
 import { HeaderMenu, useClampedMenuPosition } from "./components/ui/Menus";
 import { Btn, Card, Modal, Badge, Input, SearchableSelect, ConfirmDelete } from "./components/ui/Primitives";
 import { Dashboard } from "./features/dashboard/Dashboard";
+import { EVENT_BUKA_TAB } from "./lib/bukaTab";
 import { Icon } from "./theme/icons.jsx";
 import { L } from "./config/istilah";
 
@@ -1125,6 +1126,13 @@ export default function ConsiqApp() {
     }
   }, [activeTab, isAdmin, isManajer, cloudLoaded, loading]);
 
+  // Tombol "Buka" di panduan dan keadaan kosong; tab tanpa hak akses dikembalikan oleh efek di atas.
+  useEffect(() => {
+    const pindah = (e) => { setActiveTab(e.detail); window.scrollTo({ top: 0 }); };
+    window.addEventListener(EVENT_BUKA_TAB, pindah);
+    return () => window.removeEventListener(EVENT_BUKA_TAB, pindah);
+  }, []);
+
   // Auto-upgrade toko "Baru" → "Aktif" setelah 30 hari sejak tanggalMasuk
   // Dijalankan sekali saat data cloud sudah selesai dimuat.
   const autoUpgradeDone = useRef(false);
@@ -1502,7 +1510,9 @@ export default function ConsiqApp() {
             mengingat tab mana yang aktif lintas refresh, yang ini menjaga
             state DI DALAM tiap tab tetap utuh saat pindah-pindah tab. */}
         <PanelTab aktif={activeTab==="dashboard"} fallback={<TabLoadingFallback />}>
-          <Dashboard db={db} analytics={analytics} salesWilayahIds={salesWilayahIds} dataStillSyncing={dataStillSyncing} bolehAturPeringatan={isManajer} lihatTerlewat={isManajer} tahunBelumDimuat={tahunBelumDimuatDashboard} onMuatTahun={loadKontrolYear} />
+          <Dashboard db={db} analytics={analytics} salesWilayahIds={salesWilayahIds} dataStillSyncing={dataStillSyncing} bolehAturPeringatan={isManajer} lihatTerlewat={isManajer} tahunBelumDimuat={tahunBelumDimuatDashboard} onMuatTahun={loadKontrolYear}
+            tampilkanPanduan={isManajer && !isViewer && cloudLoaded && !dataStillSyncing}
+            adaRiwayatKontrol={!!(db.kontrol?.length || availableKontrolYears?.length || archivedKontrolYears?.length)} />
         </PanelTab>
         {/* Tiap tab punya PanelTab sendiri: dipasang saat pertama dibuka, dibekukan saat tersembunyi.
             Tab yang gagal lolos canAccessTab() tidak pernah dirender. */}
